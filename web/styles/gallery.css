@@ -1,0 +1,18 @@
+.product-gallery { min-width: 0; }
+.gallery-zoom { position: relative; cursor: zoom-in; touch-action: pan-y pinch-zoom; }
+.zoom-label { position: absolute; right: 16px; bottom: 14px; background: var(--surface); border: 1px solid var(--line); padding: 7px 12px; border-radius: 18px; font-size: 13px; }
+.gallery-strip { display: flex; gap: 10px; overflow-x: auto; padding: 10px 3px 6px; }
+.gallery-strip a { flex: 0 0 70px; height: 70px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.gallery-strip a[aria-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.gallery-strip img { width: 100%; height: 100%; object-fit: contain; }
+.gallery-dialog { width: min(850px, 94vw); max-height: 94vh; padding: 16px; border: 0; border-radius: 18px; color: var(--ink); }
+.gallery-dialog::backdrop { background: rgb(20 23 18 / 75%); }
+.gallery-dialog form { display: flex; justify-content: flex-end; }
+.gallery-dialog > img { width: 100%; height: min(62vh, 600px); object-fit: contain; touch-action: pan-y pinch-zoom; }
+.gallery-controls { display: flex; gap: 16px; align-items: center; justify-content: center; }
+.gallery-controls button { width: 44px; height: 44px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+.detail-specs dl { margin: 12px 0 0; }
+.detail-specs dl div { border-top: 1px solid var(--line); display: grid; grid-template-columns: 2fr 3fr; gap: 14px; padding: 10px 0; }
+.detail-specs dt { color: #586050; }
+.detail-specs dd { margin: 0; font-weight: 550; overflow-wrap: anywhere; }
+.stock-status { font-size: 14px; font-weight: 600; margin: 7px 0 14px; }

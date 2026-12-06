@@ -1,5 +1,8 @@
 package model;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public class Product implements java.io.Serializable {
     private static final long serialVersionUID = 1L;
     public static final int MAX_QUANTITY = 999;
@@ -10,6 +13,10 @@ public class Product implements java.io.Serializable {
     private int price;
     private String power;
     private String imageUrl;
+    private String description;
+    private String specs;
+    private String gallery;
+    private int stock = 20;
     private int quantity; 
     private int salesCount; 
 
@@ -35,6 +42,8 @@ public class Product implements java.io.Serializable {
         this.price = baseProduct.price;
         this.power = baseProduct.power;
         this.imageUrl = baseProduct.imageUrl;
+        this.applyContent(baseProduct.description, baseProduct.specs, baseProduct.gallery);
+        this.stock = baseProduct.stock;
         this.salesCount = baseProduct.salesCount;
         setQuantity(quantity);
     }
@@ -45,11 +54,46 @@ public class Product implements java.io.Serializable {
     public String getBrand() { return brand; }
     public String getCategory() { return category; }
     public int getPrice() { return price; }
-    public String getPower() { return CatalogContent.power(name, power); }
-    public String getImageUrl() { return CatalogContent.image(name, imageUrl); }
-    public String getDescription() { return CatalogContent.description(name); }
-    public String[] getHighlights() { return CatalogContent.highlights(name); }
-    public String getSourceUrl() { return CatalogContent.source(name); }
+    public int getStock() { return stock; }
+    public void setStock(int stock) {
+        if (stock < 0) throw new IllegalArgumentException("Tồn kho phải từ 0");
+        this.stock = stock;
+    }
+    public void applyContent(String description, String specs, String gallery) {
+        this.description = description;
+        this.specs = specs;
+        this.gallery = gallery;
+    }
+    public String getPower() { return CatalogContent.power(id, power); }
+    public String getImageUrl() { return getGallery()[0]; }
+    public String[] getGallery() {
+        if (gallery != null && !gallery.isBlank()) {
+            String[] images = gallery.lines().map(String::trim).filter(s -> !s.isEmpty())
+                    .distinct().toArray(String[]::new);
+            if (images.length > 0) return images;
+        }
+        if (!CatalogContent.has(id)) return new String[] {imageUrl};
+        String prefix = "images/product-" + id;
+        // Older seeds stored the mismatched anhN images. Preserve any administrator replacement.
+        String cover = imageUrl == null || imageUrl.matches("images/anh[0-9]+\\.[a-zA-Z]+")
+                ? prefix + ".webp" : imageUrl;
+        return new String[] {cover, prefix + "-2.webp", prefix + "-3.webp"};
+    }
+    public String getDescription() {
+        return description == null || description.isBlank() ? CatalogContent.description(id) : description;
+    }
+    public Map<String, String> getSpecifications() {
+        String lines = specs == null || specs.isBlank() ? CatalogContent.specifications(id) : specs;
+        Map<String, String> result = new LinkedHashMap<>();
+        for (String line : lines.lines().toList()) {
+            int split = line.indexOf(':');
+            if (split > 0 && split < line.length() - 1) {
+                result.put(line.substring(0, split).trim(), line.substring(split + 1).trim());
+            }
+        }
+        return result;
+    }
+    public String getSourceUrl() { return CatalogContent.source(id); }
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) {
         if (quantity < 1 || quantity > MAX_QUANTITY) {

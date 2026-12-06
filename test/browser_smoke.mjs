@@ -119,6 +119,20 @@ try {
         pass('detail fits viewport ' + width);
     }
     await screenshot('detail-desktop');
+    const thumbnails = '[data-gallery-thumb]';
+    assert.equal(await evaluate(`document.querySelectorAll('${thumbnails}').length`), 3);
+    assert.ok(await evaluate("document.querySelectorAll('.detail-specs dl dt').length >= 3"));
+    await evaluate(`document.querySelectorAll('${thumbnails}')[1].click()`);
+    await until("document.querySelector('.gallery-zoom img').src === document.querySelectorAll('[data-gallery-thumb]')[1].href");
+    await evaluate("document.querySelector('.gallery-zoom').click()");
+    assert.ok(await evaluate("document.querySelector('.gallery-dialog').open"));
+    await evaluate("document.querySelector('[data-next]').click()");
+    await until("document.querySelector('.gallery-dialog > img').decode().then(() => document.querySelector('[data-gallery-count]').textContent === '3 / 3')");
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', windowsVirtualKeyCode: 27 });
+    await until("!document.querySelector('.gallery-dialog').open");
+    await evaluate(`document.querySelectorAll('${thumbnails}')[0].click()`);
+    pass('gallery thumbnails, full-size navigation, keyboard close and specifications');
     assert.ok(await evaluate('Array.from(document.links).some(link => link.getAttribute("href").includes("brand_filter=JBL"))'), 'return URL lost filters');
     const previousLoads = pageLoads;
     await evaluate('document.querySelector("form[method=POST], form[method=post]").requestSubmit()');
