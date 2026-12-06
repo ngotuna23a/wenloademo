@@ -1,0 +1,80 @@
+(() => {
+    const form = document.querySelector('.catalog-filters');
+    if (!form) return;
+    const catalog = document.querySelector('#catalog');
+    const results = document.querySelector('#catalog-results');
+    const search = form.elements.search_keyword;
+    let timer;
+    let pending;
+
+    const scrollKey = url => 'catalog-scroll:' + url.pathname + url.search;
+    catalog.closest('main').addEventListener('click', event => {
+        const link = event.target.closest('a');
+        if (link && new URL(link.href).searchParams.has('id')) {
+            try { sessionStorage.setItem(scrollKey(new URL(location.href)), String(scrollY)); } catch (_) {}
+            const detail = new URL(link.href);
+            detail.searchParams.set('return_to', 'products?' + location.search.slice(1));
+            link.href = detail;
+        }
+    });
+    try {
+        const key = scrollKey(new URL(location.href));
+        const saved = sessionStorage.getItem(key);
+        if (saved !== null) {
+            sessionStorage.removeItem(key);
+            requestAnimationFrame(() => scrollTo(0, Number(saved)));
+        }
+    } catch (_) {}
+
+    function apply(delay = 0, suppliedUrl) {
+        clearTimeout(timer);
+        pending?.abort();
+        const controller = new AbortController();
+        pending = controller;
+        const url = suppliedUrl || new URL(form.action);
+        if (!suppliedUrl) {
+            for (const [name, value] of new FormData(form)) {
+                if (value.trim()) url.searchParams.set(name, value.trim());
+            }
+        }
+        timer = setTimeout(async () => {
+            results.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(url, {signal: controller.signal});
+                if (!response.ok) throw new Error();
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                if (controller.signal.aborted) return;
+                const updated = page.querySelector('#catalog-results');
+                if (!updated) throw new Error();
+                results.replaceChildren(...updated.childNodes);
+                document.querySelector('.result-count').textContent = page.querySelector('.result-count').textContent;
+                for (const selector of ['.hero', '.popular-section']) {
+                    const existing = document.querySelector(selector);
+                    const next = page.querySelector(selector);
+                    if (existing && !next) existing.remove();
+                    if (!existing && next) catalog[selector === '.hero' ? 'before' : 'after'](next);
+                }
+                if (suppliedUrl) {
+                    const fresh = page.querySelector('.catalog-filters');
+                    for (const input of form.querySelectorAll('[name]')) input.value = fresh.elements[input.name].value;
+                }
+                history.replaceState(null, '', url.pathname + url.search);
+            } catch (error) {
+                if (!controller.signal.aborted) location.assign(url);
+            } finally {
+                if (!controller.signal.aborted) results.removeAttribute('aria-busy');
+            }
+        }, delay);
+    }
+    form.addEventListener('submit', event => { event.preventDefault(); apply(); });
+    form.addEventListener('change', event => { if (event.target.matches('select')) apply(); });
+    search.addEventListener('input', event => { if (!event.isComposing) apply(300); });
+    search.addEventListener('compositionend', () => apply(300));
+    results.addEventListener('click', event => {
+        const chip = event.target.closest('.active-filters a');
+        if (!chip || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        apply(0, new URL(chip.href));
+        search.focus({preventScroll: true});
+    });
+})();

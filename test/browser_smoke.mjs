@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const base = (process.argv[2] || 'http://127.0.0.1:18080/Webbanloa').replace(/\/$/, '');
 const debugAddress = 'http://127.0.0.1:19222';
-const output = path.resolve('docs/screenshots');
+const output = path.resolve(process.env.SHOP_SCREENSHOTS || 'docs/screenshots');
 const version = await fetch(debugAddress + '/json/version').then(response => response.json());
 const socket = new WebSocket(version.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => {
@@ -95,6 +95,19 @@ try {
     assert.deepEqual(placeholders, [], 'catalog contains fallback product images');
     assert.equal(await evaluate('document.body.innerText.includes("TÃ") || document.body.innerText.includes("Giá»")'), false, 'shared fragments contain mojibake');
     pass('catalog images load in real browser');
+    await evaluate("const brand = document.querySelector('#brand-filter'); brand.value = 'JBL'; brand.dispatchEvent(new Event('change', {bubbles:true}))");
+    await until("document.querySelectorAll('.product-item').length === 3 && location.search.includes('brand_filter=JBL')");
+    await evaluate("const search = document.querySelector('#catalog-search'); search.focus(); search.value = 'Flip'; search.dispatchEvent(new Event('input', {bubbles:true}))");
+    await until("document.querySelectorAll('.product-item').length === 1 && document.activeElement.id === 'catalog-search'");
+    await evaluate("document.querySelector('.filter-chip').click()");
+    await until("document.querySelectorAll('.product-item').length === 3");
+    assert.equal(await evaluate(`(() => {
+        const price = document.querySelector('.product-item .price');
+        price.scrollIntoView({behavior:'instant', block:'center'});
+        const box = price.getBoundingClientRect();
+        return !!document.elementFromPoint(box.x + 3, box.y + 3).closest('a[href*="id="]');
+    })()`), true, 'price must open the product');
+    pass('instant filters, search focus, removable chip and full-card link');
     await navigate('/products?brand_filter=JBL&sort_order=asc');
     const firstLink = await evaluate('document.querySelector(".product-item a").getAttribute("href")');
     assert.ok(firstLink, 'filtered detail link missing');

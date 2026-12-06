@@ -26,6 +26,7 @@
     <meta name="description" content="Khám phá loa và tai nghe tại TUNA SHOP. Chọn theo thương hiệu, nhu cầu và mức giá của bạn.">
     <title>Loa &amp; tai nghe — TUNA SHOP</title>
     <link rel="stylesheet" href="styles/shop.css">
+    <script src="scripts/catalog.js" defer></script>
     <script src="scripts/shop.js" defer></script>
 </head>
 <body>
@@ -38,28 +39,30 @@
     </section>
     <% } %>
     <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
-        <div class="section-heading"><div><p class="eyebrow">BỘ SƯU TẬP ÂM THANH</p><h2 id="catalog-title">Chọn âm thanh, chọn cảm hứng.</h2></div><p class="result-count"><%=productList.size()%> sản phẩm</p></div>
+        <div class="section-heading"><div><p class="eyebrow">BỘ SƯU TẬP ÂM THANH</p><h2 id="catalog-title">Chọn âm thanh, chọn cảm hứng.</h2></div><p class="result-count" role="status"><%=productList.size()%> sản phẩm</p></div>
         <form class="catalog-filters" method="GET" action="products">
             <div class="filter-field filter-search"><label for="catalog-search">Tìm kiếm</label><input id="catalog-search" type="search" name="search_keyword" maxlength="255" placeholder="Tên sản phẩm…" value="<%=Web.html(currentSearchKeyword)%>"></div>
             <div class="filter-field"><label for="category-filter">Danh mục</label><select id="category-filter" name="category_filter"><option value="">Tất cả danh mục</option><% for (String category : categories) { %><option value="<%=Web.html(category)%>" <%=category.equals(currentCategoryFilter) ? "selected" : ""%>><%=Web.html(category)%></option><% } %></select></div>
             <div class="filter-field"><label for="brand-filter">Thương hiệu</label><select id="brand-filter" name="brand_filter"><option value="">Tất cả thương hiệu</option><% for (String brand : brands) { %><option value="<%=Web.html(brand)%>" <%=brand.equals(currentBrandFilter) ? "selected" : ""%>><%=Web.html(brand)%></option><% } %></select></div>
             <div class="filter-field"><label for="sort-filter">Sắp xếp</label><select id="sort-filter" name="sort_order"><option value="desc" <%=!"asc".equals(currentSortOrder) ? "selected" : ""%>>Giá cao đến thấp</option><option value="asc" <%= "asc".equals(currentSortOrder) ? "selected" : ""%>>Giá thấp đến cao</option></select></div>
-            <button class="button button-dark filter-submit" type="submit">Áp dụng</button>
+            <noscript><button class="button button-dark" type="submit">Tìm sản phẩm</button></noscript>
         </form>
-        <% if (hasFilter) { %><div class="active-filters"><span>Đang xem</span><% if (currentSearchKeyword != null) { %><span class="filter-chip">“<%=Web.html(currentSearchKeyword)%>”</span><% } %><% if (currentCategoryFilter != null) { %><span class="filter-chip"><%=Web.html(currentCategoryFilter)%></span><% } %><% if (currentBrandFilter != null) { %><span class="filter-chip"><%=Web.html(currentBrandFilter)%></span><% } %><a href="products#catalog">Xóa bộ lọc</a></div><% } %>
+        <div id="catalog-results">
+        <% if (hasFilter) { %><div class="active-filters"><span>Đang xem</span><% if (currentSearchKeyword != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentSearchKeyword)%>" href="<%=Web.html(catalogReturn.replaceFirst("([?&]search_keyword=)[^&]*", "$1"))%>#catalog">“<%=Web.html(currentSearchKeyword)%>” ×</a><% } %><% if (currentCategoryFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentCategoryFilter)%>" href="<%=Web.html(catalogReturn.replaceFirst("([?&]category_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentCategoryFilter)%> ×</a><% } %><% if (currentBrandFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentBrandFilter)%>" href="<%=Web.html(catalogReturn.replaceFirst("([?&]brand_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentBrandFilter)%> ×</a><% } %><a href="products#catalog">Xóa bộ lọc</a></div><% } %>
         <% if (productList.isEmpty()) { %><div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌕</span><h3>Chưa tìm thấy sản phẩm phù hợp</h3><p>Thử tên model ngắn hơn hoặc thay đổi thương hiệu, danh mục.</p><a class="button button-dark" href="products#catalog">Xem tất cả sản phẩm</a></div><% } else { %>
         <div class="product-grid">
             <% for (Product product : productList) { %>
             <article class="product-item">
-                <a class="product-image" href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>" tabindex="-1" aria-hidden="true"><img src="<%=Web.image(product.getImageUrl())%>" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='images/placeholder.svg';"></a>
+                <div class="product-image"><img src="<%=Web.image(product.getImageUrl())%>" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='images/placeholder.svg';"></div>
                 <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getDescription())%></p><div class="card-bottom"><p class="price"><%=money.format(product.getPrice())%></p><span class="card-arrow" aria-hidden="true">↗</span></div></div>
             </article>
             <% } %>
         </div>
         <% } %>
+        </div>
     </section>
     <% if (topSelling != null && !topSelling.isEmpty()) { %>
-    <section class="popular-section" aria-labelledby="popular-title"><div class="section-heading"><div><p class="eyebrow">ĐƯỢC QUAN TÂM</p><h2 id="popular-title">Những lựa chọn nổi bật.</h2></div><p class="muted">Theo số lượt mua mô phỏng</p></div><div class="popular-grid"><% for (Product topItem : topSelling) { %><article class="top-product-item"><img src="<%=Web.image(topItem.getImageUrl())%>" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/placeholder.svg';"><div><p class="eyebrow"><%=Web.html(topItem.getBrand())%></p><h3><a href="products?id=<%=topItem.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(topItem.getName())%></a></h3><p class="price"><%=money.format(topItem.getPrice())%></p></div></article><% } %></div></section>
+    <section class="popular-section" aria-labelledby="popular-title"><div class="section-heading"><div><p class="eyebrow">ĐƯỢC QUAN TÂM</p><h2 id="popular-title">Những lựa chọn nổi bật.</h2></div></div><div class="popular-grid"><% for (Product topItem : topSelling) { %><article class="top-product-item"><img src="<%=Web.image(topItem.getImageUrl())%>" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/placeholder.svg';"><div><p class="eyebrow"><%=Web.html(topItem.getBrand())%></p><h3><a href="products?id=<%=topItem.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(topItem.getName())%></a></h3><p class="price"><%=money.format(topItem.getPrice())%></p></div></article><% } %></div></section>
     <% } %>
 </main>
 <%@include file="WEB-INF/views/footer.jspf"%>

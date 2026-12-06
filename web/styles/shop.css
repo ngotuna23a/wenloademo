@@ -232,3 +232,14 @@ input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition: none !important; }
 }
+
+/* One keyboard stop and one pointer target per product. */
+.product-item, .top-product-item { position: relative; border-radius: 12px; }
+.product-item h3 a::after, .top-product-item h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.product-item:focus-within, .top-product-item:focus-within { outline: 3px solid #146a79; outline-offset: 4px; }
+.active-filters a, .delete-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+.active-filters .filter-chip { text-decoration: none; }
+.active-filters a:hover { text-decoration: underline; }
+.quantity-control button, .cart-row-actions .quantity-control button, .header-search button { min-width: 44px; min-height: 44px; }
+.cart-row-actions .delete-button { color: #8e311f; font-size: 13px; }
+#catalog-results[aria-busy="true"] { opacity: .7; }
