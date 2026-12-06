@@ -1,2 +1,2 @@
 <%@page pageEncoding="UTF-8"%>
-<footer class="site-footer"><div class="footer-inner"><a class="brand" href="products">TUNA<span class="brand-light">SHOP</span></a><p>Không gian dành cho người yêu âm thanh.</p><p class="muted">Giá hiển thị dùng cho demo. Checkout mô phỏng.</p></div></footer>
+<footer class="site-footer"><div class="footer-inner"><a class="brand" href="<%=util.Web.html(request.getContextPath())%>/products">TUNA<span class="brand-light">SHOP</span></a><p>Không gian dành cho người yêu âm thanh.</p></div></footer>

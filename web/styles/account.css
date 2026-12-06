@@ -1,0 +1,38 @@
+.site-header .header-inner { gap: clamp(12px, 2.7vw, 38px); }
+.account-nav { display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; }
+.account-nav > a, .account-dropdown summary, .account-options a, .account-options button {
+    display: inline-flex; align-items: center; min-height: 44px;
+}
+.account-signin, .account-dropdown summary {
+    padding-inline: 13px; border: 1px solid #c9cec4; border-radius: 8px; color: var(--ink); white-space: nowrap;
+}
+.account-dropdown { position: relative; }
+.account-dropdown summary { cursor: pointer; list-style: none; }
+.account-dropdown summary::-webkit-details-marker { display: none; }
+.account-dropdown summary::after { content: '▾'; margin-left: 6px; }
+.account-dropdown summary:focus-visible { outline: 3px solid #146a79; outline-offset: 3px; }
+.account-options {
+    position: absolute; z-index: 5; right: 0; top: calc(100% + 4px); min-width: 150px;
+    background: white; border: 1px solid var(--line); padding: 5px; border-radius: 10px; box-shadow: 0 8px 24px #24272118;
+}
+.account-options a, .account-options button { width: 100%; padding-inline: 12px; background: white; border: 0; border-radius: 5px; color: var(--ink); }
+.account-options a:hover, .account-options button:hover, .account-dropdown summary:hover, .account-signin:hover { background: #eff1eb; }
+.account-page { display: grid; place-items: center; min-height: 65vh; padding: 54px 16px; }
+.login-panel { width: min(100%, 440px); padding: clamp(24px, 5vw, 44px); background: white; border: 1px solid var(--line); border-radius: var(--radius); }
+.login-panel h1 { margin: 6px 0 18px; line-height: 1.1; font-size: clamp(32px, 5vw, 44px); letter-spacing: -.045em; }
+.login-form, .login-form label { display: grid; gap: 8px; }
+.login-form { gap: 18px; margin: 24px 0 16px; }
+.login-form label { font-size: 14px; font-weight: 600; }
+.login-form input { min-width: 0; height: 46px; padding: 10px 12px; border-radius: 8px; border: 1px solid #aab0a4; }
+.login-error { padding: 12px; color: #842916; background: #fff2ed; border-radius: 8px; }
+.login-back { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; font-size: 14px; }
+.local-profiles fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 10px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); }
+.local-profiles legend { padding: 0 8px 0 0; font-size: 13px; color: var(--muted); }
+.local-profiles button { min-height: 44px; padding: 8px 12px; border: 1px solid #b6bdaf; border-radius: 8px; background: #f4f6f0; color: var(--ink); font-size: 13px; font-weight: 600; }
+.local-profiles button:hover { background: #e7ecdf; }
+@media (max-width: 760px) {
+    .site-header .header-inner { gap: 10px; }
+    .account-nav { gap: 8px; margin-left: auto; font-size: 12px; flex-wrap: wrap; }
+    .account-nav .header-cart { gap: 4px; }
+    .account-signin, .account-dropdown summary { padding-inline: 8px; }
+}
