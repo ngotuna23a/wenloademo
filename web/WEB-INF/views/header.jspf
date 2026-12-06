@@ -1,0 +1,12 @@
+<%@page pageEncoding="UTF-8"%>
+<header class="site-header">
+    <div class="header-inner">
+        <a class="brand" href="products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></a>
+        <form class="header-search" action="products" method="GET" role="search">
+            <label class="sr-only" for="header-search">Tìm sản phẩm</label>
+            <input id="header-search" name="search_keyword" type="search" maxlength="255" placeholder="Tìm loa, tai nghe…" value="<%=Web.html((String) request.getAttribute("currentSearchKeyword"))%>">
+            <button type="submit">Tìm</button>
+        </form>
+        <a class="header-cart" href="products?action=cart">Giỏ hàng <span class="cart-count"><%=request.getAttribute("cartCount") == null ? 0 : request.getAttribute("cartCount")%></span></a>
+    </div>
+</header>

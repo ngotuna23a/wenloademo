@@ -1,177 +1,245 @@
 package controller;
 
-import model.Product;
-import model.ProductDAO;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import javax.servlet.RequestDispatcher;
+import java.util.Set;
+import java.util.UUID;
+import java.util.logging.Logger;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
-import java.util.stream.Collectors;
+import model.Product;
+import model.ProductDAO;
+import util.Web;
 
-@WebServlet("/products") 
+@WebServlet("/products")
 public class ProductServlet extends HttpServlet {
+    private static final Logger LOG = Logger.getLogger(ProductServlet.class.getName());
     private ProductDAO productDAO;
 
     @Override
-    public void init() throws ServletException {
-        productDAO = new ProductDAO();
-    }
-    
-    // Xử lý thêm vào giỏ hàng (Form gửi bằng POST)
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
-        request.setCharacterEncoding("UTF-8");
-        HttpSession session = request.getSession();
-        List<Product> cart = (List<Product>) session.getAttribute("cart");
-        
-        String idParam = request.getParameter("id");
-        String quantityParam = request.getParameter("quantity");
-        
-        try {
-            int productId = Integer.parseInt(idParam);
-            int quantity = Integer.parseInt(quantityParam);
-            
-            if (quantity <= 0) {
-                response.sendRedirect("products?id=" + productId + "&error=quantity");
-                return;
-            }
-            
-            Product productToAdd = productDAO.getProductById(productId);
-            
-            if (productToAdd != null) {
-                boolean found = false;
-                
-                // 1. Kiểm tra và CẬP NHẬT số lượng
-                for (Product item : cart) {
-                    if (item.getId() == productId) {
-                        item.setQuantity(item.getQuantity() + quantity);
-                        found = true;
-                        break;
-                    }
-                }
-                
-                // 2. Nếu chưa có, thêm sản phẩm mới
-                if (!found) {
-                    Product newItem = new Product(productToAdd, quantity); 
-                    cart.add(newItem);
-                }
-                
-                response.sendRedirect("products?id=" + productId + "&added=true");
-                return; 
-            }
-        } catch (NumberFormatException e) {
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Tham số không hợp lệ.");
-        }
+    public void init() { productDAO = new ProductDAO(); }
+
+    @Override
+    public void destroy() {
+        if (productDAO != null) productDAO.shutdown();
     }
 
-    // Xử lý hiển thị, xóa giỏ hàng, và MUA HÀNG (GET request)
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
-        request.setCharacterEncoding("UTF-8");
-        
-        HttpSession session = request.getSession();
+    @SuppressWarnings("unchecked")
+    private List<Product> cart(HttpSession session) {
         List<Product> cart = (List<Product>) session.getAttribute("cart");
         if (cart == null) {
             cart = new ArrayList<>();
             session.setAttribute("cart", cart);
         }
-        
-        String action = request.getParameter("action");
-        String idParam = request.getParameter("id");
-        
-        if (action != null) {
-            
-            if (action.equals("remove") && idParam != null) {
-                // Xóa khỏi giỏ hàng
-                try {
-                    int productId = Integer.parseInt(idParam);
-                    for (int i = 0; i < cart.size(); i++) {
-                        if (cart.get(i).getId() == productId) {
-                            cart.remove(i);
-                            break; 
+        return cart;
+    }
+
+    private String token(HttpSession session) {
+        String token = (String) session.getAttribute("csrfToken");
+        if (token == null) {
+            token = UUID.randomUUID().toString();
+            session.setAttribute("csrfToken", token);
+        }
+        return token;
+    }
+
+    private int positiveInt(String value) {
+        int number = Integer.parseInt(value);
+        if (number <= 0) throw new IllegalArgumentException("Invalid positive integer");
+        return number;
+    }
+
+    private int quantity(String value) {
+        int quantity = positiveInt(value);
+        if (quantity > Product.MAX_QUANTITY) throw new IllegalArgumentException("Quantity too large");
+        return quantity;
+    }
+
+    private Product find(List<Product> cart, int id) {
+        for (Product item : cart) if (item.getId() == id) return item;
+        throw new IllegalArgumentException("Product not in cart");
+    }
+
+    private void unavailable(HttpServletResponse response, SQLException failure) throws IOException {
+        // Do not log credentials, query strings, JDBC URLs or SQL exception messages.
+        String state = failure.getSQLState();
+        LOG.warning("Product database operation failed [SQLState="
+                + (state != null && state.matches("[A-Z0-9]{5}") ? state : "unknown")
+                + ", code=" + failure.getErrorCode() + "]");
+        response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                "Dữ liệu tạm thời không khả dụng. Giỏ hàng được giữ lại; vui lòng thử lại sau.");
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        response.setHeader("Cache-Control", "no-store");
+        HttpSession session = request.getSession();
+        synchronized (session) {
+            String supplied = request.getParameter("csrfToken");
+            if (supplied == null || !MessageDigest.isEqual(token(session).getBytes(StandardCharsets.UTF_8),
+                    supplied.getBytes(StandardCharsets.UTF_8))) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Phiên thao tác không hợp lệ. Vui lòng tải lại trang.");
+                return;
+            }
+            List<Product> cart = cart(session);
+            String action = request.getParameter("action");
+            try {
+                if (action == null || "add".equals(action)) {
+                    int id = positiveInt(request.getParameter("id"));
+                    int amount = quantity(request.getParameter("quantity"));
+                    Product product = productDAO.getProductById(id);
+                    if (product == null) {
+                        response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy sản phẩm.");
+                        return;
+                    }
+                    Product existing = null;
+                    for (Product item : cart) if (item.getId() == id) existing = item;
+                    if (existing == null) cart.add(new Product(product, amount));
+                    else existing.setQuantity(Math.addExact(existing.getQuantity(), amount));
+                    session.setAttribute("addedProductId", id);
+                    String returnTo = request.getParameter("return_to");
+                    response.sendRedirect("products?id=" + id + "&added=true"
+                            + (isCatalogUrl(returnTo) ? "&return_to=" + Web.query(returnTo) : ""));
+                } else if ("update".equals(action)) {
+                    Product item = find(cart, positiveInt(request.getParameter("id")));
+                    item.setQuantity(quantity(request.getParameter("quantity")));
+                    if ("application/json".equals(request.getHeader("Accept"))) {
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter().write("{\"quantity\":" + item.getQuantity() + "}");
+                    } else {
+                        response.sendRedirect("products?action=cart");
+                    }
+                } else if ("remove".equals(action)) {
+                    cart.remove(find(cart, positiveInt(request.getParameter("id"))));
+                    response.sendRedirect("products?action=cart");
+                } else if ("checkout".equals(action)) {
+                    String[] selected = request.getParameterValues("selected_items");
+                    if (selected == null || selected.length == 0) throw new IllegalArgumentException("No selected items");
+                    List<Product> checkout = new ArrayList<>();
+                    Set<Integer> ids = new HashSet<>();
+                    for (String value : selected) {
+                        int id = positiveInt(value);
+                        if (ids.add(id)) {
+                            Product item = find(cart, id);
+                            // Read submitted quantities, validate every item before any DB mutation.
+                            String submittedQuantity = request.getParameter("quantity_" + id);
+                            checkout.add(new Product(item, quantity(submittedQuantity)));
                         }
                     }
-                } catch (NumberFormatException e) { /* Bỏ qua */ }
-                response.sendRedirect("cart.jsp");
-                return;
-                
-            } else if (action.equals("checkout")) {
-                // XỬ LÝ MUA HÀNG (CHECKOUT)
-                String[] selectedIds = request.getParameterValues("selected_items");
-                
-                if (selectedIds != null) {
-                    List<Product> itemsToRemove = new ArrayList<>();
-                    
-                    for (String sId : selectedIds) {
-                        try {
-                            int checkoutId = Integer.parseInt(sId);
-                            for (Product item : cart) {
-                                if (item.getId() == checkoutId && !itemsToRemove.contains(item)) {
-                                    itemsToRemove.add(item);
-                                    // CẬP NHẬT SỐ LƯỢNG ĐÃ BÁN VÀO DB
-                                    productDAO.updateSalesCount(item.getId(), item.getQuantity()); 
-                                    break; 
-                                }
-                            }
-                        } catch (NumberFormatException e) { /* Bỏ qua ID lỗi */ }
-                    }
-                    
-                    cart.removeAll(itemsToRemove);
-                    response.sendRedirect("cart.jsp?checkout=success");
+                    productDAO.checkoutProducts(checkout);
+                    cart.removeIf(item -> ids.contains(item.getId()));
+                    session.setAttribute("checkoutSuccess", Boolean.TRUE);
+                    response.sendRedirect("products?action=cart");
+                } else {
+                    response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Thao tác không hợp lệ.");
+                }
+            } catch (IllegalArgumentException | ArithmeticException failure) {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "ID hoặc số lượng không hợp lệ (1–" + Product.MAX_QUANTITY + ").");
+            } catch (SQLException failure) {
+                unavailable(response, failure);
+            }
+        }
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
+        String action = request.getParameter("action");
+        if (action != null && !"cart".equals(action)) {
+            response.setHeader("Allow", "GET, POST");
+            response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED, "Thao tác thay đổi dữ liệu yêu cầu POST.");
+            return;
+        }
+        HttpSession session = request.getSession();
+        synchronized (session) {
+            List<Product> snapshot = new ArrayList<>();
+            for (Product item : cart(session)) snapshot.add(new Product(item, item.getQuantity()));
+            request.setAttribute("cart", snapshot);
+            request.setAttribute("cartCount", snapshot.stream().mapToLong(Product::getQuantity).sum());
+            request.setAttribute("csrfToken", token(session));
+            request.setAttribute("catalogReturn", session.getAttribute("catalogReturn") == null
+                    ? "products" : session.getAttribute("catalogReturn"));
+            if ("cart".equals(action)) {
+                request.setAttribute("checkoutSuccess", session.getAttribute("checkoutSuccess"));
+                session.removeAttribute("checkoutSuccess");
+            }
+        }
+        response.setHeader("Cache-Control", "no-store");
+        String returnTo = request.getParameter("return_to");
+        if (isCatalogUrl(returnTo)) request.setAttribute("catalogReturn", returnTo);
+        if ("cart".equals(action)) {
+            request.getRequestDispatcher("/cart.jsp").forward(request, response);
+            return;
+        }
+        try {
+            String id = request.getParameter("id");
+            if (id != null && !id.isEmpty()) {
+                Product product = productDAO.getProductById(positiveInt(id));
+                if (product == null) {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy sản phẩm.");
                     return;
                 }
-            }
-        }
-        
-        // --- CHẾ ĐỘ HIỂN THỊ ---
-        
-        // Lấy Top Bán Chạy và đặt vào request
-        List<Product> topSelling = productDAO.getTopSellingProducts(4);
-        request.setAttribute("topSelling", topSelling); 
-        
-        // Đặt số lượng giỏ hàng vào request
-        request.setAttribute("cartCount", cart.stream().mapToInt(Product::getQuantity).sum()); 
-        
-        if (idParam != null && !idParam.isEmpty()) {
-            // A. HIỂN THỊ CHI TIẾT SẢN PHẨM
-            try {
-                int productId = Integer.parseInt(idParam);
-                Product product = productDAO.getProductById(productId);
-                
-                if (product != null) {
-                    request.setAttribute("product", product);
-                    request.getRequestDispatcher("/product_detail.jsp").forward(request, response);
-                } else {
-                    response.sendError(HttpServletResponse.SC_NOT_FOUND, "Không tìm thấy sản phẩm này.");
+                request.setAttribute("product", product);
+                synchronized (session) {
+                    if (Integer.valueOf(product.getId()).equals(session.getAttribute("addedProductId"))) {
+                        request.setAttribute("addedProductId", product.getId());
+                        session.removeAttribute("addedProductId");
+                    }
                 }
-            } catch (NumberFormatException e) {
-                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "ID sản phẩm không hợp lệ.");
+                request.getRequestDispatcher("/product_detail.jsp").forward(request, response);
+            } else {
+                String brand = filter(request.getParameter("brand_filter"));
+                String category = filter(request.getParameter("category_filter"));
+                String search = filter(request.getParameter("search_keyword"));
+                String sort = request.getParameter("sort_order");
+                if (sort != null && !sort.isEmpty() && !"asc".equals(sort) && !"desc".equals(sort)) {
+                    throw new IllegalArgumentException("Invalid sort");
+                }
+                request.setAttribute("productList", productDAO.getProducts(brand, category, search, sort));
+                request.setAttribute("currentBrandFilter", brand);
+                request.setAttribute("currentCategoryFilter", category);
+                request.setAttribute("currentSearchKeyword", search);
+                request.setAttribute("currentSortOrder", sort);
+                String returnUrl = "products?brand_filter=" + Web.query(brand)
+                        + "&category_filter=" + Web.query(category)
+                        + "&search_keyword=" + Web.query(search)
+                        + "&sort_order=" + Web.query(sort);
+                synchronized (session) {
+                    session.setAttribute("catalogReturn", returnUrl);
+                }
+                request.setAttribute("catalogReturn", returnUrl);
+                if (brand == null && category == null && search == null && (sort == null || sort.isEmpty())) {
+                    request.setAttribute("topSelling", productDAO.getTopSellingProducts(4));
+                }
+                request.getRequestDispatcher("/product_list.jsp").forward(request, response);
             }
-            
-        } else {
-            // B. HIỂN THỊ DANH SÁCH SẢN PHẨM
-            String brandFilter = request.getParameter("brand_filter");
-            String categoryFilter = request.getParameter("category_filter"); 
-            String searchKeyword = request.getParameter("search_keyword");
-            String sortOrder = request.getParameter("sort_order");
-            
-            var productList = productDAO.getProducts(brandFilter, categoryFilter, searchKeyword, sortOrder);
-            
-            request.setAttribute("productList", productList);
-            request.setAttribute("currentBrandFilter", brandFilter);
-            request.setAttribute("currentCategoryFilter", categoryFilter);
-            request.setAttribute("currentSearchKeyword", searchKeyword);
-            request.setAttribute("currentSortOrder", sortOrder);
-            
-            request.getRequestDispatcher("/product_list.jsp").forward(request, response);
+        } catch (IllegalArgumentException failure) {
+            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Tham số tìm kiếm hoặc ID không hợp lệ.");
+        } catch (SQLException failure) {
+            unavailable(response, failure);
         }
+    }
+
+    private String filter(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        if (value.length() > 255) throw new IllegalArgumentException("Filter too long");
+        return value.trim();
+    }
+
+    private boolean isCatalogUrl(String value) {
+        return value != null && value.length() <= 2048 && value.startsWith("products?")
+                && value.indexOf('\r') < 0 && value.indexOf('\n') < 0;
     }
 }
