@@ -1,0 +1,22 @@
+# Changelog
+
+## 2026-12-06 — Redesign trải nghiệm mua sắm
+
+- Làm lại catalog/detail/cart, header/footer chung, CSS/JS assets và card mobile.
+- Chuẩn hóa15 ảnh/model từ nguồn hãng, WebP khoảng742KiB tổng, có mô tả/highlights/source và phiên bản tham chiếu.
+- Sửa filter return, add flash, JSON quantity, select-all/indeterminate, error pages, JDBC timeouts và consistent row update order.
+- Chuẩn hóa danh mục DenonHome thànhLoaWi-Fi và seed ảnh/power, giữ nhãn giá demo.
+- 36 regression groups, 26 HTTP/DB checks và Chrome 4 viewport PASS. Bổ sung screenshots/GIF và browser test.
+
+## 2026-12-06 — Audit và ổn định demo
+
+- Sửa checkout transaction/rollback, lỗi DB trả503 và giữ cart; xử lý JDBC driver loading/cleanup.
+- Bổ sung servlet destroy hook giải phóng JDBC driver/MySQL cleanup thread thuộc webapp khi undeploy; xác minh actual start/stop.
+- POST + CSRF cho add/update/remove/checkout; validate ID/quantity1–999, chống overflow, dedup checkout, session locking/snapshots.
+- Sửa quantity UI gửi server và dùng quantity đã submit khi checkout; khóa nút trong lúc request pending.
+- Escape HTML/query, giới hạn local image URL, fallback ảnh; giữ filter khi sort, đủ hãng seed, direct JSP redirects, root entry và bỏ login link hỏng.
+- Thêm mobile CSS, labels/focus states, HttpOnly cookie/cookie-only session; cấu hình DB qua environment.
+- Thêm portable Java17 WAR build/test scripts,31 regression groups,26 HTTP/real DB checks; không thêm dependency.
+- Thêm README, audit/plan/handoff, .env.example và .gitignore. Không đổi schema/seed/private credentials hoặc Git history.
+- Còn mở: browser/mobile verification, Ant lifecycle, runtime EOL/dependency review, tracked generated/private files, durable order/idempotency cho production.
+- Runtime test cũ còn warning JDK SeedGenerator/module-access lúc shutdown; đã ghi handoff, không suppress hoặc thay đổi JDK.
