@@ -21,6 +21,8 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import model.Product;
 import model.ProductDAO;
+import model.Order;
+import model.OrderDAO;
 import util.Web;
 
 /** Dependency-free regression suite. Proxies simulate HTTP/JDBC, not a real DB/container. */
@@ -35,7 +37,7 @@ public final class RegressionTests {
                 Fixture f = new Fixture();
                 f.params("action", action, "id", "1").get();
                 equal(405, f.status);
-                equal(0, f.dao.checkouts);
+                check(!f.session.containsKey("orderDraft"), "invalid request created checkout draft");
                 equal(0, f.dao.lookups);
             }
         });
@@ -179,7 +181,7 @@ public final class RegressionTests {
                 if (selected != null) f.values("selected_items", selected);
                 f.post();
                 equal(400, f.status);
-                equal(0, f.dao.checkouts);
+                check(!f.session.containsKey("orderDraft"), "invalid request created checkout draft");
                 equal(1, f.cart().size());
             }
         });
@@ -189,11 +191,13 @@ public final class RegressionTests {
             f.authorized().params("action", "checkout", "quantity_1", "7")
                     .values("selected_items", "1", "1").post();
             equal(302, f.status);
-            equal(1, f.dao.checked.size());
-            equal(7, f.dao.checked.get(0).getQuantity());
-            equal(1, f.cart().size());
-            equal(2, f.cart().get(0).getId());
-            equal(Boolean.TRUE, f.session.get("checkoutSuccess"));
+            Order.Draft draft = (Order.Draft) f.session.get("orderDraft");
+            equal(1, draft.lines().size());
+            equal(7, draft.lines().get(0).quantity());
+            equal(2, f.cart().size());
+            equal("checkout", f.redirect);
+            f.post();
+            equal(draft.key(), ((Order.Draft) f.session.get("orderDraft")).key());
         });
         run("checkout validates all before database write", () -> {
             Fixture f = new Fixture();
@@ -201,7 +205,6 @@ public final class RegressionTests {
             f.authorized().params("action", "checkout", "quantity_1", "7", "quantity_2", "0")
                     .values("selected_items", "1", "2").post();
             equal(400, f.status);
-            equal(0, f.dao.checkouts);
             equal(2, f.cart().size());
             equal(2, f.cart().get(0).getQuantity());
         });
@@ -229,12 +232,25 @@ public final class RegressionTests {
             snapshot.get(0).setQuantity(8);
             equal(2, f.cart().get(0).getQuantity());
         });
-        run("checkout success is one-time server flash", () -> {
+        run("new cart mutation invalidates pending confirmation", () -> {
             Fixture f = new Fixture();
-            f.session.put("checkoutSuccess", Boolean.TRUE);
-            f.params("action", "cart").get();
-            equal(Boolean.TRUE, f.attrs.get("checkoutSuccess"));
-            check(!f.session.containsKey("checkoutSuccess"), "flash not consumed");
+            f.add(1, 2);
+            f.authorized().params("action", "checkout", "quantity_1", "2").values("selected_items", "1").post();
+            check(f.session.containsKey("orderDraft"), "draft missing");
+            f.authorized().params("action", "update", "id", "1", "quantity", "1").post();
+            check(!f.session.containsKey("orderDraft"), "stale draft retained");
+        });
+        run("delivery normalizes telephone and rejects missing address", () -> {
+            Order.Delivery address = new Order.Delivery(" An ", "+84 912345678", " Hà Nội ");
+            equal("+84912345678", address.phone());
+            equal("An", address.recipient());
+            expect(IllegalArgumentException.class, () -> new Order.Delivery("An", "0912345678", " "));
+            expect(IllegalArgumentException.class, () -> new Order.Delivery("An", "bad", "Hà Nội"));
+        });
+        run("delivery status allows cancellation only before shipping", () -> {
+            check(Order.Status.CONFIRMED.next().contains(Order.Status.CANCELLED), "confirmed cancellation missing");
+            check(!Order.Status.SHIPPING.next().contains(Order.Status.CANCELLED), "shipped order cancellable");
+            check(Order.Status.COMPLETED.next().isEmpty() && Order.Status.CANCELLED.next().isEmpty(), "terminal state changed");
         });
         run("catalog and detail route with valid attributes", () -> {
             Fixture catalog = new Fixture();
@@ -268,12 +284,13 @@ public final class RegressionTests {
         });
         run("transaction commits all updates and binds overflow guard", () -> {
             Jdbc jdbc = new Jdbc();
-            jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), item(2, 3)));
+            jdbc.place(Arrays.asList(item(1, 2), item(2, 3)));
             equal(1, jdbc.commits); equal(0, jdbc.rollbacks);
-            equal(2, jdbc.executions.size());
-            equal(2, jdbc.executions.get(0).get(1));
-            equal(1, jdbc.executions.get(0).get(2));
-            equal(Integer.MAX_VALUE - 2, jdbc.executions.get(0).get(3));
+            equal(2, jdbc.reservations.size());
+            equal(2, jdbc.reservations.get(0).get(1));
+            equal(1, jdbc.reservations.get(0).get(3));
+            equal(Integer.MAX_VALUE - 2, jdbc.reservations.get(0).get(4));
+            equal(15000000L, jdbc.total);
             check(jdbc.transaction, "autocommit was not disabled");
             check(jdbc.statementClosedAtCommit, "commit happened before statement close");
             check(jdbc.connectionClosed && jdbc.statementClosed, "JDBC resource leak");
@@ -281,57 +298,57 @@ public final class RegressionTests {
         run("statement close failure rolls back before commit", () -> {
             Jdbc jdbc = new Jdbc();
             jdbc.failStatementClose = true;
-            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2))));
+            expect(SQLException.class, () -> jdbc.place(Arrays.asList(item(1, 2))));
             equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
             check(jdbc.statementClosed && jdbc.connectionClosed, "close failure leaked connection");
         });
         run("checkout locks rows by ID without reordering caller list", () -> {
             Jdbc jdbc = new Jdbc();
             List<Product> selected = new ArrayList<>(Arrays.asList(item(3, 4), item(1, 2), item(2, 3)));
-            jdbc.dao().checkoutProducts(selected);
-            equal(1, jdbc.executions.get(0).get(2));
-            equal(2, jdbc.executions.get(1).get(2));
-            equal(3, jdbc.executions.get(2).get(2));
+            jdbc.place(selected);
+            equal(1, jdbc.reservations.get(0).get(3));
+            equal(2, jdbc.reservations.get(1).get(3));
+            equal(3, jdbc.reservations.get(2).get(3));
             equal(3, selected.get(0).getId());
             equal(1, jdbc.commits);
         });
         run("connection close failure preserves successful commit", () -> {
             Jdbc jdbc = new Jdbc();
             jdbc.failConnectionClose = true;
-            jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2)));
+            jdbc.place(Arrays.asList(item(1, 2)));
             equal(1, jdbc.commits); equal(0, jdbc.rollbacks);
             check(jdbc.statementClosedAtCommit, "commit happened before statement close");
             check(jdbc.connectionClosed, "connection close was not attempted");
         });
         run("transaction rolls back partial SQL failure", () -> {
             Jdbc jdbc = new Jdbc();
-            jdbc.failAt = 2;
-            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), item(2, 3))));
+            jdbc.failAt = 4;
+            expect(SQLException.class, () -> jdbc.place(Arrays.asList(item(1, 2), item(2, 3))));
             equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
             check(jdbc.connectionClosed && jdbc.statementClosed, "failed transaction resource leak");
         });
         run("zero affected row rolls back (missing or overflow product)", () -> {
             Jdbc jdbc = new Jdbc();
-            jdbc.zeroAt = 2;
-            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), item(2, 3))));
+            jdbc.zeroAt = 4;
+            expect(SQLException.class, () -> jdbc.place(Arrays.asList(item(1, 2), item(2, 3))));
             equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
         });
         run("commit failure rolls back", () -> {
             Jdbc jdbc = new Jdbc();
             jdbc.failCommit = true;
-            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2))));
+            expect(SQLException.class, () -> jdbc.place(Arrays.asList(item(1, 2))));
             equal(1, jdbc.rollbacks);
         });
-        run("invalid transaction item rolls back prior update", () -> {
+        run("invalid transaction item rejects draft before DB write", () -> {
             Jdbc jdbc = new Jdbc();
             Product catalogOnly = product(2);
             expect(IllegalArgumentException.class,
-                    () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), catalogOnly)));
-            equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
+                    () -> jdbc.place(Arrays.asList(item(1, 2), catalogOnly)));
+            equal(0, jdbc.opens);
         });
         run("empty transaction rejected before opening connection", () -> {
             Jdbc jdbc = new Jdbc();
-            expect(IllegalArgumentException.class, () -> jdbc.dao().checkoutProducts(new ArrayList<>()));
+            expect(IllegalArgumentException.class, () -> jdbc.place(new ArrayList<>()));
             equal(0, jdbc.opens);
         });
         run("SQL filter values remain bound parameters", () -> {
@@ -404,8 +421,7 @@ public final class RegressionTests {
 
     private static final class FakeDAO extends ProductDAO {
         boolean missing, fail;
-        int lookups, checkouts, topReads;
-        List<Product> checked;
+        int lookups, topReads;
         @Override public Product getProductById(int id) throws SQLException {
             lookups++;
             if (fail) throw new SQLException("simulated read failure");
@@ -416,11 +432,7 @@ public final class RegressionTests {
             return Arrays.asList(product(1));
         }
         @Override public List<Product> getTopSellingProducts(int limit) { topReads++; return Arrays.asList(product(1)); }
-        @Override public void checkoutProducts(List<Product> items) throws SQLException {
-            checkouts++;
-            if (fail) throw new SQLException("simulated checkout failure");
-            checked = new ArrayList<>(items);
-        }
+
     }
 
     private static final class Fixture {
@@ -496,24 +508,37 @@ public final class RegressionTests {
         boolean failStatementClose, failConnectionClose, statementClosedAtCommit;
         String sql;
         final Map<Integer, Object> bindings = new LinkedHashMap<>();
-        final List<Map<Integer, Object>> executions = new ArrayList<>();
+        final List<Map<Integer, Object>> reservations = new ArrayList<>();
+        int openStatements;
+        long total;
 
-        ProductDAO dao() {
-            return new ProductDAO() {
+        OrderDAO dao() {
+            return new OrderDAO() {
                 @Override protected Connection openConnection() {
                     opens++;
                     return connection();
                 }
             };
         }
+        void place(List<Product> products) throws Exception {
+            List<Order.Line> lines = new ArrayList<>();
+            for (Product product : products)
+                lines.add(new Order.Line(product.getId(), product.getName(), product.getPrice(), product.getQuantity()));
+            long id = dao().place(1, new Order.Draft(lines), new Order.Delivery("Buyer", "0912345678", "Street 1"));
+            equal(9L, id);
+        }
         Connection connection() {
             return proxy(Connection.class, (p, method, args) -> {
                 switch (method.getName()) {
                     case "setAutoCommit": transaction = !((Boolean) args[0]); return null;
-                    case "prepareStatement": sql = (String) args[0]; return statement();
+                    case "prepareStatement":
+                        sql = (String) args[0];
+                        openStatements++;
+                        return statement(sql);
                     case "commit":
-                        commits++; statementClosedAtCommit = statementClosed;
+                        statementClosedAtCommit = openStatements == 0;
                         if (failCommit) throw new SQLException("simulated commit failure");
+                        commits++;
                         return null;
                     case "rollback": rollbacks++; return null;
                     case "close":
@@ -524,20 +549,43 @@ public final class RegressionTests {
                 }
             });
         }
-        PreparedStatement statement() {
+        ResultSet result(boolean hasRow) {
+            return proxy(ResultSet.class, new InvocationHandler() {
+                boolean unread = hasRow;
+                public Object invoke(Object r, java.lang.reflect.Method method, Object[] args) {
+                    switch (method.getName()) {
+                        case "next":
+                            boolean next = unread;
+                            unread = false;
+                            return next;
+                        case "getBoolean": return true;
+                        case "getInt": return "stock".equals(args[0]) ? 20 : 3000000;
+                        case "getLong": return 9L;
+                        case "getString": return "Product";
+                        case "close": resultClosed = true; return null;
+                        default: return defaultValue(method.getReturnType());
+                    }
+                }
+            });
+        }
+        PreparedStatement statement(String statementSql) {
+            Map<Integer, Object> values = new LinkedHashMap<>();
             return proxy(PreparedStatement.class, (p, method, args) -> {
                 switch (method.getName()) {
-                    case "setInt": case "setString": bindings.put((Integer) args[0], args[1]); return null;
+                    case "setInt": case "setLong": case "setString":
+                        values.put((Integer) args[0], args[1]);
+                        bindings.put((Integer) args[0], args[1]);
+                        return null;
                     case "executeUpdate":
                         executeCount++;
-                        executions.add(new LinkedHashMap<>(bindings));
+                        if (statementSql.startsWith("UPDATE products")) reservations.add(new LinkedHashMap<>(values));
+                        if (statementSql.startsWith("UPDATE orders SET total")) total = (Long) values.get(1);
                         if (executeCount == failAt) throw new SQLException("simulated update failure");
                         return executeCount == zeroAt ? 0 : 1;
-                    case "executeQuery": return proxy(ResultSet.class, (r, operation, arguments) -> {
-                        if ("close".equals(operation.getName())) resultClosed = true;
-                        return defaultValue(operation.getReturnType());
-                    });
+                    case "getGeneratedKeys": return result(true);
+                    case "executeQuery": return result(statementSql.endsWith("FOR UPDATE"));
                     case "close":
+                        openStatements--;
                         statementClosed = true;
                         if (failStatementClose) throw new SQLException("simulated statement close failure");
                         return null;

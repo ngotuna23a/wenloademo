@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Enumeration;
 import java.util.logging.Logger;
 import java.util.Properties;
-import java.util.Comparator;
 
 public class ProductDAO {
     private static final Logger LOG = Logger.getLogger(ProductDAO.class.getName());
@@ -58,15 +57,21 @@ public class ProductDAO {
                 settings);
     }
 
-    private Product readProduct(ResultSet rs) throws SQLException {
-        return new Product(rs.getInt("id"), rs.getString("name"), rs.getString("brand"),
+    protected static final String CATALOG_SELECT = "SELECT products.*, content.description, content.specs, content.gallery"
+            + " FROM products LEFT JOIN product_content content ON content.product_id = products.id";
+
+    protected Product readProduct(ResultSet rs) throws SQLException {
+        Product product = new Product(rs.getInt("id"), rs.getString("name"), rs.getString("brand"),
                 rs.getString("category"), rs.getInt("price"), rs.getString("power"),
                 rs.getString("image_url"), rs.getInt("sales_count"));
+        product.setStock(rs.getInt("stock"));
+        product.applyContent(rs.getString("description"), rs.getString("specs"), rs.getString("gallery"));
+        return product;
     }
 
     public List<Product> getProducts(String brand, String category, String search, String sort)
             throws SQLException {
-        String sql = "SELECT id, name, brand, category, price, power, image_url, sales_count FROM products WHERE 1=1";
+        String sql = CATALOG_SELECT + " WHERE active = TRUE";
         if (hasText(category)) sql += " AND category = ?";
         if (hasText(brand)) sql += " AND brand = ?";
         if (hasText(search)) sql += " AND name LIKE ?";
@@ -85,7 +90,7 @@ public class ProductDAO {
     }
 
     public Product getProductById(int id) throws SQLException {
-        String sql = "SELECT id, name, brand, category, price, power, image_url, sales_count FROM products WHERE id = ?";
+        String sql = CATALOG_SELECT + " WHERE id = ? AND active = TRUE";
         try (Connection connection = openConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, id);
             try (ResultSet rs = statement.executeQuery()) {
@@ -94,47 +99,9 @@ public class ProductDAO {
         }
     }
 
-    /** All selected items succeed together. Caller removes cart items only after commit. */
-    public void checkoutProducts(List<Product> items) throws SQLException {
-        if (items == null || items.isEmpty()) throw new IllegalArgumentException("Cart is empty");
-        List<Product> orderedItems = new ArrayList<>(items);
-        orderedItems.sort(Comparator.comparingInt(Product::getId));
-        String sql = "UPDATE products SET sales_count = COALESCE(sales_count, 0) + ?"
-                + " WHERE id = ? AND COALESCE(sales_count, 0) <= ?";
-        Connection connection = openConnection();
-        try {
-            connection.setAutoCommit(false);
-            try {
-                try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                    for (Product item : orderedItems) {
-                        int quantity = item.getQuantity();
-                        if (item.getId() <= 0 || quantity < 1 || quantity > Product.MAX_QUANTITY) {
-                            throw new IllegalArgumentException("Invalid cart item");
-                        }
-                        statement.setInt(1, quantity);
-                        statement.setInt(2, item.getId());
-                        statement.setInt(3, Integer.MAX_VALUE - quantity);
-                        if (statement.executeUpdate() != 1) throw new SQLException("Product unavailable or sales limit reached");
-                    }
-                }
-                connection.commit();
-            } catch (SQLException | RuntimeException failure) {
-                try { connection.rollback(); } catch (SQLException rollbackFailure) { failure.addSuppressed(rollbackFailure); }
-                throw failure;
-            }
-        } finally {
-            try { connection.close(); }
-            catch (SQLException cleanupFailure) {
-                // A successful commit stays successful even if releasing the connection fails.
-                LOG.warning("Could not close checkout database connection.");
-            }
-        }
-    }
-
     public List<Product> getTopSellingProducts(int limit) throws SQLException {
         if (limit < 1 || limit > 100) throw new IllegalArgumentException("Invalid limit");
-        String sql = "SELECT id, name, brand, category, price, power, image_url, sales_count"
-                + " FROM products ORDER BY sales_count DESC, id ASC LIMIT ?";
+        String sql = CATALOG_SELECT + " WHERE active = TRUE ORDER BY sales_count DESC, id ASC LIMIT ?";
         List<Product> products = new ArrayList<>();
         try (Connection connection = openConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, limit);

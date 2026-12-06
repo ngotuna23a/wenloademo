@@ -18,6 +18,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import model.Product;
 import model.ProductDAO;
+import model.Order;
 import util.Web;
 
 @WebServlet("/products")
@@ -107,6 +108,7 @@ public class ProductServlet extends HttpServlet {
                     for (Product item : cart) if (item.getId() == id) existing = item;
                     if (existing == null) cart.add(new Product(product, amount));
                     else existing.setQuantity(Math.addExact(existing.getQuantity(), amount));
+                    session.removeAttribute("orderDraft");
                     session.setAttribute("addedProductId", id);
                     String returnTo = request.getParameter("return_to");
                     response.sendRedirect("products?id=" + id + "&added=true"
@@ -114,6 +116,7 @@ public class ProductServlet extends HttpServlet {
                 } else if ("update".equals(action)) {
                     Product item = find(cart, positiveInt(request.getParameter("id")));
                     item.setQuantity(quantity(request.getParameter("quantity")));
+                    session.removeAttribute("orderDraft");
                     if ("application/json".equals(request.getHeader("Accept"))) {
                         response.setContentType("application/json;charset=UTF-8");
                         response.getWriter().write("{\"quantity\":" + item.getQuantity() + "}");
@@ -122,25 +125,35 @@ public class ProductServlet extends HttpServlet {
                     }
                 } else if ("remove".equals(action)) {
                     cart.remove(find(cart, positiveInt(request.getParameter("id"))));
+                    session.removeAttribute("orderDraft");
                     response.sendRedirect("products?action=cart");
                 } else if ("checkout".equals(action)) {
                     String[] selected = request.getParameterValues("selected_items");
                     if (selected == null || selected.length == 0) throw new IllegalArgumentException("No selected items");
-                    List<Product> checkout = new ArrayList<>();
+                    List<Order.Line> checkout = new ArrayList<>();
                     Set<Integer> ids = new HashSet<>();
                     for (String value : selected) {
                         int id = positiveInt(value);
                         if (ids.add(id)) {
-                            Product item = find(cart, id);
-                            // Read submitted quantities, validate every item before any DB mutation.
-                            String submittedQuantity = request.getParameter("quantity_" + id);
-                            checkout.add(new Product(item, quantity(submittedQuantity)));
+                            find(cart, id);
+                            int count = quantity(request.getParameter("quantity_" + id));
+                            Product item = productDAO.getProductById(id);
+                            if (item == null || item.getStock() < count) {
+                                session.removeAttribute("orderDraft");
+                                String notice = item == null ? "Một sản phẩm đã ngừng bán. Vui lòng bỏ chọn sản phẩm đó."
+                                        : item.getName() + " hiện còn " + item.getStock() + " sản phẩm. Vui lòng điều chỉnh số lượng hoặc bỏ chọn.";
+                                session.setAttribute("cartError", notice);
+                                response.sendRedirect("products?action=cart");
+                                return;
+                            }
+                            checkout.add(new Order.Line(id, item.getName(), item.getPrice(), count));
                         }
                     }
-                    productDAO.checkoutProducts(checkout);
-                    cart.removeIf(item -> ids.contains(item.getId()));
-                    session.setAttribute("checkoutSuccess", Boolean.TRUE);
-                    response.sendRedirect("products?action=cart");
+                    Order.Draft current = (Order.Draft) session.getAttribute("orderDraft");
+                    if (current == null || !current.lines().equals(checkout)) {
+                        session.setAttribute("orderDraft", new Order.Draft(checkout));
+                    }
+                    response.sendRedirect("checkout");
                 } else {
                     response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Thao tác không hợp lệ.");
                 }
@@ -169,12 +182,12 @@ public class ProductServlet extends HttpServlet {
             request.setAttribute("cart", snapshot);
             request.setAttribute("cartCount", snapshot.stream().mapToLong(Product::getQuantity).sum());
             request.setAttribute("csrfToken", token(session));
+            if ("cart".equals(action)) {
+                request.setAttribute("cartError", session.getAttribute("cartError"));
+                session.removeAttribute("cartError");
+            }
             request.setAttribute("catalogReturn", session.getAttribute("catalogReturn") == null
                     ? "products" : session.getAttribute("catalogReturn"));
-            if ("cart".equals(action)) {
-                request.setAttribute("checkoutSuccess", session.getAttribute("checkoutSuccess"));
-                session.removeAttribute("checkoutSuccess");
-            }
         }
         response.setHeader("Cache-Control", "no-store");
         String returnTo = request.getParameter("return_to");
