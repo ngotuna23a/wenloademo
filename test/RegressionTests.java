@@ -1,0 +1,549 @@
+package controller;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.servlet.RequestDispatcher;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+import model.Product;
+import model.ProductDAO;
+import util.Web;
+
+/** Dependency-free regression suite. Proxies simulate HTTP/JDBC, not a real DB/container. */
+public final class RegressionTests {
+    private static int passed;
+    private static int failed;
+    private static final String TOKEN = "regression-session-token";
+
+    public static void main(String[] args) throws Exception {
+        run("GET mutations rejected", () -> {
+            for (String action : Arrays.asList("checkout", "remove", "update", "add")) {
+                Fixture f = new Fixture();
+                f.params("action", action, "id", "1").get();
+                equal(405, f.status);
+                equal(0, f.dao.checkouts);
+                equal(0, f.dao.lookups);
+            }
+        });
+        run("POST requires correct CSRF", () -> {
+            for (String token : Arrays.asList(null, "wrong-token")) {
+                Fixture f = new Fixture();
+                f.params("id", "1", "quantity", "2");
+                if (token != null) f.params("csrfToken", token);
+                f.post();
+                equal(403, f.status);
+                equal(0, f.dao.lookups);
+                check(!f.session.containsKey("cart"), "invalid CSRF mutated cart");
+            }
+        });
+        run("first POST initializes missing cart", () -> {
+            Fixture f = new Fixture();
+            f.authorized().params("id", "1", "quantity", "2").post();
+            equal(302, f.status);
+            equal(2, f.cart().get(0).getQuantity());
+            equal("products?id=1&added=true", f.redirect);
+        });
+        run("adding existing product merges quantity", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 3);
+            f.authorized().params("id", "1", "quantity", "4").post();
+            equal(1, f.cart().size());
+            equal(7, f.cart().get(0).getQuantity());
+        });
+        run("invalid quantities rejected without lookup", () -> {
+            for (String quantity : Arrays.asList(null, "0", "-1", "1000", "2147483648", "abc")) {
+                Fixture f = new Fixture();
+                f.authorized().params("id", "1");
+                if (quantity != null) f.params("quantity", quantity);
+                f.post();
+                equal(400, f.status);
+                equal(0, f.dao.lookups);
+                equal(0, f.cart().size());
+            }
+        });
+        run("invalid IDs rejected", () -> {
+            for (String id : Arrays.asList("0", "-1", "2147483648", "abc")) {
+                Fixture f = new Fixture();
+                f.authorized().params("id", id, "quantity", "1").post();
+                equal(400, f.status);
+                equal(0, f.dao.lookups);
+            }
+        });
+        run("quantity sum limit preserves original", () -> {
+            Fixture f = new Fixture();
+            f.add(1, Product.MAX_QUANTITY);
+            f.authorized().params("id", "1", "quantity", "1").post();
+            equal(400, f.status);
+            equal(Product.MAX_QUANTITY, f.cart().get(0).getQuantity());
+        });
+        run("missing product returns 404", () -> {
+            Fixture f = new Fixture();
+            f.dao.missing = true;
+            f.authorized().params("id", "99", "quantity", "1").post();
+            equal(404, f.status);
+            equal(0, f.cart().size());
+        });
+        run("update persists server quantity", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2);
+            f.authorized().params("action", "update", "id", "1", "quantity", "8").post();
+            equal(302, f.status);
+            equal(8, f.cart().get(0).getQuantity());
+        });
+        run("invalid update preserves quantity", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2);
+            f.authorized().params("action", "update", "id", "1", "quantity", "-3").post();
+            equal(400, f.status);
+            equal(2, f.cart().get(0).getQuantity());
+        });
+        run("AJAX update returns persisted quantity without redirect", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2);
+            f.requestHeaders.put("Accept", "application/json");
+            f.authorized().params("action", "update", "id", "1", "quantity", "8").post();
+            equal(200, f.status);
+            equal(null, f.redirect);
+            equal("application/json;charset=UTF-8", f.contentType);
+            equal("{\"quantity\":8}", f.body.toString());
+            equal(8, f.cart().get(0).getQuantity());
+        });
+        run("add success requires real server flash and is consumed once", () -> {
+            Fixture forged = new Fixture();
+            forged.params("id", "1", "added", "true").get();
+            equal(null, forged.attrs.get("addedProductId"));
+            Fixture real = new Fixture();
+            real.authorized().params("id", "1", "quantity", "2").post();
+            equal(1, real.session.get("addedProductId"));
+            real.parameters.clear();
+            real.params("id", "1").get();
+            equal(1, real.attrs.get("addedProductId"));
+            check(!real.session.containsKey("addedProductId"), "add flash not consumed");
+            real.attrs.clear();
+            real.get();
+            equal(null, real.attrs.get("addedProductId"));
+        });
+        run("catalog return retains encoded filters through detail", () -> {
+            Fixture f = new Fixture();
+            f.params("brand_filter", "JBL", "category_filter", "Loa Bluetooth",
+                    "search_keyword", "A&B", "sort_order", "asc").get();
+            String expected = "products?brand_filter=JBL&category_filter=Loa+Bluetooth&search_keyword=A%26B&sort_order=asc";
+            equal(expected, f.session.get("catalogReturn"));
+            f.parameters.clear();
+            f.params("id", "1").get();
+            equal(expected, f.attrs.get("catalogReturn"));
+        });
+        run("per-tab return URL survives add and rejects external or header URLs", () -> {
+            String returnTo = "products?brand_filter=JBL&sort_order=asc";
+            Fixture detail = new Fixture();
+            detail.session.put("catalogReturn", "products?brand_filter=Sony");
+            detail.params("id", "1", "return_to", returnTo).get();
+            equal(returnTo, detail.attrs.get("catalogReturn"));
+            Fixture added = new Fixture();
+            added.authorized().params("id", "1", "quantity", "1", "return_to", returnTo).post();
+            equal("products?id=1&added=true&return_to=" + Web.query(returnTo), added.redirect);
+            for (String unsafe : Arrays.asList("https://example.com", "//example.com",
+                    "products?x=1\r\nInjected: true", "products?" + "x".repeat(2048))) {
+                Fixture invalid = new Fixture();
+                invalid.authorized().params("id", "1", "quantity", "1", "return_to", unsafe).post();
+                equal("products?id=1&added=true", invalid.redirect);
+            }
+        });
+        run("remove deletes selected item only", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2); f.add(2, 3);
+            f.authorized().params("action", "remove", "id", "1").post();
+            equal(302, f.status);
+            equal(1, f.cart().size());
+            equal(2, f.cart().get(0).getId());
+        });
+        run("checkout validates empty/unknown/missing quantity", () -> {
+            for (String selected : Arrays.asList(null, "99", "1")) {
+                Fixture f = new Fixture();
+                f.add(1, 2);
+                f.authorized().params("action", "checkout");
+                if (selected != null) f.values("selected_items", selected);
+                f.post();
+                equal(400, f.status);
+                equal(0, f.dao.checkouts);
+                equal(1, f.cart().size());
+            }
+        });
+        run("checkout uses submitted quantity and deduplicates IDs", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2); f.add(2, 3);
+            f.authorized().params("action", "checkout", "quantity_1", "7")
+                    .values("selected_items", "1", "1").post();
+            equal(302, f.status);
+            equal(1, f.dao.checked.size());
+            equal(7, f.dao.checked.get(0).getQuantity());
+            equal(1, f.cart().size());
+            equal(2, f.cart().get(0).getId());
+            equal(Boolean.TRUE, f.session.get("checkoutSuccess"));
+        });
+        run("checkout validates all before database write", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2); f.add(2, 3);
+            f.authorized().params("action", "checkout", "quantity_1", "7", "quantity_2", "0")
+                    .values("selected_items", "1", "2").post();
+            equal(400, f.status);
+            equal(0, f.dao.checkouts);
+            equal(2, f.cart().size());
+            equal(2, f.cart().get(0).getQuantity());
+        });
+        run("checkout DB failure preserves cart and no success flash", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2);
+            f.dao.fail = true;
+            f.authorized().params("action", "checkout", "quantity_1", "7")
+                    .values("selected_items", "1").post();
+            equal(503, f.status);
+            equal(1, f.cart().size());
+            equal(2, f.cart().get(0).getQuantity());
+            check(!f.session.containsKey("checkoutSuccess"), "failure showed success");
+        });
+        run("cart GET works without DB and snapshots session", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2);
+            f.dao.fail = true;
+            f.params("action", "cart").get();
+            equal("/cart.jsp", f.forward);
+            equal(2L, f.attrs.get("cartCount"));
+            equal("no-store", f.headers.get("Cache-Control"));
+            check(f.attrs.get("csrfToken") != null, "CSRF token missing");
+            @SuppressWarnings("unchecked") List<Product> snapshot = (List<Product>) f.attrs.get("cart");
+            snapshot.get(0).setQuantity(8);
+            equal(2, f.cart().get(0).getQuantity());
+        });
+        run("checkout success is one-time server flash", () -> {
+            Fixture f = new Fixture();
+            f.session.put("checkoutSuccess", Boolean.TRUE);
+            f.params("action", "cart").get();
+            equal(Boolean.TRUE, f.attrs.get("checkoutSuccess"));
+            check(!f.session.containsKey("checkoutSuccess"), "flash not consumed");
+        });
+        run("catalog and detail route with valid attributes", () -> {
+            Fixture catalog = new Fixture();
+            catalog.get();
+            equal("/product_list.jsp", catalog.forward);
+            equal(1, catalog.dao.topReads);
+            Fixture detail = new Fixture();
+            detail.params("id", "1").get();
+            equal("/product_detail.jsp", detail.forward);
+            check(detail.attrs.get("product") != null, "detail product absent");
+            equal(0, detail.dao.topReads);
+        });
+        run("filter validation and no unnecessary top query", () -> {
+            Fixture f = new Fixture();
+            f.params("brand_filter", " JBL ", "sort_order", "asc").get();
+            equal("JBL", f.attrs.get("currentBrandFilter"));
+            equal(0, f.dao.topReads);
+            Fixture invalid = new Fixture();
+            invalid.params("sort_order", "price; DROP TABLE products").get();
+            equal(400, invalid.status);
+            Fixture longFilter = new Fixture();
+            longFilter.params("search_keyword", "x".repeat(256)).get();
+            equal(400, longFilter.status);
+        });
+        run("DB read failures return 503", () -> {
+            Fixture f = new Fixture();
+            f.dao.fail = true;
+            f.get();
+            equal(503, f.status);
+            check(f.forward == null, "failed DB read rendered empty catalog");
+        });
+        run("transaction commits all updates and binds overflow guard", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), item(2, 3)));
+            equal(1, jdbc.commits); equal(0, jdbc.rollbacks);
+            equal(2, jdbc.executions.size());
+            equal(2, jdbc.executions.get(0).get(1));
+            equal(1, jdbc.executions.get(0).get(2));
+            equal(Integer.MAX_VALUE - 2, jdbc.executions.get(0).get(3));
+            check(jdbc.transaction, "autocommit was not disabled");
+            check(jdbc.statementClosedAtCommit, "commit happened before statement close");
+            check(jdbc.connectionClosed && jdbc.statementClosed, "JDBC resource leak");
+        });
+        run("statement close failure rolls back before commit", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.failStatementClose = true;
+            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2))));
+            equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
+            check(jdbc.statementClosed && jdbc.connectionClosed, "close failure leaked connection");
+        });
+        run("checkout locks rows by ID without reordering caller list", () -> {
+            Jdbc jdbc = new Jdbc();
+            List<Product> selected = new ArrayList<>(Arrays.asList(item(3, 4), item(1, 2), item(2, 3)));
+            jdbc.dao().checkoutProducts(selected);
+            equal(1, jdbc.executions.get(0).get(2));
+            equal(2, jdbc.executions.get(1).get(2));
+            equal(3, jdbc.executions.get(2).get(2));
+            equal(3, selected.get(0).getId());
+            equal(1, jdbc.commits);
+        });
+        run("connection close failure preserves successful commit", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.failConnectionClose = true;
+            jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2)));
+            equal(1, jdbc.commits); equal(0, jdbc.rollbacks);
+            check(jdbc.statementClosedAtCommit, "commit happened before statement close");
+            check(jdbc.connectionClosed, "connection close was not attempted");
+        });
+        run("transaction rolls back partial SQL failure", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.failAt = 2;
+            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), item(2, 3))));
+            equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
+            check(jdbc.connectionClosed && jdbc.statementClosed, "failed transaction resource leak");
+        });
+        run("zero affected row rolls back (missing or overflow product)", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.zeroAt = 2;
+            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), item(2, 3))));
+            equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
+        });
+        run("commit failure rolls back", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.failCommit = true;
+            expect(SQLException.class, () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2))));
+            equal(1, jdbc.rollbacks);
+        });
+        run("invalid transaction item rolls back prior update", () -> {
+            Jdbc jdbc = new Jdbc();
+            Product catalogOnly = product(2);
+            expect(IllegalArgumentException.class,
+                    () -> jdbc.dao().checkoutProducts(Arrays.asList(item(1, 2), catalogOnly)));
+            equal(0, jdbc.commits); equal(1, jdbc.rollbacks);
+        });
+        run("empty transaction rejected before opening connection", () -> {
+            Jdbc jdbc = new Jdbc();
+            expect(IllegalArgumentException.class, () -> jdbc.dao().checkoutProducts(new ArrayList<>()));
+            equal(0, jdbc.opens);
+        });
+        run("SQL filter values remain bound parameters", () -> {
+            Jdbc jdbc = new Jdbc();
+            String attack = "' OR 1=1 --";
+            jdbc.dao().getProducts(attack, "Loa Kéo", "A&B", "asc");
+            check(!jdbc.sql.contains(attack), "user input interpolated in SQL");
+            check(jdbc.sql.endsWith("ORDER BY price ASC, id ASC"), "unstable sort");
+            equal("Loa Kéo", jdbc.bindings.get(1));
+            equal(attack, jdbc.bindings.get(2));
+            equal("%A&B%", jdbc.bindings.get(3));
+            check(jdbc.connectionClosed && jdbc.statementClosed && jdbc.resultClosed, "read resource leak");
+        });
+        run("model quantity setter enforces limits atomically", () -> {
+            Product item = item(1, 3);
+            expect(IllegalArgumentException.class, () -> item.setQuantity(0));
+            expect(IllegalArgumentException.class, () -> item.setQuantity(Product.MAX_QUANTITY + 1));
+            equal(3, item.getQuantity());
+        });
+        run("HTML/query encoding and local image allowlist", () -> {
+            equal("&lt;script&gt;&quot;&#39;&amp;", Web.html("<script>\"'&"));
+            equal("", Web.html(null));
+            equal("A%26B%3D%22%3C", Web.query("A&B=\"<"));
+            equal("images/anh1.jpg", Web.image("images/anh1.jpg"));
+            for (String image : Arrays.asList(null, "javascript:alert(1)", "https://example.com/x.jpg",
+                    "images/../x.jpg", "images/x.jpg\" onerror=\"alert(1)")) {
+                equal("images/placeholder.svg", Web.image(image));
+            }
+        });
+        System.out.println("RESULT: " + passed + " PASS, " + failed + " FAIL");
+        if (failed != 0) throw new AssertionError("Regression suite failed");
+    }
+
+    private static Product product(int id) {
+        return new Product(id, "Loa " + id, "JBL", "Loa Bluetooth", 3000000, "30W", "images/anh1.jpg", 10);
+    }
+    private static Product item(int id, int quantity) { return new Product(product(id), quantity); }
+    private static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+    private static void equal(Object expected, Object actual) {
+        if (!java.util.Objects.equals(expected, actual)) {
+            throw new AssertionError("Expected " + expected + ", got " + actual);
+        }
+    }
+    private interface Checked { void run() throws Exception; }
+    private static void expect(Class<? extends Throwable> type, Checked action) throws Exception {
+        try { action.run(); } catch (Throwable error) {
+            if (type.isInstance(error)) return;
+            throw new AssertionError("Unexpected exception " + error.getClass().getName(), error);
+        }
+        throw new AssertionError("Expected " + type.getName());
+    }
+    private static void run(String name, Checked test) {
+        try { test.run(); passed++; System.out.println("PASS " + name); }
+        catch (Throwable failure) { failed++; System.out.println("FAIL " + name); failure.printStackTrace(System.out); }
+    }
+    private static Object defaultValue(Class<?> type) {
+        if (!type.isPrimitive() || type == void.class) return null;
+        if (type == boolean.class) return false;
+        if (type == long.class) return 0L;
+        if (type == double.class) return 0D;
+        if (type == float.class) return 0F;
+        if (type == short.class) return (short) 0;
+        if (type == byte.class) return (byte) 0;
+        if (type == char.class) return '\0';
+        return 0;
+    }
+    private static <T> T proxy(Class<T> type, InvocationHandler handler) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, handler));
+    }
+
+    private static final class FakeDAO extends ProductDAO {
+        boolean missing, fail;
+        int lookups, checkouts, topReads;
+        List<Product> checked;
+        @Override public Product getProductById(int id) throws SQLException {
+            lookups++;
+            if (fail) throw new SQLException("simulated read failure");
+            return missing ? null : product(id);
+        }
+        @Override public List<Product> getProducts(String brand, String category, String search, String sort) throws SQLException {
+            if (fail) throw new SQLException("simulated read failure");
+            return Arrays.asList(product(1));
+        }
+        @Override public List<Product> getTopSellingProducts(int limit) { topReads++; return Arrays.asList(product(1)); }
+        @Override public void checkoutProducts(List<Product> items) throws SQLException {
+            checkouts++;
+            if (fail) throw new SQLException("simulated checkout failure");
+            checked = new ArrayList<>(items);
+        }
+    }
+
+    private static final class Fixture {
+        final Map<String, Object> session = new HashMap<>(), attrs = new HashMap<>();
+        final Map<String, String[]> parameters = new HashMap<>();
+        final Map<String, String> headers = new HashMap<>();
+        final Map<String, String> requestHeaders = new HashMap<>();
+        final StringWriter body = new StringWriter();
+        final FakeDAO dao = new FakeDAO();
+        final ProductServlet servlet = new ProductServlet();
+        final HttpServletRequest request;
+        final HttpServletResponse response;
+        int status = 200;
+        String redirect, forward, contentType;
+
+        Fixture() throws Exception {
+            Field field = ProductServlet.class.getDeclaredField("productDAO");
+            field.setAccessible(true); field.set(servlet, dao);
+            HttpSession httpSession = proxy(HttpSession.class, (p, method, args) -> {
+                switch (method.getName()) {
+                    case "getAttribute": return session.get(args[0]);
+                    case "setAttribute": session.put((String) args[0], args[1]); return null;
+                    case "removeAttribute": session.remove(args[0]); return null;
+                    default: return defaultValue(method.getReturnType());
+                }
+            });
+            request = proxy(HttpServletRequest.class, (p, method, args) -> {
+                switch (method.getName()) {
+                    case "getSession": return httpSession;
+                    case "getHeader": return requestHeaders.get(args[0]);
+                    case "getParameter":
+                        String[] values = parameters.get(args[0]); return values == null ? null : values[0];
+                    case "getParameterValues": return parameters.get(args[0]);
+                    case "getAttribute": return attrs.get(args[0]);
+                    case "setAttribute": attrs.put((String) args[0], args[1]); return null;
+                    case "getRequestDispatcher":
+                        String path = (String) args[0];
+                        return proxy(RequestDispatcher.class, (d, operation, arguments) -> {
+                            if ("forward".equals(operation.getName())) forward = path;
+                            return null;
+                        });
+                    default: return defaultValue(method.getReturnType());
+                }
+            });
+            response = proxy(HttpServletResponse.class, (p, method, args) -> {
+                switch (method.getName()) {
+                    case "sendError": status = (Integer) args[0]; return null;
+                    case "sendRedirect": status = 302; redirect = (String) args[0]; return null;
+                    case "setHeader": headers.put((String) args[0], (String) args[1]); return null;
+                    case "setContentType": contentType = (String) args[0]; return null;
+                    case "getWriter": return new PrintWriter(body);
+                    default: return defaultValue(method.getReturnType());
+                }
+            });
+        }
+        Fixture params(String... pairs) {
+            for (int i = 0; i < pairs.length; i += 2) values(pairs[i], pairs[i + 1]);
+            return this;
+        }
+        Fixture values(String key, String... values) { parameters.put(key, values); return this; }
+        Fixture authorized() { session.put("csrfToken", TOKEN); return params("csrfToken", TOKEN); }
+        @SuppressWarnings("unchecked") List<Product> cart() {
+            return (List<Product>) session.computeIfAbsent("cart", key -> new ArrayList<Product>());
+        }
+        void add(int id, int quantity) { cart().add(item(id, quantity)); }
+        void get() throws Exception { servlet.doGet(request, response); }
+        void post() throws Exception { servlet.doPost(request, response); }
+    }
+
+    private static final class Jdbc {
+        int opens, commits, rollbacks, executeCount, failAt, zeroAt;
+        boolean transaction, connectionClosed, statementClosed, resultClosed, failCommit;
+        boolean failStatementClose, failConnectionClose, statementClosedAtCommit;
+        String sql;
+        final Map<Integer, Object> bindings = new LinkedHashMap<>();
+        final List<Map<Integer, Object>> executions = new ArrayList<>();
+
+        ProductDAO dao() {
+            return new ProductDAO() {
+                @Override protected Connection openConnection() {
+                    opens++;
+                    return connection();
+                }
+            };
+        }
+        Connection connection() {
+            return proxy(Connection.class, (p, method, args) -> {
+                switch (method.getName()) {
+                    case "setAutoCommit": transaction = !((Boolean) args[0]); return null;
+                    case "prepareStatement": sql = (String) args[0]; return statement();
+                    case "commit":
+                        commits++; statementClosedAtCommit = statementClosed;
+                        if (failCommit) throw new SQLException("simulated commit failure");
+                        return null;
+                    case "rollback": rollbacks++; return null;
+                    case "close":
+                        connectionClosed = true;
+                        if (failConnectionClose) throw new SQLException("simulated connection close failure");
+                        return null;
+                    default: return defaultValue(method.getReturnType());
+                }
+            });
+        }
+        PreparedStatement statement() {
+            return proxy(PreparedStatement.class, (p, method, args) -> {
+                switch (method.getName()) {
+                    case "setInt": case "setString": bindings.put((Integer) args[0], args[1]); return null;
+                    case "executeUpdate":
+                        executeCount++;
+                        executions.add(new LinkedHashMap<>(bindings));
+                        if (executeCount == failAt) throw new SQLException("simulated update failure");
+                        return executeCount == zeroAt ? 0 : 1;
+                    case "executeQuery": return proxy(ResultSet.class, (r, operation, arguments) -> {
+                        if ("close".equals(operation.getName())) resultClosed = true;
+                        return defaultValue(operation.getReturnType());
+                    });
+                    case "close":
+                        statementClosed = true;
+                        if (failStatementClose) throw new SQLException("simulated statement close failure");
+                        return null;
+                    default: return defaultValue(method.getReturnType());
+                }
+            });
+        }
+    }
+}
