@@ -43,21 +43,21 @@ CREATE TABLE `products` (
 --
 
 INSERT INTO `products` (`id`, `name`, `brand`, `category`, `price`, `power`, `image_url`, `sales_count`) VALUES
-(1, 'Loa Harman Kardon Aura Studio 4', 'Harman Kardon', 'Loa Bluetooth', 7990000, '150W', 'images/anh1.jpg', 124),
-(2, 'Loa JBL EON ONE Compact', 'JBL', 'Loa Kéo', 19500000, '120W', 'images/anh2.jpg', 16),
-(3, 'Loa JBL Authentics 300', 'JBL', 'Loa Bluetooth', 8990000, '100W', 'images/anh3.jpg', 80),
-(4, 'Loa Bose Portable Smart Speaker', 'Bose', 'Loa Bluetooth', 10500000, '70W', 'images/anh4.jpg', 101),
-(5, 'Loa Denon Home 350', 'Denon', 'Loa Máy tính', 15990000, '150W', 'images/anh5.jpg', 9),
-(6, 'Loa Harman Kardon Go+Play', 'Harman Kardon', 'Loa Bluetooth', 7500000, '100W', 'images/anh6.jpg', 50),
-(7, 'Tai Nghe Sony WH-1000XM5', 'Sony', 'Tai Nghe', 7500000, '50W', 'images/anh7.jpg', 24),
-(8, 'Loa Bluetooth Mini Sony SRS-XB13', 'Sony', 'Loa Bluetooth', 1290000, '5W', 'images/anh8.jpg', 15),
-(9, 'Tai Nghe Không Dây Apple AirPods Pro (2nd Gen)', 'Apple', 'Tai Nghe', 6790000, 'N/A', 'images/anh9.jpg', 22),
-(10, 'Loa Kéo Karaoke Nanomax S-1000', 'Nanomax', 'Loa Kéo', 4500000, '350W', 'images/anh10.jpg', 8),
-(11, 'Loa Máy Tính Logitech Z623', 'Logitech', 'Loa Máy tính', 2850000, '200W', 'images/anh11.jpg', 15),
-(12, 'Tai Nghe Chụp Tai Bose QuietComfort Ultra', 'Bose', 'Tai Nghe', 12500000, 'N/A', 'images/anh12.jpg', 6),
-(13, 'Loa Bluetooth JBL Flip 6', 'JBL', 'Loa Bluetooth', 3190000, '30W', 'images/anh13.jpg', 3),
-(14, 'Loa Denon Home 250', 'Denon', 'Loa Máy tính', 9900000, '80W', 'images/anh14.jpg', 11),
-(15, 'Loa Kéo Acnos CS450', 'Acnos', 'Loa Kéo', 7890000, '250W', 'images/anh15.jpg', 5);
+(1, 'Loa Harman Kardon Aura Studio 4', 'Harman Kardon', 'Loa Bluetooth', 7990000, 'N/A', 'images/product-1.webp', 124),
+(2, 'Loa JBL EON ONE Compact', 'JBL', 'Loa Kéo', 19500000, 'N/A', 'images/product-2.webp', 16),
+(3, 'Loa JBL Authentics 300', 'JBL', 'Loa Bluetooth', 8990000, '100W', 'images/product-3.webp', 80),
+(4, 'Loa Bose Portable Smart Speaker', 'Bose', 'Loa Bluetooth', 10500000, 'N/A', 'images/product-4.webp', 101),
+(5, 'Loa Denon Home 350', 'Denon', 'Loa Wi-Fi', 15990000, 'N/A', 'images/product-5.webp', 9),
+(6, 'Loa Harman Kardon Go+Play', 'Harman Kardon', 'Loa Bluetooth', 7500000, 'N/A', 'images/product-6.webp', 50),
+(7, 'Tai Nghe Sony WH-1000XM5', 'Sony', 'Tai Nghe', 7500000, 'N/A', 'images/product-7.webp', 24),
+(8, 'Loa Bluetooth Mini Sony SRS-XB13', 'Sony', 'Loa Bluetooth', 1290000, 'N/A', 'images/product-8.webp', 15),
+(9, 'Tai Nghe Không Dây Apple AirPods Pro (2nd Gen)', 'Apple', 'Tai Nghe', 6790000, 'N/A', 'images/product-9.webp', 22),
+(10, 'Loa Kéo Karaoke Nanomax S-1000', 'Nanomax', 'Loa Kéo', 4500000, '450W', 'images/product-10.webp', 8),
+(11, 'Loa Máy Tính Logitech Z623', 'Logitech', 'Loa Máy tính', 2850000, '200W RMS', 'images/product-11.webp', 15),
+(12, 'Tai Nghe Chụp Tai Bose QuietComfort Ultra', 'Bose', 'Tai Nghe', 12500000, 'N/A', 'images/product-12.webp', 6),
+(13, 'Loa Bluetooth JBL Flip 6', 'JBL', 'Loa Bluetooth', 3190000, 'N/A', 'images/product-13.webp', 3),
+(14, 'Loa Denon Home 250', 'Denon', 'Loa Wi-Fi', 9900000, 'N/A', 'images/product-14.webp', 11),
+(15, 'Loa Kéo Acnos CS450', 'Acnos', 'Loa Kéo', 7890000, '150W RMS', 'images/product-15.webp', 5);
 
 --
 -- Indexes for dumped tables

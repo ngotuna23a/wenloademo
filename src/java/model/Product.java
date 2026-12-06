@@ -1,6 +1,8 @@
 package model;
 
-public class Product {
+public class Product implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
+    public static final int MAX_QUANTITY = 999;
     private int id;
     private String name;
     private String brand;
@@ -34,7 +36,7 @@ public class Product {
         this.power = baseProduct.power;
         this.imageUrl = baseProduct.imageUrl;
         this.salesCount = baseProduct.salesCount;
-        this.quantity = quantity;
+        setQuantity(quantity);
     }
 
     // Getters
@@ -43,9 +45,17 @@ public class Product {
     public String getBrand() { return brand; }
     public String getCategory() { return category; }
     public int getPrice() { return price; }
-    public String getPower() { return power; }
-    public String getImageUrl() { return imageUrl; }
+    public String getPower() { return CatalogContent.power(name, power); }
+    public String getImageUrl() { return CatalogContent.image(name, imageUrl); }
+    public String getDescription() { return CatalogContent.description(name); }
+    public String[] getHighlights() { return CatalogContent.highlights(name); }
+    public String getSourceUrl() { return CatalogContent.source(name); }
     public int getQuantity() { return quantity; }
-    public void setQuantity(int quantity) { this.quantity = quantity; }
+    public void setQuantity(int quantity) {
+        if (quantity < 1 || quantity > MAX_QUANTITY) {
+            throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
+        }
+        this.quantity = quantity;
+    }
     public int getSalesCount() { return salesCount; }
 }
