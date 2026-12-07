@@ -91,3 +91,16 @@ Sau triển khai dùng link18080 và tài khoản managerdemo/manager123, custom
 
 
 Triển khai cuối đã apply003/004/005 vào DB local webloa, redeploy WAR và xác nhận GET catalog/page2/register cùng đăng nhập cả hai tài khoản vào dashboard/profile HTTP200. Ảnh upload trên instance kiểm thử vẫn HTTP200 sau redeploy. Bản18080 được giữ chạy cho Owner.
+
+
+## UI toàn diện và catalog36 — 2026-12-07
+
+Commit16d6d89 làm lại storefront, header/footer, category shortcuts, bộ lọc sidebar desktop, product cards, detail/buy panel, giỏ hàng, auth/profile, admin inventory/orders/dashboard/ledger và error pages. Palette navy/neutral/lime, typography và controls mobile lớn hơn, phân trang có số trang, active nav và focus states. Error403/404/409/413/415/503 có recovery links và shared layout. Không thêm dependency.
+
+Commit201a408 bổ sung21 model từ JBL/Marshall/Sonos/Edifier, tổng36 mẫu, mặc định12/trang (3trang). 63 ảnh WebP mới tối đa900px, decode/hash distinct PASS, tổng3.853.800bytes. Mỗi model có3 ảnh và3–5 specs/mô tả từ nguồn hãng, có provenance trong PRODUCT_SOURCES.md. Giá VND và tồn20/mẫu là dữ liệu seed, không phải báo giá/tồn thực tế. Quyền thương mại ảnh chưa xác nhận.
+
+006-expanded-catalog dùng nullable unique catalog_key, ID tự sinh và chỉ seed content/audit khi tạo item mới. Rerun trên clone xác nhận không duplicate/không thêm audit và giữ admin-edited price/stock/description. Đã áp dụng006 vào webloa và deploy WAR mới lên18080, read-only check36products/all21newdetails/63images PASS. Ảnh upload của quản lý nằm ngoài WAR như trước.
+
+Kiểm tra cuối PASS Java17 build/38regression,52HTTP+realDB (3trang,transaction/security), expanded catalog HTTP và Chrome360/390/768/1280 gồm pagination, filter/keyboardfocus/fullcard click, detailgallery/specs, cartquantity/reload/pendinglock, COD/customer/manager, uploadpreview, profile/dashboard/editor/ledger và friendly403. Root đã xem screenshots desktop/mobile, tăng cỡ chữ và44px controls, chỉnh cart panels/navy summary và đồng bộ category active state sau filter. Screenshot PNG được cập nhật theo catalog36. Browser dữ liệu mutation chạy trên DBclone, fixtures restored. Runtime18080 tiếp tục chạy cho Owner.
+
+Independent read-only review storefront/detail/error/filter/pagination/escaping/CSRF hoàn tất, không phát hiện bug mới cần sửa. Các kết quả browser và dữ liệu phía trên là kiểm thử thực tế của root.

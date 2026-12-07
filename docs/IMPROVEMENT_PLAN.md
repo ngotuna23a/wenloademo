@@ -84,3 +84,12 @@ Quyết định thực hiện dùng giao hàng miễn phí, nhận SĐT Việt N
 |6 Dashboard/UI|Hoàn tất|Action links, completed revenue/bestsellers, low-stock, responsive admin nav|
 
 Chi tiết kiểm thử và giới hạn nằm trong HANDOFF. Chart dùng30 ngày theo ngày tạo đơn, chỉ tính đơn đã hoàn tất. Stock thấp định nghĩa≤5, còn hàng làstock>0. Upload≤5MB,8192px/chiều,16MP. Lịch sử trước migration chỉ backfill thời điểm tạo đơn, các mốc sau bắt đầu ghi thật.
+
+
+## Nâng cấp UI và tăng sản phẩm — hoàn tất2026-12-07
+
+- UI khách và quản lý cùng palette/layout/form/button/nav, mobile readability và vùng chạm44px.
+- Catalog36model,12/trang, page numbers, filter sidebar desktop/grid mobile.
+- Mỗi model mới có3ảnh/specs, provenance hãng và seed006 giữ admin edits khi rerun.
+- PASS build/regression38,HTTP52,21newdetail/63images và ChromeE2E4viewport.
+- Giá/tồn khởi tạo phục vụ local, quyền thương mại ảnh và runtimepublic vẫn cần xác minh theo HANDOFF.

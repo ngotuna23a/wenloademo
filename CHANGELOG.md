@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — UI đồng bộ và36 sản phẩm
+
+- Làm lại storefront/detail/cart, auth/profile, admin và error pages theo navy/neutral/lime.
+- Sidebar filters, category links, cards đồng đều, số trang và mobile controls44px.
+- Thêm21model cùng63ảnh WebP, thông số hãng và seed006 có thể chạy lại.
+- PASS38regression,52HTTP/DB,21newdetail/63images và ChromeE2E4viewport.
+
+
 ## 2026-12-07 — Vận hành sản phẩm, tài khoản và đơn hàng
 
 - Thêm sản phẩm mới, brand/category, upload durable images và lý do/audit điều chỉnh tồn.

@@ -159,3 +159,12 @@ Kết quả cuối Java38/38, HTTP/DB50/50, auth25/25 trên app đầy đủ, Ch
 Tính nhất quán được kiểm tra bằng transaction đặt/hủy kèm history/movements, account row lock khi merge/replace/confirm, optimistic cart compare và stock/version trên form quản lý. Checkout hiện đối chiếu cả tồn/giá và persisted cart, gửi lại cùng request key vẫn trả đơn cũ. Profile password update dùng PBKDF2 và compare hash gốc để ngăn hai cập nhật đè nhau.
 
 Kết quả38 Java regression,51 HTTP/DB,18 advanced order checks,5 JDBC concurrency/rollback, profile/catalog-inventory/dashboard smoke và Chrome E2E đềuPASS. Root tự review tích hợp sau khi subagent không hoàn tất review cuối do credit. Chưa kiểm tải, public deployment hoặc quyền thương mại ảnh. Upload WebP kiểm tra container/header, JPG/PNG có decode; file upload chưa gắn sản phẩm được giữ lại.
+
+
+## Kiểm tra UI/catalog mở rộng — 2026-12-07
+
+Rà storefront/account/cart/admin/error pages và xử lý độ rời rạc của màu sắc/spacing/typography, card không đều, banner mobile quá dài và pagination thiếu page numbers. Shared header/navigation/footer được thống nhất; gallery/form/table/timeline/stock ledger/dashboard dùng cùng surfaces. Mobile tăng font controls và min44px cho thao tác chính.
+
+Catalog thêm21model/63WebP từ nguồn chính thức, không hardcodeID. Migration006 có unique catalog_key và chỉ init dữ liệu khi insert mới, đã thử duplicate rerun và manager edits preservation. Tất cả36records paginate đúng theo DB,21newdetail có3gallery/specs đầy đủ và63imageHTTP200. Giá/tồn mẫu ghi rõ trong tài liệu. Runtimepublic/ảnh thương mại chưa được xác minh.
+
+PASS38Java regression,52HTTP/DB và ChromeE2E360/390/768/1280, gồm gallery/fullcard/filter/page/customer-manager/COD/upload/profile/error403. Root đã inspect ảnh chụp desktop/mobile trước triển khai18080.

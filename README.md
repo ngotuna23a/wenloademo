@@ -2,6 +2,8 @@
 
 Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách có thể lọc giá/tồn kho, xem ảnh và sản phẩm liên quan, lưu giỏ theo tài khoản, đặt COD và theo dõi đơn. Quản lý có khu vực riêng để thêm sản phẩm, upload ảnh, điều chỉnh tồn, xử lý đơn và xem dashboard.
 
+Catalog mặc định có **36 mẫu**, chia **12 sản phẩm/trang**. UI khách hàng và quản lý dùng cùng hệ màu navy, nền sáng, form và navigation responsive. Mỗi sản phẩm có3 ảnh và thông số trực tiếp.
+
 ![Giao diện catalog](docs/screenshots/catalog-desktop.png)
 
 ## Chạy trên Windows
@@ -21,6 +23,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/sql/003-catalog.sql;
    SOURCE D:/Webbanloa/sql/004-customer.sql;
    SOURCE D:/Webbanloa/db/005-order-history.sql;
+   SOURCE D:/Webbanloa/sql/006-expanded-catalog.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
@@ -85,6 +88,10 @@ python -B test/dashboard_smoke.py --mysql-bin C:\xampp\mysql\bin\mysql.exe
 ```
 
 `test/CartPersistenceIT.java` kiểm tra JDBC merge retry, rollback và hai cập nhật giỏ đồng thời. Chỉ chạy khi DB_URL trỏ database bản sao loopback13316. Migration005 backfill mốc tạo đơn cũ, lịch sử chuyển trạng thái và biến động tồn được ghi từ lần nâng cấp này.
+
+`sql/006-expanded-catalog.sql` thêm21 mẫu JBL, Marshall, Sonos và Edifier qua khóa `catalog_key`, tự sinh ID và giữ chỉnh sửa quản lý khi chạy lại. Mỗi mẫu mới có3 ảnh WebP local, tổng63 ảnh khoảng3,85MB. Giá và tồn khởi tạo là dữ liệu mẫu có thể sửa trong quản lý. Nguồn thông số và ảnh nằm trong `docs/PRODUCT_SOURCES.md`.
+
+Kiểm tra catalog và tất cả gallery bổ sung bằng `python -B test/expanded_catalog_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe`. Script này chỉ đọc dữ liệu. Browser test hỗ trợ nhiều trang và số lượng sản phẩm tăng thêm.
 
 ## Phạm vi triển khai
 
