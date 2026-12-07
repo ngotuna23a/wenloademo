@@ -12,9 +12,15 @@ export async function testOrderJourney({base, evaluate, until, navigate, viewpor
         await click('form[action$="/logout"] button');
         await page('/products');
     }
+    async function enterCredentials(profile) {
+        const credentials = profile === 'admin' ? ['managerdemo', 'manager123'] : ['customerdemo', 'customer123'];
+        await evaluate('document.querySelector("[name=username]").value=' + JSON.stringify(credentials[0])
+            + ';document.querySelector("[name=password]").value=' + JSON.stringify(credentials[1]));
+        await click('.login-form button[type=submit]');
+    }
     async function login(profile, target) {
         await navigate('/login');
-        await click('[name=localProfile][value=' + profile + ']');
+        await enterCredentials(profile);
         await page(target);
     }
     await viewport(390);
@@ -22,7 +28,7 @@ export async function testOrderJourney({base, evaluate, until, navigate, viewpor
     await page('/login');
     assert.ok(await fits(), 'login overflows mobile viewport');
     await screenshot('login-mobile');
-    await click('[name=localProfile][value=customer]');
+    await enterCredentials('customer');
     await page('/checkout');
     assert.ok(await fits(), 'checkout overflows mobile viewport');
     await evaluate("document.querySelector('#recipient').value='Khách kiểm thử'; document.querySelector('#phone').value='0900000000'; document.querySelector('#address').value='Địa chỉ kiểm thử giao diện'");

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
@@ -11,8 +12,12 @@ import model.Account;
 import model.AccountDAO;
 import util.Access;
 
-@WebServlet({"/login", "/logout"})
+@WebServlet({"/login", "/logout", "/register"})
 public final class AuthServlet extends HttpServlet {
+    private static final String EMAIL_ATOM = "[a-z0-9!#$%&'*+/=?^_`{|}~-]+";
+    private static final String DOMAIN_LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
+    private static final Pattern EMAIL = Pattern.compile(EMAIL_ATOM + "(?:\\." + EMAIL_ATOM + ")*@"
+            + DOMAIN_LABEL + "(?:\\." + DOMAIN_LABEL + ")+");
     private final AccountDAO accounts = new AccountDAO();
 
     private void goHome(HttpServletRequest request, HttpServletResponse response, Account account)
@@ -25,7 +30,9 @@ public final class AuthServlet extends HttpServlet {
 
     private void form(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setAttribute("csrfToken", Access.csrf(request.getSession()));
-        request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
+        boolean registering = "/register".equals(request.getServletPath());
+        request.getRequestDispatcher(registering ? "/WEB-INF/views/register.jsp" : "/WEB-INF/views/login.jsp")
+                .forward(request, response);
     }
 
     @Override
@@ -38,7 +45,14 @@ public final class AuthServlet extends HttpServlet {
         }
         Account current = Access.current(request);
         if (current != null) goHome(request, response, current);
-        else form(request, response);
+        else {
+            HttpSession session = request.getSession(false);
+            if (session != null && "/login".equals(request.getServletPath())) {
+                request.setAttribute("registered", session.getAttribute("registered"));
+                session.removeAttribute("registered");
+            }
+            form(request, response);
+        }
     }
 
     @Override
@@ -60,26 +74,20 @@ public final class AuthServlet extends HttpServlet {
             goHome(request, response, current);
             return;
         }
-        String email = request.getParameter("email");
+        if ("/register".equals(request.getServletPath())) {
+            register(request, response);
+            return;
+        }
+        String identifier = request.getParameter("username");
+        if (identifier == null) identifier = request.getParameter("email");
         String rawPassword = request.getParameter("password");
-        String profile = request.getParameter("localProfile");
         Account account = null;
         try {
-            if (profile != null) {
-                if (!Access.localAccountsAllowed(request)) {
-                    response.sendError(HttpServletResponse.SC_FORBIDDEN);
-                    return;
-                }
-                if (!"customer".equals(profile) && !"admin".equals(profile)) {
-                    response.sendError(HttpServletResponse.SC_BAD_REQUEST);
-                    return;
-                }
-                account = accounts.localProfile("admin".equals(profile));
-            } else if (email != null && email.length() <= 254 && rawPassword != null
+            if (identifier != null && identifier.length() <= 254 && rawPassword != null
                     && !rawPassword.isEmpty() && rawPassword.length() <= 256) {
                 char[] password = rawPassword.toCharArray();
                 try {
-                    account = accounts.authenticate(email.trim().toLowerCase(Locale.ROOT),
+                    account = accounts.authenticate(identifier.trim().toLowerCase(Locale.ROOT),
                             password, Access.localAccountsAllowed(request));
                 } finally { Arrays.fill(password, '\0'); }
             }
@@ -99,5 +107,49 @@ public final class AuthServlet extends HttpServlet {
             session.setAttribute("account", account);
         }
         goHome(request, response, account);
+    }
+
+    private void register(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
+        String username = input(request, "username");
+        String name = input(request, "displayName");
+        String email = input(request, "email").toLowerCase(Locale.ROOT);
+        String raw = request.getParameter("password");
+        String problem;
+        int status = HttpServletResponse.SC_BAD_REQUEST;
+        if (!username.matches("[a-z0-9_]{3,32}")) {
+            problem = "Tên đăng nhập cần 3–32 ký tự gồm chữ thường, số hoặc dấu gạch dưới.";
+        } else if (name.isBlank() || name.length() > 100) {
+            problem = "Họ tên cần có từ 1 đến 100 ký tự.";
+        } else if (email.length() > 254 || email.indexOf('@') > 64 || !EMAIL.matcher(email).matches()) {
+            problem = "Vui lòng nhập địa chỉ email hợp lệ.";
+        } else if (raw == null || raw.length() < 8 || raw.length() > 256) {
+            problem = "Mật khẩu cần có từ 8 đến 256 ký tự.";
+        } else if (!raw.equals(request.getParameter("confirmPassword"))) {
+            problem = "Hai lần nhập mật khẩu chưa khớp.";
+        } else {
+            char[] password = raw.toCharArray();
+            try {
+                if (accounts.register(username, name, email, password)) {
+                    request.getSession().setAttribute("registered", Boolean.TRUE);
+                    String next = request.getParameter("next");
+                    String suffix = "checkout".equals(next) || "orders".equals(next) ? "?next=" + next : "";
+                    response.sendRedirect(request.getContextPath() + "/login" + suffix);
+                    return;
+                }
+            } catch (SQLException unavailable) {
+                response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                return;
+            } finally { Arrays.fill(password, '\0'); }
+            status = HttpServletResponse.SC_CONFLICT;
+            problem = "Tên đăng nhập hoặc email đã được sử dụng.";
+        }
+        response.setStatus(status);
+        request.setAttribute("registerError", problem);
+        form(request, response);
+    }
+
+    private String input(HttpServletRequest request, String key) {
+        String value = request.getParameter(key);
+        return value == null ? "" : value.strip();
     }
 }

@@ -62,11 +62,11 @@ def main():
 
     if args.local_disabled:
         status, _, page = request("/login")
-        check("regular login available", status == 200 and 'name="email"' in page)
+        check("regular login available", status == 200 and 'name="username"' in page)
         check("no local picker", 'name="localProfile"' not in page)
         fields = {"csrfToken": token("/login")}
-        check("local picker disabled", request("/login", dict(fields, localProfile="admin"))[0] == 403)
-        status, _, _ = request("/login", dict(fields, email="quanly@example.test", password="Tuna-QuanLy-01!"))
+        check("local picker disabled", request("/login", dict(fields, localProfile="admin"))[0] == 401)
+        status, _, _ = request("/login", dict(fields, username="managerdemo", password="manager123"))
         check("local password account disabled", status == 401)
         return
 
@@ -80,7 +80,7 @@ def main():
     status, _, _ = request("/products", {"action": "add", "id": 1, "quantity": 2, "csrfToken": before})
     check("guest cart populated", status == 302)
     before_login = sid()
-    customer = {"email": "khach@example.test", "password": "Tuna-Khach-01!", "next": "orders"}
+    customer = {"username": "customerdemo", "password": "customer123", "next": "orders"}
     check("login requires token", request("/login", customer)[0] == 403)
     status, _, page = request("/login", dict(customer, password="incorrect", csrfToken=before))
     check("invalid login has feedback", status == 401 and 'role="alert"' in page)
@@ -99,7 +99,7 @@ def main():
     check("after logout order gate", request("/orders")[0] == 302)
     check("after logout cart empty", 'name="quantity_1"' not in request("/products?action=cart")[2])
     status, location, _ = request("/login", {
-        "email": "quanly@example.test", "password": "Tuna-QuanLy-01!",
+        "username": "managerdemo", "password": "manager123",
         "next": "orders", "csrfToken": token("/login"),
     })
     check("admin lands on management", status == 302 and location.endswith("/admin"))
@@ -107,11 +107,9 @@ def main():
         check("admin can read management", request("/admin")[0] == 200)
     check("admin cannot checkout", request("/checkout")[0] == 403)
     check("admin logout", request("/logout", {"csrfToken": token("/products")})[0] == 302)
-    check("local picker visible", 'name="localProfile"' in request("/login")[2])
-    for profile, destination in [("customer", "/checkout"), ("admin", "/admin")]:
-        status, location, _ = request("/login", {"localProfile": profile, "next": "checkout", "csrfToken": token("/login")})
-        check("local picker " + profile, status == 302 and location.endswith(destination))
-        check("picker logout " + profile, request("/logout", {"csrfToken": token("/products")})[0] == 302)
+    check("role picker removed", 'name="localProfile"' not in request("/login")[2])
+    status, _, _ = request("/login", {"localProfile": "admin", "csrfToken": token("/login")})
+    check("role selection cannot authenticate", status == 401)
 
 
 if __name__ == "__main__":

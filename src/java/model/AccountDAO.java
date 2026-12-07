@@ -2,6 +2,7 @@ package model;
 
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,26 +17,42 @@ public final class AccountDAO {
             "600000:KT5uO7KGzNSXpCgIqAdHGw==:JxVEJq3gKeVj5qJGCk9tg7GmJoNsVkQv+QkI4yFMNns=";
     private final ProductDAO database = new ProductDAO();
 
-    /** Only seeded local accounts are eligible for the loopback profile picker. */
-    public Account localProfile(boolean admin) throws SQLException {
-        String sql = "SELECT id, display_name FROM accounts WHERE email = ? AND role = ? AND local_only = TRUE";
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int PASSWORD_ROUNDS = 600000;
+
+    public boolean register(String username, String displayName, String email, char[] password) throws SQLException {
+        byte[] salt = new byte[16];
+        RANDOM.nextBytes(salt);
+        byte[] digest = derive(password, salt, PASSWORD_ROUNDS);
+        String hash;
+        try {
+            hash = PASSWORD_ROUNDS + ":" + Base64.getEncoder().encodeToString(salt) + ":"
+                    + Base64.getEncoder().encodeToString(digest);
+        } finally { Arrays.fill(digest, (byte) 0); }
+        String sql = "INSERT INTO accounts(username,display_name,email,password_hash,role,local_only)"
+                + " VALUES (?,?,?,?,'CUSTOMER',FALSE)";
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, admin ? "quanly@example.test" : "khach@example.test");
-            statement.setString(2, admin ? "ADMIN" : "CUSTOMER");
-            try (ResultSet row = statement.executeQuery()) {
-                return row.next() ? new Account(row.getInt("id"), row.getString("display_name"), admin, true) : null;
-            }
+            statement.setString(1, username);
+            statement.setString(2, displayName);
+            statement.setString(3, email);
+            statement.setString(4, hash);
+            statement.executeUpdate();
+            return true;
+        } catch (SQLException failure) {
+            if (failure.getErrorCode() == 1062) return false;
+            throw failure;
         }
     }
 
-    public Account authenticate(String email, char[] password, boolean allowLocal) throws SQLException {
-        String sql = "SELECT id, display_name, role, password_hash, local_only FROM accounts WHERE email = ?";
+    public Account authenticate(String identifier, char[] password, boolean allowLocal) throws SQLException {
+        String sql = "SELECT id, display_name, role, password_hash, local_only FROM accounts WHERE "
+                + (identifier.contains("@") ? "email = ?" : "username = ?");
         Account account = null;
         String hash = DUMMY_HASH;
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, email);
+            statement.setString(1, identifier);
             try (ResultSet row = statement.executeQuery()) {
                 if (row.next()) {
                     account = new Account(row.getInt("id"), row.getString("display_name"),
@@ -58,16 +75,20 @@ public final class AccountDAO {
             byte[] salt = Base64.getDecoder().decode(parts[1]);
             byte[] expected = Base64.getDecoder().decode(parts[2]);
             if (salt.length < 16 || expected.length != 32) return false;
-            PBEKeySpec spec = new PBEKeySpec(password, salt, rounds, 256);
-            try {
-                byte[] actual = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
-                try { return MessageDigest.isEqual(expected, actual); }
-                finally { Arrays.fill(actual, (byte) 0); }
-            } finally { spec.clearPassword(); }
+            byte[] actual = derive(password, salt, rounds);
+            try { return MessageDigest.isEqual(expected, actual); }
+            finally { Arrays.fill(actual, (byte) 0); }
         } catch (IllegalArgumentException malformed) {
             return false;
+        }
+    }
+
+    private static byte[] derive(char[] password, byte[] salt, int rounds) {
+        PBEKeySpec spec = new PBEKeySpec(password, salt, rounds, 256);
+        try {
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
         } catch (GeneralSecurityException unavailable) {
             throw new IllegalStateException("PBKDF2 unavailable", unavailable);
-        }
+        } finally { spec.clearPassword(); }
     }
 }

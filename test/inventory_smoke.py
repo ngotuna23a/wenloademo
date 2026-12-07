@@ -56,8 +56,8 @@ def main():
         status, page = request(guest, detail)
         assert status == 200 and name in page, "wrong app or database"
         _, page = request(admin, "/login")
-        assert request(admin, "/login", {"csrfToken": token(page), "email": "quanly@example.test",
-                                        "password": "Tuna-QuanLy-01!"})[0] == 302
+        assert request(admin, "/login", {"csrfToken": token(page), "username": "managerdemo",
+                                        "password": "manager123"})[0] == 302
         status, page = request(admin, edit)
         assert status == 200
         fields = dict(id=product, version=0, originalStock=20, name=name, price=130000, stock=7,

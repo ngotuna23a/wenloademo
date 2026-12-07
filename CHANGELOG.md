@@ -29,3 +29,10 @@
 - Thêm README, audit/plan/handoff, .env.example và .gitignore. Không đổi schema/seed/private credentials hoặc Git history.
 - Còn mở: browser/mobile verification, Ant lifecycle, runtime EOL/dependency review, tracked generated/private files, durable order/idempotency cho production.
 - Runtime test cũ còn warning JDK SeedGenerator/module-access lúc shutdown; đã ghi handoff, không suppress hoặc thay đổi JDK.
+
+
+## Đăng nhập và đăng ký — 2026-12-07
+
+Đã gỡ chọn vai ở giao diện và backend. Login bằng username/password, tài khoản cũ tiếp tục đăng nhập email. Đăng ký tạo CUSTOMER, có xác nhận mật khẩu, validation, CSRF, unique username/email và PBKDF2 salt riêng. Có link qua lại login/register giữ bước checkout. Hai tài khoản local managerdemo/manager123 và customerdemo/customer123, giữ ID và lịch sử đơn của seed cũ. Database hiện có chạy sql/002-account-usernames.sql rồi scripts/local-accounts.sql.
+
+PASS build Java17,38 regression,22 auth assertions, registration HTTP/database validation/duplicates/hash/permissions/logout và Chrome E2E nhập credentials cả hai vai. Tài khoản đăng ký bình thường local_only=false. Cập nhật seed trên DB local webloa và bản chạy18080. Kết quả lịch sử picker bên trên mô tả phiên bản trước.

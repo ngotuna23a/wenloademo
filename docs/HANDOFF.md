@@ -68,3 +68,10 @@ PASS Java17 build và 38 regression groups. PASS 50 HTTP/MariaDB checks trên da
 Bản chạy local đã cập nhật http://127.0.0.1:18080/Webbanloa/products và /login, giữ chạy cho Owner. Migration additive đã áp dụng vào DB local webloa, mặc định tồn20 mỗi mẫu. Quyết định triển khai dùng COD, phí giao hàng0, số điện thoại VN, thư viện ảnh local. Giá và tồn khởi tạo là dữ liệu mẫu để Owner chỉnh. Chưa xác nhận quyền thương mại ảnh nguồn. Tomcat8.5 hiện có đã EOL, chưa kiểm tải/triển khai TLS public.
 
 Commits chức năng 1a880c8, 8d26605, 2337614, 6d70627, 2413a63. Git push trước đó bị403 do account ngotuna23a thiếu quyền repo nvtuan04/Webbanloa. Tiếp tục theo kết quả push cuối lượt.
+
+
+## Đăng nhập và đăng ký — 2026-12-07
+
+Đã gỡ chọn vai ở giao diện và backend. Login bằng username/password, tài khoản cũ tiếp tục đăng nhập email. Đăng ký tạo CUSTOMER, có xác nhận mật khẩu, validation, CSRF, unique username/email và PBKDF2 salt riêng. Có link qua lại login/register giữ bước checkout. Hai tài khoản local managerdemo/manager123 và customerdemo/customer123, giữ ID và lịch sử đơn của seed cũ. Database hiện có chạy sql/002-account-usernames.sql rồi scripts/local-accounts.sql.
+
+PASS build Java17,38 regression,22 auth assertions, registration HTTP/database validation/duplicates/hash/permissions/logout và Chrome E2E nhập credentials cả hai vai. Tài khoản đăng ký bình thường local_only=false. Cập nhật seed trên DB local webloa và bản chạy18080. Kết quả lịch sử picker bên trên mô tả phiên bản trước.

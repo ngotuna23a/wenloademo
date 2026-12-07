@@ -16,6 +16,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/products.sql;
    SOURCE D:/Webbanloa/sql/001-inventory.sql;
    SOURCE D:/Webbanloa/scripts/accounts.sql;
+   SOURCE D:/Webbanloa/sql/002-account-usernames.sql;
    SOURCE D:/Webbanloa/db/orders.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
@@ -34,20 +35,22 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    .\scripts\build.ps1 -TomcatHome $env:CATALINA_HOME
    ```
 
-   Tách tài khoản chạy app khỏi tài khoản migration. App đọc `accounts`, đọc/cập nhật `products`, đọc/ghi `product_content`, `orders` và `order_items`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
+   Tách tài khoản chạy app khỏi tài khoản migration. App đọc/ghi `accounts`, đọc/cập nhật `products`, đọc/ghi `product_content`, `orders` và `order_items`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
 
 3. Với Tomcat local riêng, copy `dist/Webbanloa.war` vào `webapps`, chạy `bin\catalina.bat run` và mở [catalog local](http://127.0.0.1:8080/Webbanloa/products). Instance dành cho buổi trình diễn của repo dùng [port 18080](http://127.0.0.1:18080/Webbanloa/products) khi được bật.
 
 ## Khách hàng và quản lý
 
-Trên trang **Đăng nhập**, chọn **Vào vai khách hàng** hoặc **Vào vai quản lý** để trải nghiệm trên máy cá nhân. Có thể dùng form email và mật khẩu với cùng hai tài khoản mẫu.
+Trang **Đăng nhập** yêu cầu tên đăng nhập và mật khẩu. Trang **Đăng ký** tạo tài khoản khách hàng mới, sau đó đăng nhập để mua hàng.
 
-| Vai trò | Email mẫu | Mật khẩu mẫu công khai |
+| Vai trò | Username | Mật khẩu mẫu công khai |
 |---|---|---|
-| Khách hàng | `khach@example.test` | `Tuna-Khach-01!` |
-| Quản lý | `quanly@example.test` | `Tuna-QuanLy-01!` |
+| Khách hàng | `customerdemo` | `customer123` |
+| Quản lý | `managerdemo` | `manager123` |
 
-Tài khoản mẫu và hai nút chọn vai trò chỉ hoạt động khi Tomcat bật `SHOP_LOCAL_ACCOUNTS=true` và nhận kết nối loopback. Khi triển khai sau reverse proxy hoặc trên máy chủ public, để cờ này tắt và dùng database riêng.
+Tài khoản mẫu chỉ hoạt động khi Tomcat bật `SHOP_LOCAL_ACCOUNTS=true` và nhận kết nối loopback. Khi triển khai sau reverse proxy hoặc trên máy chủ public, để cờ này tắt và dùng database riêng.
+
+Database hiện có cần chạy `sql/002-account-usernames.sql` trước `scripts/local-accounts.sql`. Migration giữ ID tài khoản và lịch sử đơn. Username mới gồm 3–32 ký tự a–z, 0–9 hoặc dấu gạch dưới. Mật khẩu đăng ký dài 8–256 ký tự và lưu bằng PBKDF2.
 
 1. Tại `/products`, chọn thương hiệu hoặc danh mục, chạm sản phẩm rồi thêm vào giỏ. Chọn sản phẩm cần mua và tiến hành đặt hàng.
 2. Đăng nhập vai khách, nhập thông tin nhận hàng, xác nhận COD và mở **Đơn của tôi** để xem mã đơn. Đơn lưu tên và giá của từng mặt hàng tại thời điểm đặt. Chọn tên tài khoản rồi **Đăng xuất**.
