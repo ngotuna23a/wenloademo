@@ -1,98 +1,70 @@
 # TUNA SHOP — Web bán loa
 
+Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách có thể lọc catalog, xem chi tiết, thêm vào giỏ, đặt hàng COD và theo dõi đơn. Quản lý dùng khu vực riêng để cập nhật sản phẩm, tồn kho và trạng thái đơn.
+
 ![Giao diện catalog](docs/screenshots/catalog-desktop.png)
 
-Giao diện mới có catalog responsive, bộ lọc kết hợp, trang chi tiết với nguồn hãng và giỏ hàng đồng bộ số lượng. 15 ảnh WebP được tải local theo đúng model, tổng khoảng 742 KiB. Giá trong seed là giá demo. Các phiên bản tham chiếu và nguồn thông số được ghi tại [PRODUCT_SOURCES.md](docs/PRODUCT_SOURCES.md).
+## Chạy trên Windows
 
-![Luồng trải nghiệm](docs/screenshots/shop-demo.gif)
+Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. Tomcat 10+ dùng `jakarta.servlet`. Repository đã có Connector/J 8.3.0 trong `web/WEB-INF/lib`. [Apache Tomcat compatibility](https://tomcat.apache.org/whichversion.html).
 
-Demo local trong phiên làm việc hiện tại dùng http://127.0.0.1:18080/Webbanloa/products.
-
-Verification sau redesign gồm 36 regression groups, 26 HTTP/real DB checks trên database bản sao và Chrome headless kiểm tra catalog, detail, cart tại 360/390/768/1280px. Chạy browser test bằng `node test/browser_smoke.mjs <app-url>` khi Chrome headless DevTools đã mở tại loopback19222. Browser test dùng session riêng, thao tác giỏ hàng và chụp ảnh. HTTP smoke có mutation chỉ chạy trên DB disposable.
-
-Connector/J có sẵn đã được đặt tại `web/WEB-INF/lib/mysql-connector-j-8.3.0.jar`. SHA-256 của binary hiện tại là `94e7fa815370cdcefed915db7f53f88445fac110f8c3818392b992ec9ee6d295`. Khi dùng database cũ, sửa nhóm Denon Home 250/350 thành `Loa Wi-Fi` để khớp bộ lọc mới. Source SQL mới đã chứa danh mục và đường dẫn ảnh chuẩn hóa.
-
-Ứng dụng demo cửa hàng âm thanh bằng Java Servlet/JSP và JDBC: xem catalog, tìm kiếm, lọc hãng/danh mục, sắp xếp giá, chi tiết sản phẩm, giỏ hàng theo session và checkout mô phỏng cập nhật số lượng đã bán.
-
-Checkout **chỉ cập nhật `sales_count`**, chưa có thanh toán, order ledger, tồn kho hoặc tài khoản người dùng. Không dùng demo để nhận đơn hàng thật.
-
-## Tech stack và cấu trúc
-
-- Java 17; `javax.servlet`, JSP; JDBC MySQL Connector/J 8.3.0 đã có trong repository.
-- MySQL/MariaDB với bảng InnoDB `products`; seed 15 sản phẩm tại `products.sql`.
-- NetBeans/Ant giữ nguyên; có PowerShell build/test độc lập với NetBeans.
-- `src/java/controller`: HTTP routing/validation/session; `model`: entity/JDBC; `util/Web`: output encoding.
-- `web`: JSP/CSS/ảnh; `test`: regression và HTTP/DB smoke; `docs`: audit, kế hoạch, handoff.
-
-Luồng: browser → `/products` → ProductServlet → ProductDAO → database → JSP. Mutation đi qua POST + CSRF token; checkout dùng một transaction rồi mới xóa item khỏi session cart. Giới hạn mỗi dòng cart: 1–999 sản phẩm.
-
-## Quickstart trên Windows
-
-Chuẩn bị JDK 17 (`java`, `javac`, `jar` trong PATH), MySQL/MariaDB và Tomcat tương thích **javax.servlet**. Dùng bản Tomcat 9 còn được hỗ trợ cho môi trường mới; Tomcat 10+ chuyển sang `jakarta.servlet`, cần migration riêng. [Apache compatibility](https://tomcat.apache.org/whichversion), [migration guide](https://tomcat.apache.org/migration-10).
-
-1. Tạo database **mới/trống** tên `webloa` bằng MySQL client, chọn database đó rồi import seed:
+1. Mở MySQL client bằng tài khoản có quyền tạo bảng. Với **database mới**, chạy lần lượt các lệnh dưới đây và đổi đường dẫn theo vị trí repo. Với **database đã có bảng và dữ liệu products**, dùng `USE` để chọn đúng database rồi bắt đầu từ `001-inventory.sql`. Các script bổ sung có thể chạy lại.
 
    ```sql
    CREATE DATABASE webloa CHARACTER SET utf8mb4;
    USE webloa;
    SOURCE D:/Webbanloa/products.sql;
+   SOURCE D:/Webbanloa/sql/001-inventory.sql;
+   SOURCE D:/Webbanloa/scripts/accounts.sql;
+   SOURCE D:/Webbanloa/db/orders.sql;
+   SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
-   Đổi đường dẫn theo checkout của bạn. Seed tạo bảng và thêm dữ liệu, không phải migration lặp lại; không import vào database đang có dữ liệu. Tài khoản chạy ứng dụng chỉ cần `SELECT` và `UPDATE` trên `webloa.products`; không dùng root ngoài môi trường test cô lập.
+   Script cuối thêm hai tài khoản dành cho máy cá nhân. Migration khởi tạo tồn kho **20 sản phẩm/mẫu** cho dữ liệu hiện có. Quản lý có thể điều chỉnh trong **Sản phẩm**. Giá trong seed là dữ liệu minh họa. Ảnh và thông số theo phiên bản ghi trong [nguồn sản phẩm](docs/PRODUCT_SOURCES.md).
 
-2. Thiết lập environment trong PowerShell **sẽ khởi động Tomcat**:
+2. Trong PowerShell sẽ khởi động Tomcat, cấu hình kết nối và build.
 
    ```powershell
    $env:CATALINA_HOME = 'C:\tools\apache-tomcat-9'
-   $env:DB_URL = 'jdbc:mysql://localhost:3306/webloa?useUnicode=true&characterEncoding=UTF-8'
+   $env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/webloa?useUnicode=true&characterEncoding=UTF-8'
    $env:DB_USER = 'webloa_app'
-   # Đặt DB_PASSWORD trong environment cục bộ, không lưu vào repository.
-   ```
-
-   `.env.example` chỉ là tài liệu tham chiếu, ứng dụng không tự đọc `.env`. `DB_USER` bắt buộc; `DB_URL` mặc định localhost:3306/webloa; `DB_PASSWORD` không đặt tương đương chuỗi rỗng, chỉ phù hợp DB demo local được cấu hình như vậy. Nếu chạy Tomcat bằng Windows service, cấu hình environment cho service và restart.
-
-3. Build/test từ thư mục project:
-
-   ```powershell
+   # Đặt DB_PASSWORD của tài khoản DB vào environment cục bộ.
+   $env:SHOP_LOCAL_ACCOUNTS = 'true'
    .\scripts\test.ps1 -TomcatHome $env:CATALINA_HOME
    .\scripts\build.ps1 -TomcatHome $env:CATALINA_HOME
    ```
 
-   Build dùng Connector/J trong `web/WEB-INF/lib`, fallback về jar **đã có** tại `build/web/WEB-INF/lib/mysql-connector-j-8.3.0.jar`. Có thể truyền `-JdbcJar 'C:\libs\mysql-connector-j-8.3.0.jar'`. Script không tải/cài dependency và không đóng gói Servlet API vào WAR. Kết quả: `dist/Webbanloa.war`; staging ở TEMP, đường dẫn được in khi build. Không dùng `build/web` cũ để deploy vì đó là generated snapshot từ commit ban đầu.
+   Tách tài khoản chạy app khỏi tài khoản migration. App đọc `accounts`, đọc/cập nhật `products`, đọc/ghi `product_content`, `orders` và `order_items`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
 
-4. Với Tomcat demo riêng, copy WAR vào `webapps` rồi chạy `bin\catalina.bat run` từ cùng PowerShell. Mở `http://localhost:8080/Webbanloa/products`. Không ghi đè deployment đang phục vụ người dùng. NetBeans vẫn dùng `build.xml`; đặt Server/Java Platform và JDBC jar phù hợp trước khi Build/Run.
+3. Với Tomcat local riêng, copy `dist/Webbanloa.war` vào `webapps`, chạy `bin\catalina.bat run` và mở [catalog local](http://127.0.0.1:8080/Webbanloa/products). Instance dành cho buổi trình diễn của repo dùng [port 18080](http://127.0.0.1:18080/Webbanloa/products) khi được bật.
 
-## Kịch bản demo
+## Khách hàng và quản lý
 
-1. Trang chủ hiển thị Top bán chạy và catalog; tìm `Loa`, chọn JBL/danh mục, sort giá tăng dần.
-2. Mở chi tiết → thêm 2 sản phẩm → mở giỏ hàng.
-3. Nhấn `+`; reload để kiểm tra số lượng đã lưu session. Chọn một phần giỏ → mua hàng → kiểm tra `sales_count` tăng đúng và item đã chọn được xóa.
-4. Gửi mutation qua GET bị 405; POST thiếu CSRF bị 403; ID/quantity sai trả 400, sản phẩm không tồn tại trả 404; DB lỗi trả 503 và giữ cart.
+Trên trang **Đăng nhập**, chọn **Vào vai khách hàng** hoặc **Vào vai quản lý** để trải nghiệm trên máy cá nhân. Có thể dùng form email và mật khẩu với cùng hai tài khoản mẫu.
 
-Catalog mới có đủ15 ảnh WebP local. Ảnh dự phòng được dùng khi một tài nguyên không tải được. Catalog chỉ cho URL ảnh thuộc thư mục `images/`.
+| Vai trò | Email mẫu | Mật khẩu mẫu công khai |
+|---|---|---|
+| Khách hàng | `khach@example.test` | `Tuna-Khach-01!` |
+| Quản lý | `quanly@example.test` | `Tuna-QuanLy-01!` |
 
-## Verification
+Tài khoản mẫu và hai nút chọn vai trò chỉ hoạt động khi Tomcat bật `SHOP_LOCAL_ACCOUNTS=true` và nhận kết nối loopback. Khi triển khai sau reverse proxy hoặc trên máy chủ public, để cờ này tắt và dùng database riêng.
 
-Ngày 2026-12-06: **36 regression groups PASS**, **26 HTTP + real DB checks PASS**, WAR/Java/JSP runtime PASS. Môi trường kiểm tra dùng Temurin17.0.19, Tomcat8.5.96 và MariaDB10.4.32 có sẵn, instance tạm riêng trên loopback. Chrome headless xác minh cả3trang ở4viewport và các thao tác giỏ hàng.
+1. Tại `/products`, chọn thương hiệu hoặc danh mục, chạm sản phẩm rồi thêm vào giỏ. Chọn sản phẩm cần mua và tiến hành đặt hàng.
+2. Đăng nhập vai khách, nhập thông tin nhận hàng, xác nhận COD và mở **Đơn của tôi** để xem mã đơn. Đơn lưu tên và giá của từng mặt hàng tại thời điểm đặt. Chọn tên tài khoản rồi **Đăng xuất**.
+3. Đăng nhập vai quản lý, mở **Đơn hàng**, chọn đơn vừa đặt và cập nhật trạng thái. Đăng nhập lại vai khách để kiểm tra thay đổi. Quản lý có thể chỉnh giá, số lượng tồn và trạng thái kinh doanh tại **Sản phẩm**.
 
-HTTP smoke chỉ chạy trên **disposable app/DB**: app `127.0.0.1:18080/Webbanloa`, DB `127.0.0.1:13316/webloa` với seed gốc và root local không password. Nó thay đổi rồi restore fixture, bắt buộc flag xác nhận:
+## Cấu trúc và kiểm thử
 
-```powershell
-python test/http_smoke.py --url http://127.0.0.1:18080/Webbanloa --mysql-bin C:\xampp\mysql\bin\mysql.exe --port 13316 --disposable-db
-```
+- `src/java/controller` xử lý HTTP, session và phân quyền. `src/java/model` chứa entity, JDBC và transaction. JSP hiển thị nội dung, CSS/JavaScript và ảnh local nằm trong `web`.
+- Đặt hàng ghi đơn, dòng hàng và tồn kho trong một transaction. Bảng đơn có khóa duy nhất theo khách và yêu cầu đặt hàng. Session giữ giỏ khi đăng nhập. Đăng xuất kết thúc phiên.
+- Chạy regression Java bằng `scripts/test.ps1`. Dùng instance và database **bản sao** cho integration test. Các script HTTP gọi trực tiếp shop đang chạy. Các test thay đổi fixture cần đúng cờ và database theo hướng dẫn của script.
+- Với instance local ở port 18081 đã có dữ liệu và hai tài khoản, chạy `python -B test/account_smoke.py http://127.0.0.1:18081/Webbanloa`. Test dùng session riêng, tạo giỏ, đăng nhập cả hai vai trò và xác minh giới hạn truy cập.
+- Chạy `node test/browser_smoke.mjs http://127.0.0.1:18081/Webbanloa` khi Chrome DevTools đang chạy trên loopback port 19222. Ảnh PNG trong `docs/screenshots` ghi giao diện hiện tại. GIF giữ lượt redesign trước. Thêm `--disposable-commerce` để kiểm tra COD và đổi vai trên instance bản sao port18081, test tạo đơn rồi hủy hoàn tồn.
 
-Script không tự tạo/start DB hoặc Tomcat. Không trỏ nó vào dữ liệu thật. Không có dependency Python bên ngoài stdlib. Regression Java sử dụng HTTP/JDBC proxies, không thay thế integration test.
+Inventory smoke dùng `python -B test/inventory_smoke.py --url http://127.0.0.1:18081/Webbanloa --disposable-db webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe`. HTTP/database smoke dùng `python -B test/http_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe --disposable-db`. Chạy tuần tự các test có fixture database.
 
-Browser visual/mobile và JavaScript interaction đã **PASS** trên Chrome headless, có screenshot và GIF tại docs/screenshots. Ant workflow **BLOCKED** do chưa có Ant trong PATH. Load test, HTTPS deployment, dependency vulnerability scan đầy đủ và commit-network-failure **NOT TESTED**.
+## Phạm vi triển khai
 
-## Giới hạn triển khai
+Luồng thanh toán dùng COD. Trước khi mở public, cần chuẩn bị môi trường có TLS, cookie Secure, backup và monitoring. Runtime local hiện có Tomcat 8.5.96 đã hết hỗ trợ. `build/` và `nbproject/private/` đã được track từ commit gốc, cần rà lại trước khi công khai repo. [Tomcat 8.5 lifecycle](https://tomcat.apache.org/tomcat-85-eol).
 
-Tomcat 8.5 đã [hết hỗ trợ từ 2024-03-31](https://tomcat.apache.org/tomcat-85-eol); cần runtime được hỗ trợ trước khi public. Không tự nâng major/dependencies trong audit này. Cần kiểm tra phiên bản Connector/J/MariaDB theo môi trường triển khai thực tế.
-
-Undeploy đã giải phóng JDBC driver/MySQL cleanup thread trong packaging WAR được kiểm tra. Runtime test cũ vẫn phát warning JDK SeedGenerator/module-access khi dừng; cần kiểm tra lại cấu hình lifecycle trên runtime mới. Chưa test cách đóng gói model/driver vào shared libraries.
-
-Checkout chưa có persistent idempotency/order ledger: nếu DB commit thành công nhưng kết nối mất trước khi ứng dụng nhận ACK, retry có thể tăng sales thêm lần nữa. Session cart không thay thế dữ liệu đơn hàng bền vững; khóa chỉ có hiệu lực trong một JVM. Cần thiết kế riêng nếu nhận giao dịch thật hoặc scale nhiều instance. Production cần TLS/Secure cookie, cấu hình server, error pages, logging/monitoring và security review triển khai.
-
-`build/` và `nbproject/private/` đã tracked từ commit gốc. `.gitignore` ngăn file mới được thêm, không tự untrack file cũ. Audit không đọc/sửa credentials/private files và không thay đổi Git history; Owner cần xử lý các file đã tracked trước khi public repository.
-
-Xem [Audit report](docs/AUDIT_REPORT.md), [Improvement plan](docs/IMPROVEMENT_PLAN.md), [Handoff](docs/HANDOFF.md), [Changelog](CHANGELOG.md).
+Các kết quả test theo từng đợt và giới hạn kiểm tra được ghi trong [handoff](docs/HANDOFF.md), [audit report](docs/AUDIT_REPORT.md), [improvement plan](docs/IMPROVEMENT_PLAN.md) và [changelog](CHANGELOG.md).

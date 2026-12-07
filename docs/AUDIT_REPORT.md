@@ -144,3 +144,9 @@ Giữ6 module nghiệp vụ: catalog, tìm kiếm/lọc/sort, detail, cart, chec
 Tomcat9 còn tương thích `javax.servlet`, nhưng9.0 cũng có [mốc kết thúc hỗ trợ2027-03-31](https://tomcat.apache.org/tomcat-9.0.x-eos.html). Do đó lựa chọn runtime cho public cần kế hoạch maintenance, không chỉ thay8.5 bằng một phiên bản cài tạm. Không thay runtime trong lượt review này.
 
 Định vị CV hiện tại phù hợp: **Java Servlet/JSP audio-store demo**, thể hiện MVC/JDBC, combined filters, session cart, transaction rollback, CSRF/XSS controls và regression/integration testing. Nếu muốn gọi là **order management/e-commerce backend**, cần hoàn thiện phase4 trước và có bằng chứng test tương ứng.
+
+## Review mở rộng — 2026-12-07
+
+Các findings trước về filter phải xác nhận, vùng card khó bấm, ảnh đơn, nội dung phụ thuộc tên, checkout thiếu order ledger và thiếu auth/admin đã được xử lý qua 5 đợt. Thêm schema additive cho content/inventory/accounts/orders và các route khách/quản lý. Checkout transaction/idempotency và kiểm quyền được xác minh bằng MariaDB thật. Review độc lập bắt lỗi validation retry ghi đè tồn và nội dung rỗng phục hồi seed, đã sửa và chạy inventory smoke lại PASS.
+
+Kết quả cuối Java38/38, HTTP/DB50/50, auth25/25 trên app đầy đủ, Chrome desktop/mobile/E2E và inventory smoke PASS. Xem HANDOFF cho phạm vi, cách chạy và giới hạn. Bộ dữ liệu giá/tồn phục vụ trình diễn local, quyền sử dụng ảnh thương mại và runtime public tiếp tục cần xác nhận.

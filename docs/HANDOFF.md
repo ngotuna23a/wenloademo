@@ -54,3 +54,17 @@ Các thay đổi được chia thành các commit hiện tại để theo dõi t
 - Commit tài liệu bổ sung README, audit, kế hoạch, changelog, screenshots và GIF.
 
 Trước khi tạo milestones đã fetch và xác nhận local/remote main đồng bộ. Regression chạy lại36groups PASS,0FAIL. Các ghi chú chưa commit trong phần lịch sử phía trên mô tả thời điểm audit ban đầu.
+
+## Hoàn tất 5 đợt mở rộng — 2026-12-07
+
+Catalog lọc ngay khi chọn, search debounce 300ms, giữ focus, bỏ từng chip và thẻ sản phẩm bấm toàn vùng. 15 mẫu có 3 ảnh/model, gallery mobile/lightbox và bảng thông số trực tiếp. Metadata theo product ID, nội dung chỉnh trong quản lý được ưu tiên.
+
+Khách có login/logout, giỏ, checkout COD và lịch sử đơn. Quản lý tại /admin sửa tên, giá, tồn, trạng thái bán, mô tả, thông số và thứ tự ảnh trong thư viện local. /admin/orders tìm mã đơn và chuyển trạng thái. Server kiểm tra role/CSRF, rotate session khi login. Hai tài khoản seed chỉ hoạt động khi SHOP_LOCAL_ACCOUNTS=true qua loopback. Thông tin tài khoản và thứ tự migration trong README.
+
+Đơn lưu snapshot giá/tên, có unique request key chống gửi lặp, transaction kiểm tồn/trừ tồn và hủy hoàn tồn một lần. Form quản lý kiểm version và tồn gốc để ngăn ghi đè thay đổi đồng thời, kể cả sau lỗi validation. Bắt buộc mô tả, thông số và ít nhất một ảnh raster local.
+
+PASS Java17 build và 38 regression groups. PASS 50 HTTP/MariaDB checks trên database bản sao, fixture hoàn nguyên. PASS 25 auth checks toàn module trên staging và bản chạy18080. Bổ sung 4 checks local-account-disabled trong lượt auth riêng. Inventory smoke PASS validation, media, permissions, concurrent edit và visibility. Chrome PASS catalog/detail/cart 360/390/768/1280, instant filters, gallery, quantity race và luồng COD khách → quản lý xác nhận → khách xem trạng thái → hủy hoàn tồn. 45 ảnh giải mã thành công, tổng2.682.832bytes. Review độc lập tìm 2 findings đã sửa và retest. Ảnh chụp hiện tại trong docs/screenshots, GIF lưu lượt redesign trước.
+
+Bản chạy local đã cập nhật http://127.0.0.1:18080/Webbanloa/products và /login, giữ chạy cho Owner. Migration additive đã áp dụng vào DB local webloa, mặc định tồn20 mỗi mẫu. Quyết định triển khai dùng COD, phí giao hàng0, số điện thoại VN, thư viện ảnh local. Giá và tồn khởi tạo là dữ liệu mẫu để Owner chỉnh. Chưa xác nhận quyền thương mại ảnh nguồn. Tomcat8.5 hiện có đã EOL, chưa kiểm tải/triển khai TLS public.
+
+Commits chức năng 1a880c8, 8d26605, 2337614, 6d70627, 2413a63. Git push trước đó bị403 do account ngotuna23a thiếu quyền repo nvtuan04/Webbanloa. Tiếp tục theo kết quả push cuối lượt.

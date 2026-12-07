@@ -58,3 +58,15 @@ Owner yêu cầu kiểm tra lại và tóm tắt để đánh giá. Đề xuất
 36 regression groups,26 HTTP/real DB checks và browser test360/390/768/1280px PASS. Browser kiểm tra đủ15 ảnh, không dùng placeholder, không lỗi encoding, không overflow ngang. Các screenshots và GIF3frame nằm trong docs/screenshots. Một lần browser test gặp fixtureXSS đang được HTTP smoke thay tạm, sau đó chạy tuần tự cả hai bài và PASS.
 
 Connector/J đã có tại web/WEB-INF/lib để build không phụ thuộc generated snapshot. Generated/private files đã tracked vẫn cần Owner review trước thay đổi Git tracking. Module so sánh và persistent order tiếp tục là đề xuất sau khi đánh giá bản UI mới.
+
+## Kết quả kế hoạch mở rộng — 2026-12-07
+
+| Đợt | Kết quả | Kiểm chứng |
+|---|---|---|
+|1 Catalog|Lọc ngay, search300ms, bỏ từng chip, bấm toàn card|Chrome 4 viewport|
+|2 Chi tiết|3 ảnh/model, phóng to/vuốt, bảng thông số trực tiếp, ID metadata|45 ảnh decode, browser gallery|
+|3 Tài khoản|Login/logout, customer/admin, hai tài khoản local|25 HTTP toàn module và4 cờ local tắt|
+|4 Đơn hàng|COD, snapshot, tồn kho, idempotency, lịch sử|50 HTTP/DB,38 Java groups|
+|5 Quản lý|Sửa nội dung/giá/tồn/ảnh, ngừng bán, xử lý đơn|Inventory smoke, review độc lập, Chrome E2E|
+
+Quyết định thực hiện dùng giao hàng miễn phí, nhận SĐT Việt Nam và ảnh từ thư viện local. Tồn ban đầu20/mẫu cho bộ seed. Runtime public và quyền thương mại ảnh cần xử lý trước phát hành public.

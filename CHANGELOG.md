@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 — Catalog, tài khoản và quản lý đơn
+
+- Lọc tức thì, thẻ bấm toàn vùng, 3 ảnh/model và thông số trực tiếp.
+- Login/logout khách và quản lý, hai tài khoản local có lựa chọn nhanh.
+- COD lưu đơn, snapshot giá, tồn kho, chống trùng và trạng thái đơn.
+- Quản lý sửa nội dung/ảnh/giá/tồn, ngừng bán và bảo vệ concurrent edits.
+- Java38/38, HTTP/DB50/50, auth25/25, inventory và Chrome E2E PASS.
+
+
 ## 2026-12-06 — Redesign trải nghiệm mua sắm
 
 - Làm lại catalog/detail/cart, header/footer chung, CSS/JS assets và card mobile.
