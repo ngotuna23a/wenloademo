@@ -500,7 +500,9 @@ body { background: var(--paper); }
 .detail-price-block .discount-badge { font-size: 13px; }
 .detail-price-block { display: block; }
 .detail-price-block .detail-price { margin: 4px 0 12px; }
-.catalog-stock { margin: 0 0 14px; font-size: 12px; color: #5c6a7c; }
+.catalog-stock { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px; font-size: 12px; color: #5c6a7c; }
+.product-sales { color: #6d788a; font-size: 12px; font-weight: 400; }
+.detail-sales { margin: 8px 0 0; font-size: 13px; }
 .product-description { padding: 32px; margin-top: 28px; border: 1px solid #dce2ec; border-radius: 14px; background: #fff; }
 .product-description h2 { margin: 0 0 20px; font-size: 23px; }
 .product-description p { max-width: 960px; margin: 0 0 16px; font-size: 15px; line-height: 1.9; color: #4c5b70; overflow-wrap: anywhere; }

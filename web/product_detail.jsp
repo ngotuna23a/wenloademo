@@ -7,6 +7,7 @@
         return;
     }
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+    NumberFormat units = NumberFormat.getIntegerInstance(new Locale("vi", "VN"));
     String catalogReturn = (String) request.getAttribute("catalogReturn");
     if (catalogReturn == null) catalogReturn = "products";
     boolean added = Integer.valueOf(product.getId()).equals(request.getAttribute("addedProductId"));
@@ -61,6 +62,7 @@
                 <% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del aria-label="Giá gốc"><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %>
                 <p class="detail-price"><%=money.format(product.getPrice())%></p>
                 <p class="stock-status" data-available="<%=available%>"><%=available ? "Còn " + product.getStock() + " sản phẩm trong kho" : "Hết hàng"%></p>
+                <p class="product-sales detail-sales">Đã bán <%=units.format(product.getSalesCount())%> sản phẩm</p>
             </div>
             <form class="purchase-form" action="products" method="POST">
                 <input type="hidden" name="csrfToken" value="<%=Web.html((String) request.getAttribute("csrfToken"))%>">

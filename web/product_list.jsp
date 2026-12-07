@@ -14,6 +14,7 @@
     String catalogReturn = (String) request.getAttribute("catalogReturn");
     if (catalogReturn == null) catalogReturn = "products";
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+    NumberFormat units = NumberFormat.getIntegerInstance(new Locale("vi", "VN"));
     model.ProductDAO.CatalogPage catalog = (model.ProductDAO.CatalogPage)request.getAttribute("catalogPage");
     List<String> categories = catalog.categories(), brands = catalog.brands();
     String filterUrl = (String)request.getAttribute("filterUrl");
@@ -71,7 +72,7 @@
             <% for (Product product : productList) { %>
             <article class="product-item">
                 <div class="product-image"><img src="<%=Web.image(product.getImageUrl())%>" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='images/placeholder.svg';"></div>
-                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><%=product.getStock()%> sản phẩm trong kho</p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div><span class="card-arrow" aria-hidden="true">↗</span></div></div>
+                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><span><%=units.format(product.getStock())%> sản phẩm trong kho</span><span class="product-sales">Đã bán <%=units.format(product.getSalesCount())%></span></p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div><span class="card-arrow" aria-hidden="true">↗</span></div></div>
             </article>
             <% } %>
         </div>
