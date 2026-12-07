@@ -366,8 +366,6 @@ body { background: var(--paper); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 25px; }
 .footer-inner .brand { font-size: 19px; }
 .footer-inner p { color: #a6b3c8; margin-top: 10px; font-size: 12px; }
-.footer-links { display: flex; gap: 28px; font-size: 12px; color: #d7deea; }
-.footer-links a:hover { color: var(--highlight); }
 .order-summary { background: #eef2e7; }
 .summary-row, .summary-note { color: #5a6875; }
 @media (min-width: 1550px) {
@@ -449,7 +447,6 @@ body { background: var(--paper); }
     .purchase-actions .button { font-size: 12px; padding: 12px 13px; gap: 10px; }
     .detail-specs dl { font-size: 12px; }
     .footer-inner { display: block; }
-    .footer-links { margin-top: 25px; gap: 18px; flex-wrap: wrap; font-size: 11px; }
 }
 
 /* Cart panels use the same surfaces and purchase emphasis as product details. */
@@ -495,14 +492,21 @@ body { background: var(--paper); }
 .cart-toast { position: fixed; z-index: 1100; top: 28%; left: 50%; transform: translateX(-50%); background: #172033ed; color: #fff; border-radius: 12px; padding: 22px 28px; box-shadow: 0 12px 36px #17203330; text-align: center; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
 .cart-toast[hidden], .purchase-feedback[hidden] { display: none; }
 .purchase-feedback { color: #a32121; }
-.footer-contact { display: grid; gap: 12px; max-width: 310px; }
-.footer-contact h2 { margin: 0; font-size: 17px; color: #fff; }
-.footer-contact p { margin: 0; color: #d8e0ec; line-height: 1.6; }
-.footer-contact a { color: #fff; }
-.footer-inner { flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.site-footer { padding: 40px 0 88px; }
+.footer-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+}
+.footer-contact h2 { margin: 0 0 18px; font-size: 17px; color: #fff; }
+.footer-contact dl { margin: 0; display: grid; gap: 12px; }
+.footer-contact dl > div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 16px; }
+.footer-contact dt { color: #a6b3c8; }
+.footer-contact dd { margin: 0; color: #e4eaf3; overflow-wrap: anywhere; }
+.footer-contact dt, .footer-contact dd { font-size: 14px; line-height: 1.6; }
 @media (max-width: 600px) {
     .buy-buttons { gap: 8px; }
     .buy-buttons .button { font-size: 13px; padding-inline: 10px; }
-    .footer-contact { width: 100%; }
-    .footer-contact { margin-top: 28px; }
+    .footer-inner { grid-template-columns: 1fr; gap: 28px; }
 }

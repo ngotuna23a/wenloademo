@@ -79,7 +79,7 @@ try {
     await navigate(guest, '/products?id=1');
     for (const width of [360, 390, 768, 1280]) {
         await viewport(guest, width);
-        await evaluate(guest, 'document.querySelector("[data-open-support]").click()');
+        await evaluate(guest, 'document.querySelector(".support-launch").click()');
         await until(guest, '!document.querySelector(".support-panel").hidden');
         assert.ok(await evaluate(guest, 'document.documentElement.scrollWidth <= innerWidth + 1'), 'page overflow ' + width);
         assert.ok(await evaluate(guest, '(() => { const r = document.querySelector(".support-panel").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()'), 'chat panel exceeds viewport ' + width);
@@ -89,7 +89,7 @@ try {
         await evaluate(guest, 'document.querySelector(".support-launch").click()');
         await until(guest, '!document.querySelector(".support-panel").hidden');
         await evaluate(guest, 'document.querySelector("[data-support-close]").click()');
-        console.log('PASS chat fits viewport and opens from footer/launcher ' + width);
+        console.log('PASS chat fits viewport and opens from launcher ' + width);
     }
     await viewport(guest, 390);
     await evaluate(guest, 'document.querySelector(".support-launch").click()');
