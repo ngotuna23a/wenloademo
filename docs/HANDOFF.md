@@ -130,3 +130,11 @@ PASS Java17WAR,45Java regression,13promotionHTTP/database,52legacyHTTP/database 
 Đã apply008/009 vào webloa và deploy WAR mới lên18080. Mức giảm demo hiện cố định trong DB, mỗi mẫu5–15% theo yêu cầu Owner. Giá gốc và tồn khởi tạo vẫn là dữ liệu mẫu. Ảnh docs catalog/detail được cập nhật theo nội dung và khuyến mãi mới.
 
 Đã thêm số Đã bán trên card catalog và trang chi tiết, định dạng số theo vi-VN và hiện cả0. Dùng products.sales_count hiện có, tăng khi đặt đơn và giảm khi hủy đơn theo transaction OrderDAO, gồm bộ đếm khởi tạo của seed. Số này bao gồm đơn đang xử lý. Hai JSP và shop.css được cập nhật. Build Java17 và HTTP đối chiếu số đếm với DB cho sản phẩm cũ/mới cùng12card trên18080 PASS, git diff --check PASS. Đã deploy bản review mới.
+
+## Tối ưu giao diện quản lý — 2026-12-07
+
+Commit fb4280e sửa editor dùng toàn bộ chiều rộng, hai cột bán hàng/nội dung và thư viện ảnh trên desktop, một cột mobile. Cặp input dùng grid, checkbox bỏ padding kế thừa, text nhập font400. Gom nút ảnh thành nhóm, thêm màu thao tác bỏ ảnh và trạng thái disabled, làm rõ upload/select và thanh lưu/hủy. Bỏ breadcrumb quay lại trùng lặp. Đồng bộ navigation, primary/secondary buttons, bộ lọc, dashboard, ledger, đơn hàng và chat quản lý. Order nav nằm trong cùng shell, status badge có màu theo trạng thái. CSS phần đơn được scope manager-orders. Các trường POST, version, originalStock và CSRF tiếp tục dùng cùng tên.
+
+PASS build Java17,13 promotion HTTP/database gồm lưu form quản lý và rollback validation. Chrome kiểm tra8màn hình trên360/390/768/1280/1440, không tràn trang hoặc input vượt label, control tối thiểu44px, căn hàng input, gallery thêm/giải mã ảnh/đổi thứ tự và native validation giữ token chỉnh sửa. Kiểm tra riêng form đơn PENDING trên5kích thước, select/note/nút cập nhật vừa khung và không submit. Fixture đơn chỉ tạo trong clone, đã xóa đúng ID/UUID và xác nhận0 bản ghi. Root đã xem ảnh editor/list/order và xác nhận bản18080 trên390/1280 gồm font400 và nút xóa bộ lọc có viền. Không có lỗi kiểm tra còn mở.
+
+Đã deploy bản quản lý mới lên18080, ảnh dashboard/editor/list trong docs/screenshots cập nhật. Test/manager_ui_smoke.mjs là kiểm tra bố cục quản lý qua Chrome CDP, dùng instance kiểm thử18081.
