@@ -5,10 +5,7 @@
 
     const slides = Array.from(hero.querySelectorAll('[data-hero-slide]'));
     const choices = Array.from(hero.querySelectorAll('[data-hero-index]'));
-    const toggle = hero.querySelector('[data-hero-toggle]');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = Math.max(0, slides.findIndex(slide => !slide.hidden));
-    let paused = reducedMotion.matches;
     let hovered = false;
     let focused = hero.contains(document.activeElement);
     let timer;
@@ -29,25 +26,17 @@
 
     function schedule() {
         clearTimeout(timer);
-        if (paused || hovered || focused || document.hidden || slides.length < 2) return;
+        if (hovered || focused || document.hidden || slides.length < 2) return;
         timer = setTimeout(() => {
             select((current + 1) % slides.length);
             schedule();
         }, 5000);
     }
 
-    function updateToggle() {
-        if (!toggle) return;
-        toggle.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
-        toggle.setAttribute('aria-label', paused ? 'Tiếp tục trình chiếu sản phẩm' : 'Tạm dừng trình chiếu sản phẩm');
-        toggle.setAttribute('aria-pressed', String(paused));
-    }
-
     if (!slides.length) return;
     select(current);
     if (slides.length < 2) {
         choices.forEach(choice => { choice.hidden = true; });
-        if (toggle) toggle.hidden = true;
         return;
     }
 
@@ -58,11 +47,6 @@
             select(index);
             schedule();
         });
-    });
-    toggle?.addEventListener('click', () => {
-        paused = !paused;
-        updateToggle();
-        schedule();
     });
     hero.addEventListener('pointerenter', event => {
         if (event.pointerType === 'touch') return;
@@ -83,12 +67,5 @@
         schedule();
     });
     document.addEventListener('visibilitychange', schedule);
-    reducedMotion.addEventListener('change', event => {
-        if (event.matches) paused = true;
-        updateToggle();
-        schedule();
-    });
-
-    updateToggle();
     schedule();
 })();

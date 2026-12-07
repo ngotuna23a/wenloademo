@@ -30,10 +30,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Khám phá loa và tai nghe tại TUNA SHOP. Chọn theo thương hiệu, nhu cầu và mức giá của bạn.">
     <title>Loa &amp; tai nghe — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css?v=storefront-3">
+    <link rel="stylesheet" href="styles/shop.css?v=storefront-4">
     <script src="scripts/catalog.js?v=storefront-3" defer></script>
     <script src="scripts/shop.js" defer></script>
-    <script src="scripts/hero.js" defer></script>
+    <script src="scripts/hero.js?v=autoplay-2" defer></script>
 </head>
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
@@ -46,7 +46,6 @@
         <% } %></div><% } %>
         <% if (heroProducts.size() > 1) { %><div class="hero-controls" aria-label="Chọn loa nổi bật">
             <div class="hero-indicators"><% for (int index = 0; index < heroProducts.size(); index++) { %><button type="button" data-hero-index="<%=index%>" aria-label="Xem <%=Web.html(heroProducts.get(index).getName())%>" aria-pressed="<%=index == 0%>"><span></span></button><% } %></div>
-            <button type="button" data-hero-toggle>Tạm dừng</button>
         </div><% } %>
     </section>
     <nav class="category-shortcuts" aria-label="Chọn nhanh danh mục">

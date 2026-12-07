@@ -315,15 +315,13 @@ body { background: var(--paper); }
 .hero-stage .hero-visual { position: absolute; inset: 0; margin: 0; border-radius: inherit; }
 .hero-stage .hero-visual:not([hidden]) { animation: hero-reveal .45s ease-out both; }
 @keyframes hero-reveal { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .hero-stage .hero-visual { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-stage .hero-visual:not([hidden]) { animation: none; } }
 .hero-stage .hero-visual img { mix-blend-mode: normal; }
 .hero-controls { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 0 28px 16px; }
 .hero-indicators { display: flex; gap: 2px; }
 .hero-indicators button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; border-radius: 8px; }
 .hero-indicators button span { width: 8px; height: 8px; border-radius: 8px; background: #77859c; transition: width .2s, background .2s; }
 .hero-indicators button[aria-pressed=true] span { width: 26px; background: #c7ef56; }
-[data-hero-toggle] { min-height: 44px; padding: 8px 13px; border: 1px solid #ffffff40; border-radius: 8px; background: transparent; color: #e0e7f2; font-size: 12px; font-weight: 600; }
-[data-hero-toggle]:hover, .hero-indicators button:hover { background: #ffffff12; }
 .hero-text-only { grid-template-columns: 1fr; }
 @media (max-width: 760px) {
     .hero-stage { min-height: 220px; margin: 13px 12px 0 13px; border-radius: 9px; }

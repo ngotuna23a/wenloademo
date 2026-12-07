@@ -23,7 +23,6 @@
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell cart-page">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="products">Tiếp tục mua sắm</a></nav>
     <div class="section-heading"><div><p class="eyebrow">LỰA CHỌN CỦA BẠN</p><h1>Giỏ hàng</h1></div><p class="result-count"><%=cart.size()%> sản phẩm</p></div>
     <% if (request.getAttribute("cartError") != null) { %><p class="notice notice-error" role="alert"><%=Web.html((String)request.getAttribute("cartError"))%></p><% } %>
     <% if (request.getAttribute("reorderNotice") != null) { %><p class="notice notice-success" role="status"><%=Web.html((String)request.getAttribute("reorderNotice"))%></p><% } %>
@@ -44,7 +43,7 @@
             </article>
             <% } %>
         </section>
-        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-total"><span>Tổng tiền</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Tiến hành đặt hàng</button><p class="summary-note">Thanh toán khi nhận hàng (COD).</p><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
+        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-total"><span>Tổng tiền</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Tiến hành đặt hàng</button><p class="summary-note">Chọn phương thức thanh toán ở bước tiếp theo.</p><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
     </form>
     <% for (Product item : cart) { %><form method="POST" action="products" id="remove-<%=item.getId()%>"><input type="hidden" name="csrfToken" value="<%=csrf%>"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<%=item.getId()%>"></form><% } %>
     <% } %>

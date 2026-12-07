@@ -1,5 +1,5 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
-<%@page import="model.Order,model.ProfileDAO,util.Access,util.Web,java.text.NumberFormat,java.util.Locale"%>
+<%@page import="model.Order,model.ProfileDAO,model.PaymentSettings,util.Access,util.Web,java.text.NumberFormat,java.util.Locale,java.time.LocalDate,java.time.format.DateTimeFormatter"%>
 <%
     Order.Draft draft = (Order.Draft) request.getAttribute("draft");
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
@@ -11,12 +11,15 @@
     String phone = request.getParameter("phone"), address = request.getParameter("address");
     if (phone == null && profile != null) phone = profile.phone();
     if (address == null && profile != null) address = profile.address();
+    PaymentSettings.Details bank = (PaymentSettings.Details)request.getAttribute("bankSettings");
+    boolean bankSelected = "BANK_TRANSFER".equals(request.getParameter("paymentMethod"));
+    DateTimeFormatter deliveryDate = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 %>
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css"></head>
+<title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=fulfillment-1"><script src="<%=root%>/scripts/checkout.js" defer></script></head>
 <body><%@include file="header.jspf"%>
-<main class="page-shell order-page">
+<main class="page-shell order-page checkout-page">
     <nav class="breadcrumb"><a href="<%=root%>/<%=draft.buyNow() ? "products?id=" + draft.lines().get(0).id() : "products?action=cart"%>"><%=draft.buyNow() ? "Quay lại sản phẩm" : "Quay lại giỏ hàng"%></a></nav>
     <h1>Đặt hàng</h1>
     <% if (request.getAttribute("orderError") != null) { %>
@@ -34,6 +37,15 @@
             <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" value="<%=Web.html(phone)%>">
             <label for="address">Địa chỉ nhận hàng</label>
             <textarea id="address" name="address" rows="3" autocomplete="street-address" required maxlength="350" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"><%=Web.html(address)%></textarea>
+            <fieldset class="payment-options"><legend>Phương thức thanh toán</legend>
+                <label class="payment-choice"><input type="radio" name="paymentMethod" value="COD" <%=bankSelected ? "" : "checked"%> required><span><strong>Thanh toán khi nhận hàng</strong><small>Thanh toán cho đơn vị giao hàng khi nhận sản phẩm.</small></span></label>
+                <label class="payment-choice"><input type="radio" name="paymentMethod" value="BANK_TRANSFER" <%=bankSelected ? "checked" : ""%> <%=bank != null && bank.configured() ? "" : "disabled"%>><span><strong>Chuyển khoản ngân hàng</strong><small>Đơn hàng được xác nhận thanh toán sau khi cửa hàng đối chiếu.</small></span></label>
+            </fieldset>
+            <% if (bank != null && bank.configured()) { %><div class="bank-checkout" data-bank-instructions <%=bankSelected ? "" : "hidden"%>>
+                <h3>Thông tin chuyển khoản mẫu</h3>
+                <dl class="bank-details checkout-bank-details"><div><dt>Ngân hàng</dt><dd><%=Web.html(bank.bankName())%></dd></div><div><dt>Số tài khoản</dt><dd><%=Web.html(bank.accountNumber())%></dd></div><div><dt>Chủ tài khoản</dt><dd><%=Web.html(bank.accountHolder())%></dd></div></dl>
+                <p>Mã đơn và nội dung chuyển khoản được hiển thị sau khi đặt hàng.</p>
+            </div><% } %>
         </section>
         <aside class="order-panel order-recap">
             <h2>Sản phẩm đã chọn</h2>
@@ -42,7 +54,7 @@
             <% } %>
             <div class="order-row"><span>Giao hàng</span><strong>Miễn phí</strong></div>
             <div class="order-row order-sum"><span>Tổng thanh toán</span><strong><%=money.format(draft.total())%></strong></div>
-            <p>Thanh toán khi nhận hàng (COD)</p>
+            <div class="delivery-estimate checkout-estimate"><strong>Dự kiến nhận hàng</strong><span><%=deliveryDate.format((LocalDate)request.getAttribute("estimatedFrom"))%> – <%=deliveryDate.format((LocalDate)request.getAttribute("estimatedTo"))%></span><small>Khoảng 3–5 ngày từ khi đặt hàng.</small></div>
             <button class="button button-accent" type="submit">Xác nhận đặt hàng</button>
         </aside>
     </form>

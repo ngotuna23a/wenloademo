@@ -137,7 +137,7 @@
     });
     document.addEventListener('change', event => {
         const form = event.target.closest('form[data-auto-filter]');
-        if (form && event.target.matches('select, input[type=date]')) apply(form);
+        if (form && event.target.matches('select, input[type=date], input[type=checkbox]')) apply(form);
     });
     document.addEventListener('click', event => {
         const link = event.target.closest('form[data-auto-filter] a');
