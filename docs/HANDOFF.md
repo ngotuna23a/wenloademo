@@ -140,3 +140,11 @@ PASS build Java17,13 promotion HTTP/database gồm lưu form quản lý và roll
 Đã deploy bản quản lý mới lên18080, ảnh dashboard/editor/list trong docs/screenshots cập nhật. Test/manager_ui_smoke.mjs là kiểm tra bố cục quản lý qua Chrome CDP, dùng instance kiểm thử18081.
 
 Theo yêu cầu Owner, ngưỡng hàng sắp hết đổi thành stock<10. Bộ lọc danh sách và chỉ số dashboard cùng hiển thị Hàng sắp hết (<10), bao gồm0–9. Build PASS, HTTP/database clone kiểm tra0,9,10 xác nhận filter và dashboard khớp nhau, fixture đã restore. Đã cập nhật bản18080.
+
+## Điều hướng và bộ lọc tự động — 2026-12-07
+
+Đã bỏ mũi tên trang trí ở nút/liên kết, caret tài khoản, select và spinner inputnumber. Gallery dùng nhãn Trước/Sau. Menu manager có Quản lý dẫn dashboard, Cửa hàng dẫn products và Đăng xuất POST có CSRF. Đã bỏ nút Quản lý đứng cạnh menu và breadcrumb Quản lý cửa hàng trên danh sách đơn.
+
+Thêm management-filters.js dùng GET AJAX cho đơn quản lý, danh sách sản phẩm và lịch sử tồn. Select/date áp dụng ngay, từ khóa/điện thoại/mã sản phẩm debounce300ms. Giữ focus/caret, hủy request cũ ngay khi nhập tiếp, cập nhật URL/back/forward, xóa lọc tại chỗ và báo lỗi ngày/không tải được dữ liệu. Nút lọc thủ công chỉ hiện khi JavaScript chưa hoạt động. Tìm chính xác mã đơn tiếp tục dùng form riêng.
+
+Build PASS, Chrome MANAGER_FILTER_SMOKE_PASS gồm status/date/phone, race request, focus/caret, back/reset, khoảng ngày sai, inventory q/state/stock, ledgerproduct, dropdown/POSTlogout và mobile. Hai fixture đơn chỉ tạo trên clone, đã cleanup đúng ID/UUID và xác nhận0 bản ghi. BROWSER_SMOKE_PASS luồng catalog/filter/gallery/cart/toast/COD/manager/upload/profile/dashboard. Root kiểm tra bản18080 ở1280/390, xem ảnh menu và trang đơn thực tế. Đã deploy bản review, không có lỗi kiểm tra còn mở.
