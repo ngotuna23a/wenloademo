@@ -2,13 +2,13 @@
 <footer class="site-footer">
     <div class="footer-inner">
         <div class="footer-brand">
-            <span class="brand">TUNA<span class="brand-light">SHOP</span></span>
+            <span class="brand"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></span>
             <p>Âm thanh cho mọi khoảnh khắc.</p>
         </div>
         <section class="footer-contact" aria-labelledby="footer-contact-title">
-            <h2 id="footer-contact-title">Thông tin liên hệ</h2>
+            <h2 id="footer-contact-title" class="sr-only">Thông tin liên hệ</h2>
             <dl>
-                <div><dt>Hotline</dt><dd>1999000</dd></div>
+                <div class="footer-hotline"><dt>Hotline CSKH</dt><dd>1999000</dd></div>
                 <div><dt>Email</dt><dd>tunashop688@gmail.com</dd></div>
                 <div><dt>Địa chỉ</dt><dd>Quang Trung, Hà Đông, Hà Nội</dd></div>
             </dl>
