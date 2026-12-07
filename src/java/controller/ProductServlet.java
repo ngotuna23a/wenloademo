@@ -120,7 +120,18 @@ public class ProductServlet extends HttpServlet {
             List<Product> cart = snapshot(before);
             String action = request.getParameter("action");
             try {
-                if (action == null || "add".equals(action)) {
+                if ("buy".equals(action)) {
+                    int id = positiveInt(request.getParameter("id"));
+                    int amount = quantity(request.getParameter("quantity"));
+                    Product product = productDAO.getProductById(id);
+                    if (product == null) { response.sendError(404); return; }
+                    if (product.getStock() < amount) { response.sendError(409); return; }
+                    List<Order.Line> lines = List.of(new Order.Line(id, product.getName(), product.getPrice(), amount));
+                    Order.Draft current = (Order.Draft) session.getAttribute("orderDraft");
+                    if (current == null || !current.buyNow() || !current.lines().equals(lines))
+                        session.setAttribute("orderDraft", new Order.Draft(lines, true));
+                    response.sendRedirect("checkout");
+                } else if (action == null || "add".equals(action)) {
                     int id = positiveInt(request.getParameter("id"));
                     int amount = quantity(request.getParameter("quantity"));
                     Product product = productDAO.getProductById(id);
@@ -134,6 +145,11 @@ public class ProductServlet extends HttpServlet {
                     else existing.setQuantity(Math.addExact(existing.getQuantity(), amount));
                     if (!saveCart(request, response, before, cart)) return;
                     session.removeAttribute("orderDraft");
+                    if ("application/json".equals(request.getHeader("Accept"))) {
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter().write("{\"count\":" + cart.stream().mapToLong(Product::getQuantity).sum() + "}");
+                        return;
+                    }
                     session.setAttribute("addedProductId", id);
                     String returnTo = request.getParameter("return_to");
                     response.sendRedirect("products?id=" + id + "&added=true"
@@ -179,7 +195,7 @@ public class ProductServlet extends HttpServlet {
                     Order.Draft current = (Order.Draft) session.getAttribute("orderDraft");
                     for (Order.Line line : checkout) find(cart, line.id()).setQuantity(line.quantity());
                     if (!saveCart(request, response, before, cart)) return;
-                    if (current == null || !current.lines().equals(checkout)) {
+                    if (current == null || current.buyNow() || !current.lines().equals(checkout)) {
                         session.setAttribute("orderDraft", new Order.Draft(checkout));
                     }
                     response.sendRedirect("checkout");

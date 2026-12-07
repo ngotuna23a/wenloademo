@@ -29,7 +29,8 @@
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell detail-page">
     <nav class="breadcrumb" aria-label="Đường dẫn"><a href="<%=Web.html(catalogReturn)%>">← Quay lại sản phẩm</a><span aria-hidden="true">/</span><span><%=Web.html(product.getCategory())%></span><span aria-hidden="true">/</span><span><%=Web.html(product.getName())%></span></nav>
-    <% if (added) { %><div class="notice notice-success" role="status"><div><strong>Đã thêm vào giỏ hàng</strong><p><%=Web.html(product.getName())%> đã sẵn sàng trong giỏ của bạn.</p></div><a class="button button-dark" href="products?action=cart">Xem giỏ hàng →</a></div><% } %>
+    <div class="cart-toast" role="status" aria-live="polite" <%=added ? "data-show-toast" : "hidden"%>>Đã thêm vào giỏ hàng</div>
+    <p class="purchase-feedback" role="alert" hidden></p>
     <section class="detail-grid">
         <div class="product-gallery" data-gallery>
             <a class="detail-media gallery-zoom" href="<%=Web.image(gallery[0])%>" aria-label="Phóng to ảnh sản phẩm">
@@ -63,7 +64,8 @@
                 <input type="hidden" name="return_to" value="<%=Web.html(catalogReturn)%>">
                 <% if (available) { %>
                 <label class="field-label" for="detail-quantity">Số lượng</label>
-                <div class="purchase-actions"><div class="quantity-control"><button type="button" data-detail-step="-1" aria-label="Giảm số lượng">−</button><input id="detail-quantity" name="quantity" type="number" min="1" max="<%=Math.min(product.getStock(), Product.MAX_QUANTITY)%>" value="1" required inputmode="numeric"><button type="button" data-detail-step="1" aria-label="Tăng số lượng">+</button></div><button class="button button-accent add-to-cart-btn" type="submit">Thêm vào giỏ <span aria-hidden="true">↗</span></button></div>
+                <div class="quantity-control"><button type="button" data-detail-step="-1" aria-label="Giảm số lượng">−</button><input id="detail-quantity" name="quantity" type="number" min="1" max="<%=Math.min(product.getStock(), Product.MAX_QUANTITY)%>" value="1" required inputmode="numeric"><button type="button" data-detail-step="1" aria-label="Tăng số lượng">+</button></div>
+                <div class="buy-buttons"><button class="button button-outline add-to-cart-btn" name="action" value="add" type="submit">Thêm vào giỏ hàng</button><button class="button button-accent" name="action" value="buy" type="submit">Mua ngay</button></div>
                 <% } else { %><button class="button button-dark" type="submit" disabled>Hết hàng</button><% } %>
             </form>
             <% if (!specs.isEmpty()) { %>

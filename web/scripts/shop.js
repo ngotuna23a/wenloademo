@@ -92,3 +92,41 @@ if (checkoutForm) {
     });
     updateSummary();
 }
+// Add to cart keeps the current product and gallery in view.
+const purchaseForm = document.querySelector('.purchase-form');
+if (purchaseForm) {
+    const toast = document.querySelector('.cart-toast');
+    const feedback = document.querySelector('.purchase-feedback');
+    let toastTimer;
+    function showCartToast() {
+        clearTimeout(toastTimer);
+        toast.hidden = false;
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+    }
+    if (toast.hasAttribute('data-show-toast')) showCartToast();
+    purchaseForm.addEventListener('submit', async event => {
+        if (event.submitter?.value === 'buy') return;
+        event.preventDefault();
+        const body = new URLSearchParams(new FormData(purchaseForm));
+        body.set('action', 'add');
+        const buttons = purchaseForm.querySelectorAll('button[type="submit"]');
+        buttons.forEach(button => { button.disabled = true; });
+        feedback.hidden = true;
+        try {
+            const response = await fetch(purchaseForm.getAttribute('action'), {
+                method: 'POST', headers: { Accept: 'application/json' }, body
+            });
+            if (!response.ok) throw new Error(response.status === 409
+                ? 'Giỏ hàng vừa thay đổi. Vui lòng tải lại trang.'
+                : 'Chưa thêm được vào giỏ hàng. Vui lòng thử lại.');
+            const result = await response.json();
+            document.querySelectorAll('.cart-count').forEach(badge => { badge.textContent = String(result.count); });
+            showCartToast();
+        } catch (error) {
+            feedback.textContent = error.message;
+            feedback.hidden = false;
+        } finally {
+            buttons.forEach(button => { button.disabled = false; });
+        }
+    });
+}

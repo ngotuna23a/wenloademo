@@ -146,10 +146,12 @@ try {
     pass('gallery thumbnails, full-size navigation, keyboard close and specifications');
     assert.ok(await evaluate('Array.from(document.links).some(link => link.getAttribute("href").includes("brand_filter=JBL"))'), 'return URL lost filters');
     const previousLoads = pageLoads;
-    await evaluate('document.querySelector("form[method=POST], form[method=post]").requestSubmit()');
-    await waitForLoad(previousLoads);
-    await until('Array.from(document.links).some(link => link.getAttribute("href") === "products?action=cart") && document.readyState === "complete"');
-    assert.equal(await evaluate('document.querySelector(".notice-success") !== null'), true, 'add success flash missing');
+    const previousCartCount = await evaluate('Number(document.querySelector(".cart-count").textContent)');
+    await evaluate('document.querySelector(".add-to-cart-btn").click()');
+    await until('document.querySelector(".cart-toast").hidden === false');
+    assert.equal(pageLoads, previousLoads, 'adding to cart navigated away');
+    assert.equal(await evaluate('Number(document.querySelector(".cart-count").textContent)'), previousCartCount + 1);
+    await until('document.querySelector(".cart-toast").hidden === true');
     await navigate('/products?action=cart');
     await until('document.querySelector("input[name^=quantity_]") !== null');
     const beforeQuantity = await evaluate('Number(document.querySelector("input[name^=quantity_]").value)');

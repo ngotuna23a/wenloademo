@@ -43,7 +43,7 @@ public record Order(long id, String recipient, String phone, String address, Sta
         public long subtotal() { return (long) price * quantity; }
     }
 
-    public record Draft(String key, List<Line> lines) implements Serializable {
+    public record Draft(String key, List<Line> lines, boolean buyNow) implements Serializable {
         public Draft {
             if (lines == null || lines.isEmpty()) throw new IllegalArgumentException("Giỏ hàng trống.");
             lines = List.copyOf(lines);
@@ -53,7 +53,9 @@ public record Order(long id, String recipient, String phone, String address, Sta
                     throw new IllegalArgumentException("Sản phẩm hoặc số lượng không hợp lệ.");
             }
         }
-        public Draft(List<Line> items) { this(UUID.randomUUID().toString(), items); }
+        public Draft(String key, List<Line> items) { this(key, items, false); }
+        public Draft(List<Line> items) { this(UUID.randomUUID().toString(), items, false); }
+        public Draft(List<Line> items, boolean buyNow) { this(UUID.randomUUID().toString(), items, buyNow); }
         public long total() { return lines.stream().mapToLong(Line::subtotal).sum(); }
     }
 

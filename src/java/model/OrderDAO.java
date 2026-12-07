@@ -41,7 +41,7 @@ public class OrderDAO extends ProductDAO {
                 // Consistent product lock order across all baskets and cancellations.
                 List<Line> lines = new ArrayList<>(draft.lines());
                 lines.sort(Comparator.comparingInt(Line::id));
-                try (PreparedStatement cart = c.prepareStatement(
+                if (!draft.buyNow()) try (PreparedStatement cart = c.prepareStatement(
                         "SELECT quantity FROM customer_cart WHERE customer_id=? AND product_id=? FOR UPDATE")) {
                     for (Line line : lines) {
                         cart.setInt(1, customer);
@@ -89,6 +89,7 @@ public class OrderDAO extends ProductDAO {
                 }
                 for (Line line : lines) {
                     movement(c, line.id(), customer, -line.quantity(), "Đặt đơn TS-" + id);
+                    if (draft.buyNow()) continue;
                     try (PreparedStatement remove = c.prepareStatement("DELETE FROM customer_cart WHERE customer_id=? AND product_id=? AND quantity<=?");
                          PreparedStatement subtract = c.prepareStatement("UPDATE customer_cart SET quantity=quantity-? WHERE customer_id=? AND product_id=?")) {
                         remove.setInt(1, customer);

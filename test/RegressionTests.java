@@ -33,7 +33,7 @@ public final class RegressionTests {
 
     public static void main(String[] args) throws Exception {
         run("GET mutations rejected", () -> {
-            for (String action : Arrays.asList("checkout", "remove", "update", "add")) {
+            for (String action : Arrays.asList("checkout", "remove", "update", "add", "buy")) {
                 Fixture f = new Fixture();
                 f.params("action", action, "id", "1").get();
                 equal(405, f.status);
@@ -172,6 +172,54 @@ public final class RegressionTests {
             equal(302, f.status);
             equal(1, f.cart().size());
             equal(2, f.cart().get(0).getId());
+        });
+        run("buy now uses exact selection and preserves existing cart", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2); f.add(2, 3);
+            f.authorized().params("action", "buy", "id", "1", "quantity", "1").post();
+            equal("checkout", f.redirect);
+            Order.Draft draft = (Order.Draft) f.session.get("orderDraft");
+            check(draft.buyNow(), "direct purchase flag missing");
+            equal(1, draft.lines().size());
+            equal(1, draft.lines().get(0).quantity());
+            equal(2, f.cart().get(0).getQuantity());
+            equal(3, f.cart().get(1).getQuantity());
+            f.post();
+            equal(draft.key(), ((Order.Draft) f.session.get("orderDraft")).key());
+            f.params("quantity", "2").post();
+            check(!draft.key().equals(((Order.Draft) f.session.get("orderDraft")).key()), "changed selection reused order key");
+        });
+        run("buy now validates CSRF and stock before creating draft", () -> {
+            Fixture denied = new Fixture();
+            denied.params("action", "buy", "id", "1", "quantity", "1").post();
+            equal(403, denied.status);
+            Fixture stock = new Fixture();
+            stock.authorized().params("action", "buy", "id", "1", "quantity", "21").post();
+            equal(409, stock.status);
+            check(!stock.session.containsKey("orderDraft"), "unavailable item created draft");
+            Fixture missing = new Fixture();
+            missing.dao.missing = true;
+            missing.authorized().params("action", "buy", "id", "1", "quantity", "1").post();
+            equal(404, missing.status);
+        });
+        run("cart checkout replaces matching buy now draft", () -> {
+            Fixture f = new Fixture();
+            f.add(1, 2);
+            f.authorized().params("action", "buy", "id", "1", "quantity", "2").post();
+            Order.Draft direct = (Order.Draft) f.session.get("orderDraft");
+            f.params("action", "checkout", "quantity_1", "2").values("selected_items", "1").post();
+            Order.Draft cartDraft = (Order.Draft) f.session.get("orderDraft");
+            check(!cartDraft.buyNow(), "cart checkout retained direct purchase flag");
+            check(!direct.key().equals(cartDraft.key()), "different checkout mode reused order key");
+        });
+        run("JSON add returns count without redirect", () -> {
+            Fixture f = new Fixture();
+            f.requestHeaders.put("Accept", "application/json");
+            f.authorized().params("action", "add", "id", "1", "quantity", "2").post();
+            equal(200, f.status);
+            equal(null, f.redirect);
+            equal("{\"count\":2}", f.body.toString());
+            equal("application/json;charset=UTF-8", f.contentType);
         });
         run("checkout validates empty/unknown/missing quantity", () -> {
             for (String selected : Arrays.asList(null, "99", "1")) {

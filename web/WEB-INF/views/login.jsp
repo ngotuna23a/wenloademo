@@ -23,7 +23,6 @@
             <button class="button button-accent" type="submit">Đăng nhập</button>
         </form>
         <p>Chưa có tài khoản? <a class="login-back" href="<%=navRoot%>/register?next=<%=Web.query(request.getParameter("next"))%>">Đăng ký</a></p>
-        <a class="login-back" href="<%=navRoot%>/products">← Tiếp tục xem sản phẩm</a>
     </section>
 </main>
 <%@include file="footer.jspf"%>
