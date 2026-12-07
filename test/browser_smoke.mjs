@@ -165,6 +165,10 @@ try {
         pass('cart fits viewport ' + width);
         if (width === 390) await screenshot('cart-mobile');
     }
+    if (process.argv.includes('--disposable-commerce')) {
+        const {testOrderJourney} = await import('./browser_orders.mjs');
+        await testOrderJourney({base, evaluate, until, navigate, viewport, screenshot});
+    }
     console.log('BROWSER_SMOKE_PASS');
 } finally {
     if (browserContextId) await send('Target.disposeBrowserContext', { browserContextId }, null);

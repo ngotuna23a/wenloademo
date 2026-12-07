@@ -1,0 +1,113 @@
+package controller;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import model.Account;
+import model.InventoryDAO;
+import util.Access;
+import util.Web;
+
+@WebServlet({"/admin", "/admin/products"})
+public final class InventoryServlet extends HttpServlet {
+    private final InventoryDAO inventory = new InventoryDAO();
+
+    private boolean permitted(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        Account account = Access.current(req);
+        if (account != null && account.isAdmin()) return true;
+        res.sendError(403);
+        return false;
+    }
+
+    @Override protected void doGet(HttpServletRequest req, HttpServletResponse res) throws IOException, ServletException {
+        if (!permitted(req, res)) return;
+        res.setHeader("Cache-Control", "no-store");
+        try {
+            if (req.getParameter("id") == null) {
+                req.setAttribute("inventory", inventory.list());
+                req.getRequestDispatcher("/WEB-INF/views/inventory.jsp").forward(req, res);
+            } else {
+                showEdit(req, res, integer(req, "id", 1), 200);
+            }
+        } catch (IllegalArgumentException error) { res.sendError(400); }
+        catch (SQLException error) { res.sendError(503); }
+    }
+
+    private void showEdit(HttpServletRequest req, HttpServletResponse res, int id, int status)
+            throws SQLException, IOException, ServletException {
+        InventoryDAO.Entry entry = inventory.find(id);
+        if (entry == null) { res.sendError(404); return; }
+        Set<String> files = getServletContext().getResourcePaths("/images/");
+        List<String> assets = files.stream().map(path -> path.substring(1))
+                .filter(path -> path.equals(Web.image(path)) && !path.endsWith(".svg")).sorted().toList();
+        req.setAttribute("entry", entry);
+        req.setAttribute("assets", assets);
+        res.setStatus(status);
+        req.getRequestDispatcher("/WEB-INF/views/inventory-edit.jsp").forward(req, res);
+    }
+
+    @Override protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException, ServletException {
+        req.setCharacterEncoding("UTF-8");
+        if (!permitted(req, res)) return;
+        if (!Access.validCsrf(req)) { res.sendError(403); return; }
+        res.setHeader("Cache-Control", "no-store");
+        try {
+            int id = integer(req, "id", 1);
+            try {
+                String name = field(req, "name", 255);
+                if (name.isBlank()) throw new IllegalArgumentException("Nhập tên sản phẩm.");
+                String specs = field(req, "specs", 6000);
+                if (specs.isBlank()) throw new IllegalArgumentException("Nhập ít nhất một thông số kỹ thuật.");
+                Set<String> labels = new HashSet<>();
+                for (String line : specs.lines().toList()) {
+                    String[] parts = line.split(":", 2);
+                    if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank() || !labels.add(parts[0].trim()))
+                        throw new IllegalArgumentException("Mỗi dòng thông số cần một tên riêng và giá trị, ngăn bằng dấu hai chấm.");
+                }
+                String gallery = field(req, "gallery", 4000);
+                if (gallery.isBlank()) throw new IllegalArgumentException("Chọn ít nhất một ảnh sản phẩm.");
+                Set<String> seen = new HashSet<>();
+                for (String path : gallery.lines().toList()) {
+                    if (!path.equals(Web.image(path)) || path.endsWith(".svg") || getServletContext().getResource("/" + path) == null || !seen.add(path))
+                        throw new IllegalArgumentException("Chọn các ảnh khác nhau trong thư viện.");
+                }
+                String description = field(req,"description",4000);
+                if (description.isBlank()) throw new IllegalArgumentException("Nhập mô tả sản phẩm.");
+                InventoryDAO.Edit edit = new InventoryDAO.Edit(id, integer(req,"version",0), integer(req,"originalStock",0),
+                        name, integer(req,"price",1), integer(req,"stock",0), "1".equals(req.getParameter("active")),
+                        description, specs, gallery);
+                if (!inventory.save(edit)) {
+                    req.setAttribute("problem", "Sản phẩm hoặc tồn kho vừa thay đổi. Đối chiếu dữ liệu mới bên dưới trước khi lưu.");
+                    showEdit(req, res, id, 409);
+                    return;
+                }
+            } catch (IllegalArgumentException error) {
+                req.setAttribute("problem", error.getMessage());
+                req.setAttribute("keepInput", true);
+                showEdit(req, res, id, 400);
+                return;
+            }
+            res.sendRedirect(req.getContextPath() + "/admin/products?id=" + id + "&saved=1");
+        } catch (IllegalArgumentException error) { res.sendError(400); }
+        catch (SQLException error) { res.sendError(503); }
+    }
+
+    private int integer(HttpServletRequest req, String name, int min) {
+        try {
+            int value = Integer.parseInt(req.getParameter(name));
+            if (value >= min) return value;
+        } catch (NumberFormatException ignored) { }
+        throw new IllegalArgumentException("Kiểm tra giá bán và số lượng tồn kho.");
+    }
+
+    private String field(HttpServletRequest req, String name, int maxLength) {
+        String value = req.getParameter(name);
+        if (value == null || value.length() > maxLength) throw new IllegalArgumentException("Nội dung thiếu hoặc quá dài.");
+        return value.trim().replace("\r\n", "\n");
+    }
+}
