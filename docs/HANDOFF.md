@@ -1,5 +1,17 @@
 # Handoff — 2026-12-06
 
+## Thanh toán, giao hàng và trả hàng — 2026-12-07
+
+Đã push backend `010327a` và UI `7c5a5b9` lên main. Demo18080 đã chạy migration010/011 và WAR mới. Hero tự luân phiên5 giây, bỏ nút tạm dừng/tiếp tục, giữ chọn slide và dừng khi hover/focus/tab ẩn. CSS reduced-motion đã sửa specificity để tắt fade nhưng tiếp tục đổi sản phẩm. Giỏ bỏ liên kết tiếp tục mua sắm ở đầu trang. Danh sách đơn dùng cột đồng đều và bố cục mobile, nút chi tiết/xóa lọc rõ hơn, bộ lọc chọn là áp dụng với ngày01/01/2026 đến hôm nay theo giờ Việt Nam.
+
+Checkout hỗ trợ COD/chuyển khoản, thông tin mẫu Owner cung cấp TunaShop · 9993979 · ABCBank và ETA theo ngày đặt+3/+5. Quản lý xác nhận chuyển khoản thủ công trước khi giao, ghi audit riêng và retry idempotent. Hủy đơn đã chuyển khoản chuyển payment_status sang REFUND_PENDING. Khách xác nhận đã nhận đơn đang giao, thời điểm nhận chỉ ghi một lần. Migration chỉ backfill receipt từ event COMPLETED thực tế, giữ NULL với lịch sử không đủ.
+
+Trả hàng dùng request riêng, trong168 giờ từ receipt, lý do tối đa1000 ký tự, mỗi đơn một yêu cầu. Khách và quản lý thấy trạng thái/phản hồi, quản lý có bộ lọc Chờ duyệt trả hàng trước pagination và lấy badges theo một bulk query. Duyệt/từ chối có khóa transaction, chống xử lý trùng, bắt buộc phản hồi khi từ chối, ownership/CSRF đầy đủ. Việc nhận lại hàng, nhập kho và hoàn tiền xử lý thủ công, quyết định trả hàng chỉ cập nhật yêu cầu. Lỗi form PRG giữ nội dung đã nhập, không tự gửi lại POST.
+
+PASS47 Java regression, build Java17,53 HTTP/database checks gồm payment/ETA/datebounds/receipt/168h/ownership/CSRF/replay/concurrent decisions và return queue. Chrome fulfillment kiểm tra luồng receive→return→manager reject→customer reply, checkout COD/bank, filter/reset và control tối thiểu44px trên360/390/768/1280. Hero autoplay/hover/focus/hidden/reduced-motion/category AJAX/empty results PASS. Commerce regression catalog/detail/cart/toast2s/COD/manager/upload/profile/dashboard PASS. Review backend/migration độc lập không còn blocker. Fixtures chỉ ở clone và đã cleanup/restore. Migration rerun clone PASS, demo migration PASS.
+
+Root đã kiểm tra trực tiếp demo18080 bằng session riêng của hai vai trò, xác minh hero3slide không có toggle, bộ lọc đơn, hàng chờ trả, checkout ngân hàng mẫu và mobile/desktop. Không đặt thêm đơn hoặc sửa dữ liệu mua hàng ở demo. Đã xem screenshots danh sách đơn, form trả hàng và checkout, ảnh trong docs/screenshots cập nhật. Checkout screenshots dùng profile trống của clone. README/CHANGELOG và test scripts đã bổ sung. Không có lỗi kiểm thử còn mở.
+
 Discovery → Audit → Plan →3 phase Implementation → Testing → Independent Review/Fix → Documentation hoàn tất trong phạm vi thay đổi an toàn. Baseline `main/dfb4d52`, ban đầu sạch; chưa commit/push. Xem AUDIT_REPORT.md cho findings và đủ23 file thay đổi.
 
 ## Tiến độ theo phase

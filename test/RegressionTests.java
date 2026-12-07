@@ -295,6 +295,23 @@ public final class RegressionTests {
             expect(IllegalArgumentException.class, () -> new Order.Delivery("An", "0912345678", " "));
             expect(IllegalArgumentException.class, () -> new Order.Delivery("An", "bad", "Hà Nội"));
         });
+        run("order filters enforce opening and current date boundaries", () -> {
+            java.time.LocalDate first = java.time.LocalDate.of(2026, 1, 1);
+            java.time.LocalDate today = Order.today();
+            new Order.Filter(null, first, today, "");
+            expect(IllegalArgumentException.class, () -> new Order.Filter(null, first.minusDays(1), null, ""));
+            expect(IllegalArgumentException.class, () -> new Order.Filter(null, null, first.minusDays(1), ""));
+            expect(IllegalArgumentException.class, () -> new Order.Filter(null, today.plusDays(1), null, ""));
+            expect(IllegalArgumentException.class, () -> new Order.Filter(null, null, today.plusDays(1), ""));
+            expect(IllegalArgumentException.class, () -> new Order.Filter(null, today, first.minusDays(1), ""));
+        });
+        run("delivery estimate uses Vietnam placement date across year boundary", () -> {
+            Order order = new Order(1, "Buyer", "0912345678", "Address", Order.Status.PENDING, 1000,
+                    java.sql.Timestamp.from(java.time.Instant.parse("2026-12-31T20:00:00Z")), List.of());
+            equal(java.time.LocalDate.of(2027, 1, 4), order.estimatedFrom());
+            equal(java.time.LocalDate.of(2027, 1, 6), order.estimatedTo());
+            check(order.receivedAt() == null, "legacy order invented a receipt timestamp");
+        });
         run("delivery status allows cancellation only before shipping", () -> {
             check(Order.Status.CONFIRMED.next().contains(Order.Status.CANCELLED), "confirmed cancellation missing");
             check(!Order.Status.SHIPPING.next().contains(Order.Status.CANCELLED), "shipped order cancellable");

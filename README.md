@@ -1,6 +1,6 @@
 # TUNA SHOP — Web bán loa
 
-Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách có thể lọc giá/tồn kho, xem ảnh và sản phẩm liên quan, lưu giỏ theo tài khoản, đặt COD và theo dõi đơn. Quản lý có khu vực riêng để thêm sản phẩm, upload ảnh, điều chỉnh tồn, xử lý đơn và xem dashboard.
+Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách có thể lọc giá/tồn kho, xem ảnh và sản phẩm liên quan, lưu giỏ theo tài khoản, đặt COD hoặc chuyển khoản, theo dõi đơn và yêu cầu trả hàng. Quản lý có khu vực riêng để thêm sản phẩm, upload ảnh, điều chỉnh tồn, xử lý đơn và xem dashboard.
 
 Catalog mặc định có **36 mẫu**, chia **12 sản phẩm/trang**. UI khách hàng và quản lý dùng cùng hệ màu navy, nền sáng, form và navigation responsive. Mỗi sản phẩm có3 ảnh và thông số trực tiếp.
 
@@ -29,6 +29,8 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/sql/007-support-chat.sql;
    SOURCE D:/Webbanloa/sql/008-product-promotions.sql;
    SOURCE D:/Webbanloa/sql/009-complete-product-content.sql;
+   SOURCE D:/Webbanloa/sql/010-order-fulfillment.sql;
+   SOURCE D:/Webbanloa/sql/011-order-returns.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
@@ -46,7 +48,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    .\scripts\build.ps1 -TomcatHome $env:CATALINA_HOME
    ```
 
-   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges`, `support_conversations`, `support_messages` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
+   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges`, `support_conversations`, `support_messages`, `order_returns`, SELECT trên `payment_settings`, SELECT/INSERT trên `order_payment_confirmations` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
 
 3. Với Tomcat local riêng, copy `dist/Webbanloa.war` vào `webapps`, chạy `bin\catalina.bat run` và mở [catalog local](http://127.0.0.1:8080/Webbanloa/products). Instance dành cho buổi trình diễn của repo dùng [port 18080](http://127.0.0.1:18080/Webbanloa/products) khi được bật.
 
@@ -64,12 +66,16 @@ Tài khoản mẫu chỉ hoạt động khi Tomcat bật `SHOP_LOCAL_ACCOUNTS=tr
 Database hiện có cần chạy `sql/002-account-usernames.sql` trước `scripts/local-accounts.sql`. Migration giữ ID tài khoản và lịch sử đơn. Username mới gồm 3–32 ký tự a–z, 0–9 hoặc dấu gạch dưới. Mật khẩu đăng ký dài 8–256 ký tự và lưu bằng PBKDF2.
 
 1. Tại `/products`, chọn thương hiệu hoặc danh mục, chạm sản phẩm rồi thêm vào giỏ. Chọn sản phẩm cần mua và tiến hành đặt hàng.
-2. Đăng nhập vai khách, nhập thông tin nhận hàng, xác nhận COD và mở **Đơn của tôi** để xem mã đơn. Đơn lưu tên và giá của từng mặt hàng tại thời điểm đặt. Chọn tên tài khoản rồi **Đăng xuất**.
+2. Đăng nhập vai khách, nhập thông tin nhận hàng, chọn COD hoặc chuyển khoản và mở **Đơn của tôi** để xem mã đơn, thanh toán và lịch giao dự kiến 3–5 ngày. Đơn lưu tên và giá của từng mặt hàng tại thời điểm đặt. Chọn tên tài khoản rồi **Đăng xuất**.
 3. Đăng nhập vai quản lý, mở **Đơn hàng**, chọn đơn vừa đặt và cập nhật trạng thái. Đăng nhập lại vai khách để kiểm tra thay đổi. Quản lý có thể chỉnh giá, số lượng tồn và trạng thái kinh doanh tại **Sản phẩm**.
 
 ## Cấu trúc và kiểm thử
 
 Khách mở **Hồ sơ** từ menu tài khoản để lưu địa chỉ giao hàng và đổi mật khẩu. Giỏ hợp nhất khi đăng nhập, giữ lại khi quay lại bằng phiên mới. Trong **Đơn của tôi**, khách lọc trạng thái, xem timeline, mua lại với giá/tồn hiện tại và hủy đơn đang chờ xác nhận.
+
+Bộ lọc đơn cập nhật ngay khi chọn, ngày nằm trong 01/01/2026 đến hôm nay theo giờ Việt Nam. Khách xác nhận **Đã nhận được hàng** khi đơn đang giao. Yêu cầu trả hàng cần lý do, gửi trong 168 giờ từ thời điểm nhận, mỗi đơn một yêu cầu. Quản lý lọc **Chờ duyệt trả hàng**, chấp nhận hoặc từ chối kèm phản hồi. Đơn cũ chỉ có mốc nhận nếu lịch sử hoàn tất đã được ghi nhận, các đơn thiếu mốc nhận cần đối chiếu qua CSKH.
+
+Chuyển khoản dùng thông tin mẫu do Owner cung cấp **TunaShop · 9993979 · ABCBank**, lưu tại bản ghi id=1 của `payment_settings`. Migration giữ cấu hình đã chỉnh khi chạy lại. Quản lý đối chiếu và xác nhận tiền vào thủ công trước khi giao. Hủy đơn chuyển khoản đã trả tiền chuyển sang **Chờ hoàn tiền**. Duyệt trả hàng ghi nhận quyết định và phản hồi, việc nhận lại hàng, nhập kho và hoàn tiền được xử lý thủ công.
 
 Quản lý mở **Tổng quan**, **Sản phẩm**, **Đơn hàng** hoặc **Lịch sử tồn kho**. Doanh thu và bán chạy chỉ tính đơn hoàn tất. Điều chỉnh tồn cần lý do, lịch sử ghi người thực hiện và thời gian. Danh sách đơn lọc theo ngày, trạng thái và số điện thoại.
 
@@ -90,6 +96,9 @@ python -B test/catalog_inventory_smoke.py --mysql-bin C:\xampp\mysql\bin\mysql.e
 python -B test/profile_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe
 python -B test/advanced_orders_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe
 python -B test/dashboard_smoke.py --mysql-bin C:\xampp\mysql\bin\mysql.exe
+python -B test/fulfillment_smoke.py --disposable-db
+node test/fulfillment_browser.mjs http://127.0.0.1:18081/Webbanloa
+node test/hero_storefront_smoke.mjs http://127.0.0.1:18081/Webbanloa
 ```
 
 `test/CartPersistenceIT.java` kiểm tra JDBC merge retry, rollback và hai cập nhật giỏ đồng thời. Chỉ chạy khi DB_URL trỏ database bản sao loopback13316. Migration005 backfill mốc tạo đơn cũ, lịch sử chuyển trạng thái và biến động tồn được ghi từ lần nâng cấp này.
@@ -100,6 +109,6 @@ Kiểm tra catalog và tất cả gallery bổ sung bằng `python -B test/expan
 
 ## Phạm vi triển khai
 
-Luồng thanh toán dùng COD. Trước khi mở public, cần chuẩn bị môi trường có TLS, cookie Secure, backup và monitoring. Runtime local hiện có Tomcat 8.5.96 đã hết hỗ trợ. `build/` và `nbproject/private/` đã được track từ commit gốc, cần rà lại trước khi công khai repo. [Tomcat 8.5 lifecycle](https://tomcat.apache.org/tomcat-85-eol).
+Luồng thanh toán hỗ trợ COD và chuyển khoản được quản lý đối chiếu thủ công. Trước khi mở public, cần chuẩn bị môi trường có TLS, cookie Secure, backup và monitoring. Runtime local hiện có Tomcat 8.5.96 đã hết hỗ trợ. `build/` và `nbproject/private/` đã được track từ commit gốc, cần rà lại trước khi công khai repo. [Tomcat 8.5 lifecycle](https://tomcat.apache.org/tomcat-85-eol).
 
 Các kết quả test theo từng đợt và giới hạn kiểm tra được ghi trong [handoff](docs/HANDOFF.md), [audit report](docs/AUDIT_REPORT.md), [improvement plan](docs/IMPROVEMENT_PLAN.md) và [changelog](CHANGELOG.md).

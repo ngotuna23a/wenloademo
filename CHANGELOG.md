@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 — Thanh toán, nhận hàng và trả hàng
+
+- Hero tự luân phiên mỗi 5 giây, bỏ nút tạm dừng/tiếp tục, giảm hiệu ứng theo thiết lập hệ điều hành.
+- Căn lại danh sách đơn, làm rõ thao tác và tự áp dụng bộ lọc với giới hạn ngày 01/01/2026 đến hôm nay.
+- Checkout chọn COD hoặc chuyển khoản, hiện thông tin ngân hàng mẫu và dự kiến giao sau 3–5 ngày.
+- Quản lý đối chiếu chuyển khoản thủ công, khách xác nhận nhận hàng và gửi lý do trả trong 7 ngày.
+- Quản lý có hàng chờ duyệt trả, chấp nhận hoặc từ chối kèm phản hồi. Nhận lại hàng và hoàn tiền xử lý thủ công.
+- Migration 010/011 có thể chạy lại, giữ cấu hình và mốc nhận đã lưu. PASS 47 Java regression, 53 HTTP/database, browser desktop/mobile và commerce regression.
+
 ## 2026-12-07 — UI đồng bộ và36 sản phẩm
 
 - Làm lại storefront/detail/cart, auth/profile, admin và error pages theo navy/neutral/lime.
