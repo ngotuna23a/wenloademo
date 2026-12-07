@@ -148,3 +148,11 @@ Theo yêu cầu Owner, ngưỡng hàng sắp hết đổi thành stock<10. Bộ 
 Thêm management-filters.js dùng GET AJAX cho đơn quản lý, danh sách sản phẩm và lịch sử tồn. Select/date áp dụng ngay, từ khóa/điện thoại/mã sản phẩm debounce300ms. Giữ focus/caret, hủy request cũ ngay khi nhập tiếp, cập nhật URL/back/forward, xóa lọc tại chỗ và báo lỗi ngày/không tải được dữ liệu. Nút lọc thủ công chỉ hiện khi JavaScript chưa hoạt động. Tìm chính xác mã đơn tiếp tục dùng form riêng.
 
 Build PASS, Chrome MANAGER_FILTER_SMOKE_PASS gồm status/date/phone, race request, focus/caret, back/reset, khoảng ngày sai, inventory q/state/stock, ledgerproduct, dropdown/POSTlogout và mobile. Hai fixture đơn chỉ tạo trên clone, đã cleanup đúng ID/UUID và xác nhận0 bản ghi. BROWSER_SMOKE_PASS luồng catalog/filter/gallery/cart/toast/COD/manager/upload/profile/dashboard. Root kiểm tra bản18080 ở1280/390, xem ảnh menu và trang đơn thực tế. Đã deploy bản review, không có lỗi kiểm tra còn mở.
+
+## Header, danh mục và bộ lọc bám cuộn — 2026-12-07
+
+Đã gỡ nhóm liên kết cạnh logo. Header dùng grid cho logo, tìm kiếm và tài khoản/giỏ hàng, tìm kiếm xuống hàng riêng trên mobile. Năm thẻ danh mục dùng ảnh local của sản phẩm hiện có, có trạng thái hover/focus/đang chọn. Tablet hiển thị năm thẻ cùng hàng, mobile dùng hai cột và thẻ lẻ cuối chiếm cả hàng. Tra ảnh theo tên danh mục đã chuẩn hóa chữ hoa/thường.
+
+Bộ lọc sticky trên màn hình rộng hơn 760px, bám cách mép trên 20px và dừng trong khung catalog. Khi cửa sổ thấp, khung lọc có thanh cuộn riêng để truy cập các mục cuối. Mobile dùng bố cục thường. Launcher chat tránh hàng tiêu đề bộ lọc để thao tác Đặt lại thuận tiện. CSS storefront/account được thêm phiên bản URL để tải kiểu mới.
+
+Build và Chrome BROWSER_SMOKE_PASS cho catalog, phân trang, lọc, gallery, toast, giỏ và cập nhật số lượng. STOREFRONT_LAYOUT_SMOKE_PASS trên 360/390/768/1280/1920 cùng cửa sổ cao 600px, kiểm tra vị trí sticky khi cuộn nhiều lần, giới hạn trước footer, ảnh danh mục, tìm kiếm và menu tài khoản. Đã sửa lỗi tương thích JSP và đường dẫn ảnh trong giai đoạn kiểm thử. Root xem ảnh desktop/mobile và kiểm tra trực tiếp bản18080, gồm launcher không che Đặt lại. Tìm kiếm kiểm thử dùng tên sản phẩm đang bán để hỗ trợ dữ liệu quản lý đã chỉnh. Đã triển khai website review và cập nhật ảnh catalog.
