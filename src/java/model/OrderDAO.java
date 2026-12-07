@@ -13,6 +13,11 @@ public class OrderDAO extends ProductDAO {
 
     /** Merchandise updates and order snapshots use one InnoDB transaction. */
     public long place(int customer, Draft draft, Delivery delivery) throws SQLException, Conflict {
+        return place(customer, draft, delivery, PaymentMethod.COD);
+    }
+
+    public long place(int customer, Draft draft, Delivery delivery, PaymentMethod paymentMethod) throws SQLException, Conflict {
+        if (paymentMethod == null) throw new IllegalArgumentException("Chọn phương thức thanh toán.");
         Connection c = openConnection();
         try {
             c.setAutoCommit(false);
@@ -25,13 +30,14 @@ public class OrderDAO extends ProductDAO {
                 }
                 long id;
                 try (PreparedStatement p = c.prepareStatement("INSERT INTO orders "
-                        + "(customer_id,request_key,recipient,phone,address) VALUES (?,?,?,?,?)",
+                        + "(customer_id,request_key,recipient,phone,address,payment_method) VALUES (?,?,?,?,?,?)",
                         Statement.RETURN_GENERATED_KEYS)) {
                     p.setInt(1, customer);
                     p.setString(2, draft.key());
                     p.setString(3, delivery.recipient());
                     p.setString(4, delivery.phone());
                     p.setString(5, delivery.address());
+                    p.setString(6, paymentMethod.name());
                     p.executeUpdate();
                     try (ResultSet keys = p.getGeneratedKeys()) {
                         if (!keys.next()) throw new SQLException("Missing order id");
@@ -138,7 +144,7 @@ public class OrderDAO extends ProductDAO {
 
     /** null customer is used only after server-side ADMIN authorization. */
     public List<Order> read(Integer customer, Long orderId) throws SQLException {
-        String sql = "SELECT id,recipient,phone,address,status,total,created_at FROM orders WHERE 1=1"
+        String sql = "SELECT id,recipient,phone,address,status,total,created_at,payment_method,payment_status,received_at FROM orders WHERE 1=1"
                 + (customer != null ? " AND customer_id=?" : "") + (orderId != null ? " AND id=?" : "")
                 + " ORDER BY id DESC";
         try (Connection c = openConnection(); PreparedStatement p = c.prepareStatement(sql)) {
@@ -159,19 +165,26 @@ public class OrderDAO extends ProductDAO {
 
     private Order row(ResultSet r, List<Line> lines) throws SQLException {
         return new Order(r.getLong("id"), r.getString("recipient"), r.getString("phone"),
-                r.getString("address"), Status.valueOf(r.getString("status")), r.getLong("total"), r.getTimestamp("created_at"), lines);
+                r.getString("address"), Status.valueOf(r.getString("status")), r.getLong("total"), r.getTimestamp("created_at"), lines,
+                PaymentMethod.valueOf(r.getString("payment_method")), PaymentStatus.valueOf(r.getString("payment_status")),
+                r.getTimestamp("received_at"));
     }
 
     public Page page(Integer customer, Filter filter, int number) throws SQLException {
+        return page(customer, filter, number, false);
+    }
+
+    public Page page(Integer customer, Filter filter, int number, boolean returnPending) throws SQLException {
         final int size = 12;
         if (number < 1) throw new IllegalArgumentException();
-        StringBuilder sql = new StringBuilder("SELECT id,recipient,phone,address,status,total,created_at FROM orders WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT id,recipient,phone,address,status,total,created_at,payment_method,payment_status,received_at FROM orders WHERE 1=1");
         List<Object> values = new ArrayList<>();
         if (customer != null) { sql.append(" AND customer_id=?"); values.add(customer); }
         if (filter.status() != null) { sql.append(" AND status=?"); values.add(filter.status().name()); }
         if (filter.from() != null) { sql.append(" AND created_at>=?"); values.add(Date.valueOf(filter.from())); }
         if (filter.to() != null) { sql.append(" AND created_at<DATE_ADD(?,INTERVAL 1 DAY)"); values.add(Date.valueOf(filter.to())); }
         if (!filter.phone().isEmpty()) { sql.append(" AND phone LIKE ?"); values.add("%" + filter.phone() + "%"); }
+        if (returnPending) sql.append(" AND EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id=orders.id AND r.status='REQUESTED')");
         sql.append(customer == null ? " ORDER BY (status='PENDING') DESC,id DESC" : " ORDER BY id DESC").append(" LIMIT ? OFFSET ?");
         try (Connection c = openConnection(); PreparedStatement p = c.prepareStatement(sql.toString())) {
             int index = 1;
@@ -230,26 +243,74 @@ public class OrderDAO extends ProductDAO {
         transition(id, next, null, true, "");
     }
 
+    public void confirmBankPayment(long id, int actor) throws SQLException, Conflict {
+        try (Connection connection = openConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                Status status;
+                PaymentStatus payment;
+                try (PreparedStatement query = connection.prepareStatement(
+                        "SELECT status,payment_method,payment_status FROM orders WHERE id=? FOR UPDATE")) {
+                    query.setLong(1, id);
+                    try (ResultSet row = query.executeQuery()) {
+                        if (!row.next()) throw new Conflict("Không tìm thấy đơn hàng.");
+                        status = Status.valueOf(row.getString("status"));
+                        payment = PaymentStatus.valueOf(row.getString("payment_status"));
+                        if (!PaymentMethod.BANK_TRANSFER.name().equals(row.getString("payment_method")))
+                            throw new Conflict("Đơn hàng này thanh toán khi nhận hàng.");
+                    }
+                }
+                if (status == Status.CANCELLED || payment == PaymentStatus.REFUND_PENDING)
+                    throw new Conflict("Đơn đã hủy, vui lòng kiểm tra và xử lý khoản chuyển tiền riêng.");
+                if (payment != PaymentStatus.PAID) {
+                    try (PreparedStatement update = connection.prepareStatement("UPDATE orders SET payment_status='PAID' WHERE id=?")) {
+                        update.setLong(1, id);
+                        update.executeUpdate();
+                    }
+                    try (PreparedStatement audit = connection.prepareStatement(
+                            "INSERT INTO order_payment_confirmations(order_id,actor_id) VALUES(?,?)")) {
+                        audit.setLong(1, id);
+                        audit.setInt(2, actor);
+                        audit.executeUpdate();
+                    }
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException | Conflict failure) {
+                connection.rollback();
+                throw failure;
+            }
+        }
+    }
+
     public void transition(long id, Status next, Integer actor, boolean admin, String note) throws SQLException, Conflict {
         String memo = note == null ? "" : note.strip();
         if (memo.length() > 255) throw new IllegalArgumentException("Ghi chú tối đa 255 ký tự.");
-        if (!admin && (actor == null || next != Status.CANCELLED)) throw new IllegalArgumentException();
+        if (!admin && (actor == null || next != Status.CANCELLED && next != Status.COMPLETED)) throw new IllegalArgumentException();
         try (Connection c = openConnection()) {
             c.setAutoCommit(false);
             try {
                 Status current;
-                String query = "SELECT status FROM orders WHERE id=?" + (admin ? "" : " AND customer_id=?") + " FOR UPDATE";
+                PaymentMethod method;
+                PaymentStatus payment;
+                String query = "SELECT status,payment_method,payment_status FROM orders WHERE id=?" + (admin ? "" : " AND customer_id=?") + " FOR UPDATE";
                 try (PreparedStatement p = c.prepareStatement(query)) {
                     p.setLong(1, id);
                     if (!admin) p.setInt(2, actor);
                     try (ResultSet r = p.executeQuery()) {
                         if (!r.next()) throw new Conflict("Đơn hàng không tồn tại.");
                         current = Status.valueOf(r.getString(1));
+                        method = PaymentMethod.valueOf(r.getString(2));
+                        payment = PaymentStatus.valueOf(r.getString(3));
                     }
                 }
                 if (current != next) {
-                    if (!admin && current != Status.PENDING) throw new Conflict("Bạn chỉ có thể hủy đơn đang chờ xác nhận.");
+                    if (!admin && (next == Status.CANCELLED && current != Status.PENDING
+                            || next == Status.COMPLETED && current != Status.SHIPPING))
+                        throw new Conflict("Đơn hàng chưa ở trạng thái phù hợp cho thao tác này.");
                     if (!current.next().contains(next)) throw new Conflict("Đơn hàng đã thay đổi. Vui lòng xem lại trạng thái hiện tại.");
+                    if ((next == Status.SHIPPING || next == Status.COMPLETED)
+                            && method == PaymentMethod.BANK_TRANSFER && payment != PaymentStatus.PAID)
+                        throw new Conflict("Xác nhận đã nhận chuyển khoản trước khi giao hàng.");
                     if (next == Status.CANCELLED) {
                         try (PreparedStatement restore = c.prepareStatement("UPDATE products SET stock=stock+?, sales_count=GREATEST(0,COALESCE(sales_count,0)-?) WHERE id=?")) {
                             for (Line line : lines(c, id)) {
@@ -261,9 +322,15 @@ public class OrderDAO extends ProductDAO {
                             }
                         }
                     }
-                    try (PreparedStatement update = c.prepareStatement("UPDATE orders SET status=? WHERE id=?")) {
+                    try (PreparedStatement update = c.prepareStatement("UPDATE orders SET status=?,"
+                            + "received_at=CASE WHEN ?='COMPLETED' THEN COALESCE(received_at,CURRENT_TIMESTAMP) ELSE received_at END,"
+                            + "payment_status=CASE WHEN ?='COMPLETED' AND payment_method='COD' THEN 'PAID' "
+                            + "WHEN ?='CANCELLED' AND payment_status='PAID' THEN 'REFUND_PENDING' ELSE payment_status END WHERE id=?")) {
                         update.setString(1, next.name());
-                        update.setLong(2, id);
+                        update.setString(2, next.name());
+                        update.setString(3, next.name());
+                        update.setString(4, next.name());
+                        update.setLong(5, id);
                         update.executeUpdate();
                     }
                     event(c, id, next, actor, actor == null ? "SYSTEM" : admin ? "ADMIN" : "CUSTOMER", memo);

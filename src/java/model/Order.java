@@ -3,18 +3,45 @@ package model;
 import java.io.Serializable;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
 public record Order(long id, String recipient, String phone, String address, Status status,
-                    long total, Timestamp createdAt, List<Line> items) {
+                    long total, Timestamp createdAt, List<Line> items, PaymentMethod paymentMethod,
+                    PaymentStatus paymentStatus, Timestamp receivedAt) {
+    public static final ZoneId SHOP_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    public static final LocalDate MIN_FILTER_DATE = LocalDate.of(2026, 1, 1);
+    public static LocalDate today() { return LocalDate.now(SHOP_ZONE); }
+    public Order(long id, String recipient, String phone, String address, Status status,
+            long total, Timestamp createdAt, List<Line> items) {
+        this(id, recipient, phone, address, status, total, createdAt, items, PaymentMethod.COD,
+                status == Status.COMPLETED ? PaymentStatus.PAID : PaymentStatus.UNPAID, null);
+    }
     public String code() { return "TS-" + id; }
+    public LocalDate estimatedFrom() { return createdAt.toInstant().atZone(SHOP_ZONE).toLocalDate().plusDays(3); }
+    public LocalDate estimatedTo() { return createdAt.toInstant().atZone(SHOP_ZONE).toLocalDate().plusDays(5); }
+
+    public enum PaymentMethod {
+        COD("Thanh toán khi nhận hàng"), BANK_TRANSFER("Chuyển khoản ngân hàng");
+        public final String label;
+        PaymentMethod(String label) { this.label = label; }
+    }
+    public enum PaymentStatus {
+        UNPAID("Chưa thanh toán"), PAID("Đã thanh toán"), REFUND_PENDING("Chờ hoàn tiền");
+        public final String label;
+        PaymentStatus(String label) { this.label = label; }
+    }
 
     public record Event(Status status, String actor, String role, String note, Timestamp time) {}
     public record Filter(Status status, LocalDate from, LocalDate to, String phone) {
         public Filter {
+            LocalDate latest = today();
+            if (from != null && (from.isBefore(MIN_FILTER_DATE) || from.isAfter(latest))
+                    || to != null && (to.isBefore(MIN_FILTER_DATE) || to.isAfter(latest)))
+                throw new IllegalArgumentException("Ngày lọc cần từ 01/01/2026 đến hôm nay.");
             if (from != null && to != null && from.isAfter(to)) throw new IllegalArgumentException("Khoảng ngày không hợp lệ.");
             phone = phone == null ? "" : phone.strip().replace(" ", "").replace("-", "");
             if (!phone.matches("(\\+?[0-9]{1,15})?")) throw new IllegalArgumentException("Số điện thoại không hợp lệ.");

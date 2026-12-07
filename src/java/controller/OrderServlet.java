@@ -20,6 +20,7 @@ public final class OrderServlet extends HttpServlet {
     private final OrderDAO orders = new OrderDAO();
     private final CartDAO carts = new CartDAO();
     private final ProfileDAO profiles = new ProfileDAO();
+    private final PaymentSettings payments = new PaymentSettings();
 
     @Override
     protected void service(HttpServletRequest req, HttpServletResponse res) throws IOException, ServletException {
@@ -41,15 +42,22 @@ public final class OrderServlet extends HttpServlet {
         }
         try {
             Account user = Access.current(req);
+            req.setAttribute("dateMin", Order.MIN_FILTER_DATE);
+            req.setAttribute("dateMax", Order.today());
             Long id = orderId(req.getParameter("id"));
             Integer customer = user.isAdmin() ? null : user.getId();
+            String pendingReturn = req.getParameter("return_pending");
+            if (pendingReturn != null && (!user.isAdmin() || !"1".equals(pendingReturn)))
+                throw new IllegalArgumentException();
+            boolean returnPending = pendingReturn != null;
+            req.setAttribute("returnPending", returnPending);
             List<Order> list;
             if (id == null) {
                 String state = req.getParameter("status");
                 Order.Filter filter = new Order.Filter(state == null || state.isBlank() ? null : Order.Status.valueOf(state),
                         date(req.getParameter("from")), date(req.getParameter("to")), user.isAdmin() ? req.getParameter("phone") : "");
                 String number = req.getParameter("page");
-                Order.Page page = orders.page(customer, filter, number == null ? 1 : Integer.parseInt(number));
+                Order.Page page = orders.page(customer, filter, number == null ? 1 : Integer.parseInt(number), returnPending);
                 req.setAttribute("page", page);
                 list = page.rows();
             } else list = orders.read(customer, id);
@@ -63,11 +71,22 @@ public final class OrderServlet extends HttpServlet {
                 return;
             }
             req.setAttribute("orders", list);
+            if (id == null) req.setAttribute("returnRequests", new ReturnDAO().findForOrders(list, customer));
             if (id != null) {
                 req.setAttribute("order", list.get(0));
                 req.setAttribute("events", orders.timeline(id, customer));
+                req.setAttribute("bankSettings", payments.read());
+                req.setAttribute("returnRequest", new ReturnDAO().find(id, customer));
+                req.setAttribute("returnEligible", !user.isAdmin() && new ReturnDAO().eligible(id, user.getId()));
                 HttpSession session = req.getSession();
                 synchronized (session) {
+                    if (id.equals(session.getAttribute("returnFlashId"))) {
+                        req.setAttribute("returnError", session.getAttribute("returnError"));
+                        req.setAttribute("returnReason", session.getAttribute("returnReason"));
+                        session.removeAttribute("returnFlashId");
+                        session.removeAttribute("returnError");
+                        session.removeAttribute("returnReason");
+                    }
                     if (id.equals(session.getAttribute("orderFlashId"))) {
                         req.setAttribute("orderNotice", session.getAttribute("orderFlash"));
                         session.removeAttribute("orderFlash");
@@ -103,9 +122,15 @@ public final class OrderServlet extends HttpServlet {
                     break;
                 case "/admin/orders":
                     Long id = orderId(req.getParameter("id"));
-                    if (id == null || req.getParameter("status") == null) throw new IllegalArgumentException();
-                    orders.transition(id, Order.Status.valueOf(req.getParameter("status")), Access.current(req).getId(), true, req.getParameter("note"));
-                    flash(req.getSession(), id, "Đã cập nhật trạng thái đơn TS-" + id + ".");
+                    if (id == null) throw new IllegalArgumentException();
+                    if ("payment".equals(req.getParameter("action"))) {
+                        orders.confirmBankPayment(id, Access.current(req).getId());
+                        flash(req.getSession(), id, "Đã xác nhận nhận chuyển khoản cho đơn TS-" + id + ".");
+                    } else {
+                        if (req.getParameter("status") == null) throw new IllegalArgumentException();
+                        orders.transition(id, Order.Status.valueOf(req.getParameter("status")), Access.current(req).getId(), true, req.getParameter("note"));
+                        flash(req.getSession(), id, "Đã cập nhật trạng thái đơn TS-" + id + ".");
+                    }
                     res.sendRedirect(req.getContextPath() + "/admin/orders?id=" + id);
                     break;
                 case "/orders":
@@ -147,7 +172,11 @@ public final class OrderServlet extends HttpServlet {
         List<Order> result = orders.read(customer, id);
         if (result.isEmpty()) { res.sendError(404); return; }
         HttpSession session = req.getSession();
-        if ("cancel".equals(req.getParameter("action"))) {
+        if ("receive".equals(req.getParameter("action"))) {
+            orders.transition(id, Order.Status.COMPLETED, customer, false, "Khách hàng xác nhận đã nhận hàng.");
+            flash(session, id, "Đã xác nhận nhận hàng cho đơn TS-" + id + ".");
+            res.sendRedirect(req.getContextPath() + "/orders?id=" + id);
+        } else if ("cancel".equals(req.getParameter("action"))) {
             orders.transition(id, Order.Status.CANCELLED, customer, false, req.getParameter("note"));
             flash(session, id, "Đã hủy đơn TS-" + id + ".");
             res.sendRedirect(req.getContextPath() + "/orders?id=" + id);
@@ -188,8 +217,11 @@ public final class OrderServlet extends HttpServlet {
             return;
         }
         req.setAttribute("draft", draft);
+        req.setAttribute("estimatedFrom", Order.today().plusDays(3));
+        req.setAttribute("estimatedTo", Order.today().plusDays(5));
         try {
             req.setAttribute("deliveryProfile", profiles.find(Access.current(req).getId()));
+            req.setAttribute("bankSettings", payments.read());
         } catch (SQLException failure) {
             unavailable(res, failure);
             return;
@@ -215,15 +247,24 @@ public final class OrderServlet extends HttpServlet {
                 id = existing;
             } else {
                 Order.Delivery delivery;
+                Order.PaymentMethod paymentMethod;
                 try {
                     delivery = new Order.Delivery(req.getParameter("recipient"), req.getParameter("phone"), req.getParameter("address"));
+                    String method = req.getParameter("paymentMethod");
+                    try {
+                        paymentMethod = method == null ? Order.PaymentMethod.COD : Order.PaymentMethod.valueOf(method);
+                    } catch (IllegalArgumentException invalidMethod) {
+                        throw new IllegalArgumentException("Chọn phương thức thanh toán hợp lệ.");
+                    }
+                    if (paymentMethod == Order.PaymentMethod.BANK_TRANSFER && !payments.read().configured())
+                        throw new IllegalArgumentException("Thông tin nhận chuyển khoản đang được cập nhật. Vui lòng chọn thanh toán khi nhận hàng.");
                 } catch (IllegalArgumentException invalid) {
                     req.setAttribute("orderError", invalid.getMessage());
                     res.setStatus(400);
                     showCheckout(req, res);
                     return;
                 }
-                id = orders.place(customer, draft, delivery);
+                id = orders.place(customer, draft, delivery, paymentMethod);
             }
             session.setAttribute("cart", carts.load(customer));
             if (draft != null && draft.key().equals(key)) session.removeAttribute("orderDraft");
