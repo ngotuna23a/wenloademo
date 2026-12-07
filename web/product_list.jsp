@@ -7,6 +7,7 @@
     }
     List<Product> productList = (List<Product>) request.getAttribute("productList");
     List<Product> topSelling = (List<Product>) request.getAttribute("topSelling");
+    List<Product> heroProducts = (List<Product>) request.getAttribute("heroProducts");
     String currentBrandFilter = (String) request.getAttribute("currentBrandFilter");
     String currentCategoryFilter = (String) request.getAttribute("currentCategoryFilter");
     String currentSearchKeyword = (String) request.getAttribute("currentSearchKeyword");
@@ -29,26 +30,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Khám phá loa và tai nghe tại TUNA SHOP. Chọn theo thương hiệu, nhu cầu và mức giá của bạn.">
     <title>Loa &amp; tai nghe — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css?v=storefront-2">
-    <script src="scripts/catalog.js" defer></script>
+    <link rel="stylesheet" href="styles/shop.css?v=storefront-3">
+    <script src="scripts/catalog.js?v=storefront-3" defer></script>
     <script src="scripts/shop.js" defer></script>
+    <script src="scripts/hero.js" defer></script>
 </head>
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell">
-    <% if (topSelling != null && !topSelling.isEmpty()) { Product hero = topSelling.get(0); %>
-    <section class="hero">
+    <section class="hero<%=heroProducts.isEmpty() ? " hero-text-only" : ""%>" data-hero aria-label="Sản phẩm nổi bật">
         <div class="hero-copy"><p class="eyebrow">TUNA AUDIO STORE</p><h1>Chọn loa hay.<br>Nghe theo cách bạn.</h1><p>Loa và tai nghe cho góc riêng, những chuyến đi và mọi cuộc vui.</p><a class="button button-dark" href="#catalog">Tìm âm thanh của bạn </a></div>
-        <a class="hero-visual" href="products?id=<%=hero.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>" aria-label="Xem <%=Web.html(hero.getName())%>"><div class="hero-orbit"></div><img src="<%=Web.image(hero.getImageUrl())%>" alt="<%=Web.html(hero.getName())%>" fetchpriority="high" onerror="this.onerror=null;this.src='images/placeholder.svg';"><span class="hero-caption"><%=Web.html(hero.getBrand())%><span><%=Web.html(hero.getName())%></span></span></a>
+        <% if (!heroProducts.isEmpty()) { %><div class="hero-stage">
+        <% for (int index = 0; index < heroProducts.size(); index++) { Product hero = heroProducts.get(index); %>
+            <a class="hero-visual" data-hero-slide href="products?id=<%=hero.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>" aria-label="Xem <%=Web.html(hero.getName())%>" <%=index == 0 ? "" : "hidden"%>><div class="hero-orbit"></div><img src="<%=Web.image(hero.getImageUrl())%>" alt="<%=Web.html(hero.getName())%>" width="480" height="300" <%=index == 0 ? "fetchpriority=\"high\"" : "loading=\"lazy\""%> onerror="this.onerror=null;this.src='images/placeholder.svg';"><span class="hero-caption"><%=Web.html(hero.getBrand())%><span><%=Web.html(hero.getName())%></span></span></a>
+        <% } %></div><% } %>
+        <% if (heroProducts.size() > 1) { %><div class="hero-controls" aria-label="Chọn loa nổi bật">
+            <div class="hero-indicators"><% for (int index = 0; index < heroProducts.size(); index++) { %><button type="button" data-hero-index="<%=index%>" aria-label="Xem <%=Web.html(heroProducts.get(index).getName())%>" aria-pressed="<%=index == 0%>"><span></span></button><% } %></div>
+            <button type="button" data-hero-toggle>Tạm dừng</button>
+        </div><% } %>
     </section>
-    <% } %>
     <nav class="category-shortcuts" aria-label="Chọn nhanh danh mục">
         <% java.util.Map<String,String> categoryImages = new java.util.HashMap<String,String>();
            categoryImages.put("loa bluetooth", "images/catalog-go4-1.webp");
            categoryImages.put("loa kéo", "images/catalog-club120-1.webp");
            categoryImages.put("loa máy tính", "images/catalog-r1280db-1.webp");
            categoryImages.put("loa wi-fi", "images/catalog-era100-1.webp");
-           categoryImages.put("tai nghe", "images/catalog-major5-1.webp");
+           categoryImages.put("tai nghe", "images/product-12.webp");
            for (String category : categories) { %>
         <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>>
             <span class="category-image"><img src="<%=Web.image(categoryImages.getOrDefault(category.trim().toLowerCase(Locale.ROOT), "images/placeholder.svg"))%>" alt="" width="64" height="64" loading="lazy"></span>
@@ -60,7 +67,7 @@
         <div class="section-heading"><div><p class="eyebrow">KHÁM PHÁ CỬA HÀNG</p><h2 id="catalog-title">Âm thanh dành cho bạn.</h2></div><p class="result-count" role="status"><%=catalog.total()%> sản phẩm</p></div>
         <div class="catalog-layout">
         <form class="catalog-filters" method="GET" action="products">
-            <div class="filter-title"><h3>Lọc sản phẩm</h3><a href="products#catalog">Đặt lại</a></div>
+            <div class="filter-title"><h3>Lọc sản phẩm</h3><a class="filter-reset" href="products#catalog">Đặt lại</a></div>
             <div class="filter-field filter-search"><label for="catalog-search">Tìm kiếm</label><input id="catalog-search" type="search" name="search_keyword" maxlength="255" placeholder="Tên sản phẩm…" value="<%=Web.html(currentSearchKeyword)%>"></div>
             <div class="filter-field"><label for="category-filter">Danh mục</label><select id="category-filter" name="category_filter"><option value="">Tất cả danh mục</option><% for (String category : categories) { %><option value="<%=Web.html(category)%>" <%=category.equals(currentCategoryFilter) ? "selected" : ""%>><%=Web.html(category)%></option><% } %></select></div>
             <div class="filter-field"><label for="brand-filter">Thương hiệu</label><select id="brand-filter" name="brand_filter"><option value="">Tất cả thương hiệu</option><% for (String brand : brands) { %><option value="<%=Web.html(brand)%>" <%=brand.equals(currentBrandFilter) ? "selected" : ""%>><%=Web.html(brand)%></option><% } %></select></div>
@@ -75,7 +82,7 @@
         <div id="catalog-results">
         <% if (hasFilter) { %><div class="active-filters"><span>Đang xem</span><% if (currentSearchKeyword != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentSearchKeyword)%>" href="<%=Web.html(filterUrl.replaceFirst("([?&]search_keyword=)[^&]*", "$1"))%>#catalog">“<%=Web.html(currentSearchKeyword)%>” ×</a><% } %><% if (currentCategoryFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentCategoryFilter)%>" href="<%=Web.html(filterUrl.replaceFirst("([?&]category_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentCategoryFilter)%> ×</a><% } %><% if (currentBrandFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentBrandFilter)%>" href="<%=Web.html(filterUrl.replaceFirst("([?&]brand_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentBrandFilter)%> ×</a><% } %><% if (minPrice != null) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replaceFirst("&min_price=[0-9]+",""))%>#catalog">Từ <%=money.format(minPrice)%> ×</a><% } %>
         <% if (maxPrice != null) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replaceFirst("&max_price=[0-9]+",""))%>#catalog">Đến <%=money.format(maxPrice)%> ×</a><% } %>
-        <% if (inStock) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replace("&in_stock=1",""))%>#catalog">Còn hàng ×</a><% } %><a href="products#catalog">Xóa bộ lọc</a></div><% } %>
+        <% if (inStock) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replace("&in_stock=1",""))%>#catalog">Còn hàng ×</a><% } %><a class="filter-reset" href="products#catalog">Xóa bộ lọc</a></div><% } %>
         <% if (productList.isEmpty()) { %><div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌕</span><h3>Chưa tìm thấy sản phẩm phù hợp</h3><p>Thử tên model ngắn hơn hoặc thay đổi thương hiệu, danh mục.</p><a class="button button-dark" href="products#catalog">Xem tất cả sản phẩm</a></div><% } else { %>
         <div class="product-grid">
             <% for (Product product : productList) { %>

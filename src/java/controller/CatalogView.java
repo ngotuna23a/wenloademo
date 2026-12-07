@@ -42,6 +42,7 @@ final class CatalogView {
         synchronized (session) { session.setAttribute("catalogReturn", url); }
         req.setAttribute("filterUrl",filters);
         req.setAttribute("catalogReturn",url);
+        req.setAttribute("heroProducts", dao.getFeaturedSpeakers());
         if (brand == null && category == null && search == null && sort == null && min == null && max == null
                 && stock == null && result.page() == 1) req.setAttribute("topSelling", dao.getTopSellingProducts(4));
         req.getRequestDispatcher("/product_list.jsp").forward(req,res);

@@ -1,6 +1,9 @@
 .site-header .header-inner { display: grid; grid-template-columns: auto minmax(200px, 1fr) auto; gap: 32px; min-height: 88px; padding-block: 16px; }
 .site-header .header-search { width: 100%; max-width: 680px; min-width: 0; margin: 0; justify-self: center; background: #f4f5f7; border-radius: 12px; }
 .account-nav { display: flex; align-items: center; justify-self: end; gap: 16px; font-size: 13px; font-weight: 650; }
+.account-nav .header-cart { display: inline-flex; justify-content: center; gap: 9px; padding: 11px 16px; min-height: 48px; border: 1px solid #b7dc4a; border-radius: 11px; background: #c7ef56; color: #172033; font-weight: 750; white-space: nowrap; box-shadow: 0 3px 8px #8ba72a18; }
+.account-nav .header-cart:hover { background: #d5f67f; border-color: #a4c43c; }
+.account-nav .header-cart:focus-visible { outline: 3px solid #79952b; outline-offset: 3px; }
 .account-nav > a, .account-dropdown summary, .account-options a, .account-options button { display: inline-flex; align-items: center; min-height: 44px; }
 .account-signin, .account-dropdown summary { padding-inline: 14px; border: 1px solid #dce1e9; border-radius: 10px; color: #263e61; white-space: nowrap; background: white; }
 .account-dropdown { position: relative; }
@@ -36,7 +39,7 @@
     .profile-columns { grid-template-columns: 1fr; }
     .site-header .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 10px; padding-block: 16px; }
     .account-nav { gap: 8px; margin-left: auto; font-size: 12px; }
-    .account-nav .header-cart { gap: 5px; }
+    .account-nav .header-cart { gap: 5px; padding: 9px 10px; min-height: 44px; }
     .account-signin, .account-dropdown summary { padding-inline: 10px; }
     .site-header .header-search { grid-column: 1 / -1; grid-row: 2; max-width: none; }
     .account-dropdown summary span { max-width: 11ch; }
@@ -47,5 +50,6 @@
     .site-header .brand { font-size: 16px; gap: 7px; }
     .site-header .brand-mark { width: 30px; height: 30px; font-size: 25px; }
     .account-nav { gap: 6px; }
+    .account-nav .header-cart { padding: 8px; font-size: 11px; }
     .account-signin, .account-dropdown summary { padding-inline: 8px; }
 }

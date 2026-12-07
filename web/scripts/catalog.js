@@ -10,6 +10,12 @@
     const scrollKey = url => 'catalog-scroll:' + url.pathname + url.search;
     catalog.closest('main').addEventListener('click', event => {
         const link = event.target.closest('a');
+        if (link?.matches('.category-shortcuts a, .filter-title .filter-reset')) {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            apply(0, new URL(link.href));
+            return;
+        }
         if (link && new URL(link.href).searchParams.has('id')) {
             try { sessionStorage.setItem(scrollKey(new URL(location.href)), String(scrollY)); } catch (_) {}
             const detail = new URL(link.href);
@@ -56,7 +62,7 @@
                 const shortcuts = document.querySelector('.category-shortcuts');
                 const nextShortcuts = page.querySelector('.category-shortcuts');
                 if (shortcuts && nextShortcuts) shortcuts.replaceWith(nextShortcuts);
-                for (const selector of ['.hero', '.popular-section']) {
+                for (const selector of ['.popular-section']) {
                     const existing = document.querySelector(selector);
                     const next = page.querySelector(selector);
                     if (existing && !next) existing.remove();

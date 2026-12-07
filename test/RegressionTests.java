@@ -316,6 +316,7 @@ public final class RegressionTests {
             f.params("brand_filter", " JBL ", "sort_order", "asc").get();
             equal("JBL", f.attrs.get("currentBrandFilter"));
             equal(0, f.dao.topReads);
+            equal(3, ((List<?>) f.attrs.get("heroProducts")).size());
             Fixture invalid = new Fixture();
             invalid.params("sort_order", "price; DROP TABLE products").get();
             equal(400, invalid.status);
@@ -514,6 +515,7 @@ public final class RegressionTests {
             return Arrays.asList(product(1));
         }
         @Override public List<Product> getTopSellingProducts(int limit) { topReads++; return Arrays.asList(product(1)); }
+        @Override public List<Product> getFeaturedSpeakers() { return Arrays.asList(product(1), product(3), product(4)); }
         @Override public CatalogPage catalogPage(CatalogFilter filter, int page) throws SQLException {
             return new CatalogPage(getProducts(filter.brand(),filter.category(),filter.search(),filter.sort()),
                     1,1,1,List.of("JBL"),List.of("Loa Bluetooth"));

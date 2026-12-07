@@ -171,5 +171,15 @@ public class ProductDAO {
         return products;
     }
 
+    public List<Product> getFeaturedSpeakers() throws SQLException {
+        String sql = CATALOG_SELECT + " WHERE active=TRUE AND id IN (1,3,4) ORDER BY FIELD(id,1,3,4)";
+        List<Product> products = new ArrayList<>();
+        try (Connection connection = openConnection(); PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) products.add(readProduct(rows));
+        }
+        return products;
+    }
+
     private static boolean hasText(String value) { return value != null && !value.isEmpty(); }
 }

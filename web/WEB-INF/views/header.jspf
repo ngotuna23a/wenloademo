@@ -6,7 +6,7 @@
     long navUnits = request.getAttribute("cartCount") instanceof Number
             ? ((Number) request.getAttribute("cartCount")).longValue() : Access.cartCount(session);
 %>
-<link rel="stylesheet" href="<%=navRoot%>/styles/account.css?v=storefront-2">
+<link rel="stylesheet" href="<%=navRoot%>/styles/account.css?v=storefront-3">
 <link rel="stylesheet" href="<%=navRoot%>/styles/management.css">
 <script src="<%=navRoot%>/scripts/management-filters.js" defer></script>
 <header class="site-header">
