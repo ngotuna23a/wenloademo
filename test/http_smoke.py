@@ -169,8 +169,11 @@ def main():
     try:
         sql("UPDATE products SET stock=20 WHERE id IN (1,2,3)")
         status, _, body = request()
-        expected_catalog = [int(value) for value in sql("SELECT id FROM products ORDER BY price DESC,id ASC").splitlines()]
-        check("catalog responds with UTF-8 seeded content", status == 200 and "Loa" in body and Catalog(body).products == expected_catalog)
+        expected_catalog = [int(value) for value in sql("SELECT id FROM products WHERE active=1 ORDER BY price DESC,id ASC").splitlines()]
+        check("catalog responds with UTF-8 seeded content", status == 200 and "Loa" in body and Catalog(body).products == expected_catalog[:12])
+        for page in range(2, (len(expected_catalog) + 11) // 12 + 1):
+            status, _, page_body = request({"page": str(page)})
+            check("catalog page " + str(page), status == 200 and Catalog(page_body).products == expected_catalog[(page-1)*12:page*12])
         status, _, detail = request({"id": "1"})
         check("detail renders seeded product", status == 200 and "Aura Studio 4" in detail)
         token_match = re.search(r'name="csrfToken" value="([^"]+)"', detail)
@@ -280,7 +283,7 @@ def main():
         check("second item overflow rolls back order and inventory", status == 503 and sales(2) == before_first and sales(3) == 2147483647 and stock(2) == 20 and stock(3) == 20
               and sql("SELECT COUNT(*) FROM orders WHERE request_key='" + confirm["requestKey"] + "'") == "0")
         retained = cart_body()
-        check("failed transaction preserves both server cart quantities", all(re.search(r'name="quantity_' + str(i) + r'"[^>]*value="2"', retained) is not None for i in (2, 3)))
+        check("failed transaction preserves reviewed quantities in persisted cart", all(re.search(r'name="quantity_' + str(i) + r'"[^>]*value="' + str(q) + r'"', retained) is not None for i, q in [(2,4),(3,5)]))
         check("503 response hides DB details", "jdbc:" not in error.lower() and "SQLException" not in error and "13316" not in error and "root" not in error.lower())
         sql("UPDATE products SET stock=0 WHERE id=3")
         status, _, _ = request(confirm, post=True, path="/checkout")

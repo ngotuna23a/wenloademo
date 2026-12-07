@@ -2,6 +2,7 @@ package model;
 
 import java.io.Serializable;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
@@ -10,6 +11,16 @@ import java.util.UUID;
 public record Order(long id, String recipient, String phone, String address, Status status,
                     long total, Timestamp createdAt, List<Line> items) {
     public String code() { return "TS-" + id; }
+
+    public record Event(Status status, String actor, String role, String note, Timestamp time) {}
+    public record Filter(Status status, LocalDate from, LocalDate to, String phone) {
+        public Filter {
+            if (from != null && to != null && from.isAfter(to)) throw new IllegalArgumentException("Khoảng ngày không hợp lệ.");
+            phone = phone == null ? "" : phone.strip().replace(" ", "").replace("-", "");
+            if (!phone.matches("(\\+?[0-9]{1,15})?")) throw new IllegalArgumentException("Số điện thoại không hợp lệ.");
+        }
+    }
+    public record Page(List<Order> rows, int number, boolean hasNext) {}
 
     public enum Status {
         PENDING("Chờ xác nhận"), CONFIRMED("Đã xác nhận"), SHIPPING("Đang giao"),

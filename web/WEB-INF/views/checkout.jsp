@@ -1,10 +1,16 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
-<%@page import="model.Order,util.Access,util.Web,java.text.NumberFormat,java.util.Locale"%>
+<%@page import="model.Order,model.ProfileDAO,util.Access,util.Web,java.text.NumberFormat,java.util.Locale"%>
 <%
     Order.Draft draft = (Order.Draft) request.getAttribute("draft");
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
     String root = request.getContextPath();
     String recipient = request.getParameter("recipient");
+    ProfileDAO.Profile profile = (ProfileDAO.Profile)request.getAttribute("deliveryProfile");
+    if (recipient == null) recipient = profile != null && profile.recipient() != null && !profile.recipient().isBlank()
+            ? profile.recipient() : Access.current(request).getName();
+    String phone = request.getParameter("phone"), address = request.getParameter("address");
+    if (phone == null && profile != null) phone = profile.phone();
+    if (address == null && profile != null) address = profile.address();
 %>
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,11 +29,11 @@
             <h2>Thông tin nhận hàng</h2>
             <label for="recipient">Tên người nhận</label>
             <input id="recipient" name="recipient" autocomplete="name" required maxlength="100"
-                   value="<%=Web.html(recipient == null ? Access.current(request).getName() : recipient)%>">
+                   value="<%=Web.html(recipient)%>">
             <label for="phone">Số điện thoại</label>
-            <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" value="<%=Web.html(request.getParameter("phone"))%>">
+            <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="20" value="<%=Web.html(phone)%>">
             <label for="address">Địa chỉ nhận hàng</label>
-            <textarea id="address" name="address" rows="3" autocomplete="street-address" required maxlength="350" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"><%=Web.html(request.getParameter("address"))%></textarea>
+            <textarea id="address" name="address" rows="3" autocomplete="street-address" required maxlength="350" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"><%=Web.html(address)%></textarea>
         </section>
         <aside class="order-panel order-recap">
             <h2>Sản phẩm đã chọn</h2>

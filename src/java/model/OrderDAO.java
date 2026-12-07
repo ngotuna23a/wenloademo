@@ -17,6 +17,12 @@ public class OrderDAO extends ProductDAO {
         try {
             c.setAutoCommit(false);
             try {
+                try (PreparedStatement lock = c.prepareStatement("SELECT id FROM accounts WHERE id=? FOR UPDATE")) {
+                    lock.setInt(1, customer);
+                    try (ResultSet rows = lock.executeQuery()) {
+                        if (!rows.next()) throw new SQLException("Account unavailable");
+                    }
+                }
                 long id;
                 try (PreparedStatement p = c.prepareStatement("INSERT INTO orders "
                         + "(customer_id,request_key,recipient,phone,address) VALUES (?,?,?,?,?)",
@@ -35,6 +41,17 @@ public class OrderDAO extends ProductDAO {
                 // Consistent product lock order across all baskets and cancellations.
                 List<Line> lines = new ArrayList<>(draft.lines());
                 lines.sort(Comparator.comparingInt(Line::id));
+                try (PreparedStatement cart = c.prepareStatement(
+                        "SELECT quantity FROM customer_cart WHERE customer_id=? AND product_id=? FOR UPDATE")) {
+                    for (Line line : lines) {
+                        cart.setInt(1, customer);
+                        cart.setInt(2, line.id());
+                        try (ResultSet data = cart.executeQuery()) {
+                            if (!data.next() || data.getInt("quantity") < line.quantity())
+                                throw new Conflict("Giỏ hàng đã thay đổi ở phiên khác. Vui lòng kiểm tra lại trước khi đặt hàng.");
+                        }
+                    }
+                }
                 long total = 0;
                 try (PreparedStatement lock = c.prepareStatement("SELECT name,price,stock,active FROM products WHERE id=? FOR UPDATE");
                      PreparedStatement reserve = c.prepareStatement("UPDATE products SET stock=stock-?,sales_count=COALESCE(sales_count,0)+? WHERE id=? AND COALESCE(sales_count,0)<=?");
@@ -70,6 +87,22 @@ public class OrderDAO extends ProductDAO {
                     p.setLong(2, id);
                     p.executeUpdate();
                 }
+                for (Line line : lines) {
+                    movement(c, line.id(), customer, -line.quantity(), "Đặt đơn TS-" + id);
+                    try (PreparedStatement remove = c.prepareStatement("DELETE FROM customer_cart WHERE customer_id=? AND product_id=? AND quantity<=?");
+                         PreparedStatement subtract = c.prepareStatement("UPDATE customer_cart SET quantity=quantity-? WHERE customer_id=? AND product_id=?")) {
+                        remove.setInt(1, customer);
+                        remove.setInt(2, line.id());
+                        remove.setInt(3, line.quantity());
+                        if (remove.executeUpdate() == 0) {
+                            subtract.setInt(1, line.quantity());
+                            subtract.setInt(2, customer);
+                            subtract.setInt(3, line.id());
+                            subtract.executeUpdate();
+                        }
+                    }
+                }
+                event(c, id, Status.PENDING, customer, "CUSTOMER", "");
                 c.commit();
                 return id;
             } catch (SQLException failure) {
@@ -114,14 +147,70 @@ public class OrderDAO extends ProductDAO {
             List<Order> orders = new ArrayList<>();
             try (ResultSet r = p.executeQuery()) {
                 while (r.next()) {
-                    orders.add(new Order(r.getLong("id"), r.getString("recipient"), r.getString("phone"),
-                            r.getString("address"), Status.valueOf(r.getString("status")), r.getLong("total"),
-                            r.getTimestamp("created_at"), orderId == null ? List.of() : lines(c, orderId)));
+                    orders.add(row(r, orderId == null ? List.of() : lines(c, orderId)));
                 }
             }
             if (customer == null && orderId == null)
                 orders.sort(Comparator.comparing(order -> order.status() != Status.PENDING));
             return orders;
+        }
+    }
+
+    private Order row(ResultSet r, List<Line> lines) throws SQLException {
+        return new Order(r.getLong("id"), r.getString("recipient"), r.getString("phone"),
+                r.getString("address"), Status.valueOf(r.getString("status")), r.getLong("total"), r.getTimestamp("created_at"), lines);
+    }
+
+    public Page page(Integer customer, Filter filter, int number) throws SQLException {
+        final int size = 12;
+        if (number < 1) throw new IllegalArgumentException();
+        StringBuilder sql = new StringBuilder("SELECT id,recipient,phone,address,status,total,created_at FROM orders WHERE 1=1");
+        List<Object> values = new ArrayList<>();
+        if (customer != null) { sql.append(" AND customer_id=?"); values.add(customer); }
+        if (filter.status() != null) { sql.append(" AND status=?"); values.add(filter.status().name()); }
+        if (filter.from() != null) { sql.append(" AND created_at>=?"); values.add(Date.valueOf(filter.from())); }
+        if (filter.to() != null) { sql.append(" AND created_at<DATE_ADD(?,INTERVAL 1 DAY)"); values.add(Date.valueOf(filter.to())); }
+        if (!filter.phone().isEmpty()) { sql.append(" AND phone LIKE ?"); values.add("%" + filter.phone() + "%"); }
+        sql.append(customer == null ? " ORDER BY (status='PENDING') DESC,id DESC" : " ORDER BY id DESC").append(" LIMIT ? OFFSET ?");
+        try (Connection c = openConnection(); PreparedStatement p = c.prepareStatement(sql.toString())) {
+            int index = 1;
+            for (Object value : values) p.setObject(index++, value);
+            p.setInt(index++, size + 1);
+            p.setLong(index, (long)(number - 1) * size);
+            List<Order> rows = new ArrayList<>();
+            boolean more;
+            try (ResultSet r = p.executeQuery()) {
+                while (rows.size() < size && r.next()) rows.add(row(r, List.of()));
+                more = r.next();
+            }
+            return new Page(rows, number, more);
+        }
+    }
+
+    public List<Event> timeline(long id, Integer customer) throws SQLException {
+        String sql = "SELECT e.status,e.actor_role,e.note,e.created_at,a.display_name FROM order_events e "
+                + "JOIN orders o ON o.id=e.order_id LEFT JOIN accounts a ON a.id=e.actor_id WHERE e.order_id=?"
+                + (customer == null ? "" : " AND o.customer_id=?") + " ORDER BY e.id";
+        try (Connection c = openConnection(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setLong(1, id);
+            if (customer != null) p.setInt(2, customer);
+            List<Event> events = new ArrayList<>();
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) events.add(new Event(Status.valueOf(r.getString(1)), r.getString(5), r.getString(2), r.getString(3), r.getTimestamp(4)));
+            }
+            return events;
+        }
+    }
+    private void event(Connection c, long id, Status status, Integer actor, String role, String note) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO order_events(order_id,status,actor_id,actor_role,note) VALUES (?,?,?,?,?)")) {
+            p.setLong(1, id); p.setString(2, status.name()); p.setObject(3, actor); p.setString(4, role); p.setString(5, note);
+            p.executeUpdate();
+        }
+    }
+    private void movement(Connection c, int product, Integer actor, int delta, String reason) throws SQLException {
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO inventory_movements(product_id,actor_id,delta,reason) VALUES (?,?,?,?)")) {
+            p.setInt(1, product); p.setObject(2, actor); p.setInt(3, delta); p.setString(4, reason);
+            p.executeUpdate();
         }
     }
 
@@ -137,18 +226,28 @@ public class OrderDAO extends ProductDAO {
     }
 
     public void transition(long id, Status next) throws SQLException, Conflict {
+        transition(id, next, null, true, "");
+    }
+
+    public void transition(long id, Status next, Integer actor, boolean admin, String note) throws SQLException, Conflict {
+        String memo = note == null ? "" : note.strip();
+        if (memo.length() > 255) throw new IllegalArgumentException("Ghi chú tối đa 255 ký tự.");
+        if (!admin && (actor == null || next != Status.CANCELLED)) throw new IllegalArgumentException();
         try (Connection c = openConnection()) {
             c.setAutoCommit(false);
             try {
                 Status current;
-                try (PreparedStatement p = c.prepareStatement("SELECT status FROM orders WHERE id=? FOR UPDATE")) {
+                String query = "SELECT status FROM orders WHERE id=?" + (admin ? "" : " AND customer_id=?") + " FOR UPDATE";
+                try (PreparedStatement p = c.prepareStatement(query)) {
                     p.setLong(1, id);
+                    if (!admin) p.setInt(2, actor);
                     try (ResultSet r = p.executeQuery()) {
                         if (!r.next()) throw new Conflict("Đơn hàng không tồn tại.");
                         current = Status.valueOf(r.getString(1));
                     }
                 }
                 if (current != next) {
+                    if (!admin && current != Status.PENDING) throw new Conflict("Bạn chỉ có thể hủy đơn đang chờ xác nhận.");
                     if (!current.next().contains(next)) throw new Conflict("Đơn hàng đã thay đổi. Vui lòng xem lại trạng thái hiện tại.");
                     if (next == Status.CANCELLED) {
                         try (PreparedStatement restore = c.prepareStatement("UPDATE products SET stock=stock+?, sales_count=GREATEST(0,COALESCE(sales_count,0)-?) WHERE id=?")) {
@@ -157,6 +256,7 @@ public class OrderDAO extends ProductDAO {
                                 restore.setInt(2, line.quantity());
                                 restore.setInt(3, line.id());
                                 if (restore.executeUpdate() != 1) throw new SQLException("Missing stock row");
+                                movement(c, line.id(), actor, line.quantity(), "Hủy đơn TS-" + id);
                             }
                         }
                     }
@@ -165,6 +265,7 @@ public class OrderDAO extends ProductDAO {
                         update.setLong(2, id);
                         update.executeUpdate();
                     }
+                    event(c, id, next, actor, actor == null ? "SYSTEM" : admin ? "ADMIN" : "CUSTOMER", memo);
                 }
                 c.commit();
             } catch (SQLException | RuntimeException | Conflict failure) {
