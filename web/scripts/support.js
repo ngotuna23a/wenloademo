@@ -1,0 +1,175 @@
+(() => {
+    const root = document.querySelector('[data-support]');
+    if (!root) return;
+    const admin = root.dataset.role === 'ADMIN';
+    const panel = admin ? root : root.querySelector('.support-panel');
+    const launch = root.querySelector('.support-launch');
+    const log = root.querySelector('[data-support-messages]');
+    const status = root.querySelector('[data-support-status]');
+    const form = root.querySelector('.support-compose');
+    const older = root.querySelector('[data-support-older]');
+    let conversation = 0;
+    let messages = [];
+    let open = admin;
+    let loading = false;
+    let sending = false;
+    let generation = 0;
+    let requestKey = null;
+    let readThrough = 0;
+    let timer;
+    let positionFrame = 0;
+    function positionLauncher() {
+        positionFrame = 0;
+        if (admin) return;
+        root.style.bottom = '';
+        if (open || window.innerWidth > 650) return;
+        const launcher = launch.getBoundingClientRect();
+        let top = window.innerHeight - 12 - launcher.height;
+        const actions = [...document.querySelectorAll('.buy-buttons, .checkout-button, .order-recap button[type="submit"]')]
+            .map(button => button.getBoundingClientRect())
+            .filter(rect => rect.bottom > 0 && rect.top < window.innerHeight
+                && rect.left < launcher.right && rect.right > launcher.left)
+            .sort((a, b) => b.top - a.top);
+        for (const action of actions) {
+            if (action.top < top + launcher.height + 8 && action.bottom > top - 8) {
+                top = action.top - launcher.height - 8;
+            }
+        }
+        root.style.bottom = `${Math.max(12, window.innerHeight - Math.max(12, top) - launcher.height)}px`;
+    }
+    function queueLauncherPosition() {
+        if (!positionFrame) positionFrame = requestAnimationFrame(positionLauncher);
+    }
+    if (!admin) {
+        window.addEventListener('scroll', queueLauncherPosition, {passive: true});
+        window.addEventListener('resize', queueLauncherPosition);
+        queueLauncherPosition();
+    }
+    const endpoint = (before = 0) => {
+        const url = new URL(root.dataset.endpoint, location.href);
+        if (admin) url.searchParams.set('conversation', conversation);
+        if (before) url.searchParams.set('before', before);
+        return url;
+    };
+    async function api(url, options = {}) {
+        const response = await fetch(url, {credentials: 'same-origin', ...options});
+        const type = response.headers.get('content-type') || '';
+        if (!type.includes('application/json')) throw new Error('Phiên đã thay đổi. Vui lòng tải lại trang.');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Chưa kết nối được. Vui lòng thử lại.');
+        return data;
+    }
+    function render(scroll) {
+        const fragment = document.createDocumentFragment();
+        for (const message of messages) {
+            const article = document.createElement('article');
+            article.className = 'support-message';
+            article.dataset.own = String(message.role === root.dataset.role);
+            const text = document.createElement('p');
+            text.textContent = message.body;
+            const time = document.createElement('small');
+            time.textContent = `${message.role === 'ADMIN' ? 'TUNA SHOP' : 'Khách hàng'} · ${message.time.slice(0, 16)}`;
+            article.append(text, time);
+            fragment.append(article);
+        }
+        if (!messages.length) {
+            const empty = document.createElement('p');
+            empty.className = 'support-empty';
+            empty.textContent = 'Bắt đầu trò chuyện với cửa hàng.';
+            fragment.append(empty);
+        }
+        log.replaceChildren(fragment);
+        if (scroll) log.scrollTop = log.scrollHeight;
+    }
+    async function post(values, url = endpoint()) {
+        return api(url, {method: 'POST', body: new URLSearchParams({csrfToken: root.dataset.csrf, ...values})});
+    }
+    async function load(before = 0) {
+        if (!open || document.hidden || loading || (admin && !conversation)) return;
+        loading = true;
+        const version = generation;
+        const url = endpoint(before);
+        try {
+            const data = await api(url);
+            if (version !== generation) return;
+            const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+            const previousHeight = log.scrollHeight;
+            // A long background interval can produce more than one history page.
+            // Restart from the latest page so older messages remain reachable.
+            if (!before && data.more && messages.length && data.messages[0]?.id > messages.at(-1).id) {
+                messages = [];
+            }
+            const known = new Set(messages.map(message => message.id));
+            const additions = data.messages.filter(message => !known.has(message.id));
+            if (additions.length || !messages.length) {
+                messages = [...messages, ...additions].sort((a, b) => a.id - b.id);
+                render(!before && atBottom);
+                if (before) log.scrollTop += log.scrollHeight - previousHeight;
+            }
+            if (before || messages.length <= 50) older.hidden = !data.more;
+            const last = messages.at(-1)?.id || 0;
+            if (last > readThrough && open && !document.hidden) {
+                await post({action: 'read', through: last}, url);
+                if (version !== generation) return;
+                readThrough = last;
+                if (admin) document.querySelector(`[data-support-contact="${conversation}"] .support-count`)?.remove();
+            }
+            status.textContent = '';
+        } catch (error) { if (version === generation) status.textContent = error.message; }
+        finally { loading = false; }
+    }
+    function schedule() {
+        clearTimeout(timer);
+        if (open && !document.hidden) timer = setTimeout(async () => { await load(); schedule(); }, 5000);
+    }
+    function show() {
+        open = true;
+        panel.hidden = false;
+        queueLauncherPosition();
+        launch?.setAttribute('aria-expanded', 'true');
+        load(); schedule();
+        form.elements.body.focus();
+    }
+    launch?.addEventListener('click', () => {
+        if (open) close(); else show();
+    });
+    function close() {
+        open = false; panel.hidden = true; clearTimeout(timer);
+        queueLauncherPosition();
+        launch?.setAttribute('aria-expanded', 'false'); launch?.focus();
+    }
+    root.querySelector('[data-support-close]')?.addEventListener('click', close);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && open && !admin) close(); });
+    document.querySelectorAll('[data-open-support]').forEach(button => button.addEventListener('click', show));
+    older.addEventListener('click', () => load(messages[0]?.id || 0));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); schedule(); });
+    document.querySelectorAll('[data-support-contact]').forEach(button => button.addEventListener('click', () => {
+        if (sending) return;
+        generation++;
+        conversation = Number(button.dataset.supportContact);
+        messages = []; readThrough = 0; requestKey = null;
+        form.hidden = false;
+        form.reset();
+        root.querySelector('[data-support-title]').textContent = button.querySelector('strong').textContent;
+        document.querySelectorAll('[data-support-contact]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        render(true); load(); schedule();
+    }));
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const body = form.elements.body.value.trim();
+        if (!body || sending) return;
+        sending = true;
+        form.querySelector('button').disabled = true;
+        form.elements.body.disabled = true;
+        requestKey ||= crypto.randomUUID();
+        try {
+            await post({action: 'send', body, requestKey});
+            form.reset(); requestKey = null;
+            await load();
+            log.scrollTop = log.scrollHeight;
+        } catch (error) { status.textContent = error.message; }
+        finally { sending = false; form.querySelector('button').disabled = false; form.elements.body.disabled = false; }
+    });
+    form.elements.body.addEventListener('input', () => { requestKey = null; });
+    schedule();
+})();

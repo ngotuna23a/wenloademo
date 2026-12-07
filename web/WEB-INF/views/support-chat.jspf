@@ -1,0 +1,17 @@
+<%@page pageEncoding="UTF-8"%>
+<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css">
+<% if (util.Access.current(request) == null || !util.Access.current(request).isAdmin()) { %>
+<aside class="support-widget" data-support data-endpoint="<%=util.Web.html(request.getContextPath())%>/support" data-role="CUSTOMER" data-csrf="<%=util.Web.html(util.Access.csrf(session))%>">
+    <button class="support-launch" type="button" aria-expanded="false" aria-controls="support-panel">Chat CSKH</button>
+    <section id="support-panel" class="support-panel" aria-label="Chat chăm sóc khách hàng" hidden>
+        <header class="support-heading"><div><strong>Chăm sóc khách hàng</strong><p>TUNA SHOP · Hotline 1999000</p></div><button type="button" data-support-close aria-label="Đóng chat">×</button></header>
+        <p class="support-welcome">Bạn cần tư vấn sản phẩm hay hỗ trợ đơn hàng? Hãy để lại tin nhắn, cửa hàng sẽ phản hồi tại đây.</p>
+        <button type="button" class="support-older" data-support-older hidden>Tải tin nhắn trước</button>
+        <div class="support-messages" data-support-messages role="log" aria-label="Tin nhắn" aria-live="polite"><p class="support-empty">Bắt đầu trò chuyện với cửa hàng.</p></div>
+        <p class="support-status" data-support-status role="status"></p>
+        <form class="support-compose"><label class="sr-only" for="support-message">Nội dung tin nhắn</label><textarea id="support-message" name="body" maxlength="2000" rows="2" placeholder="Nhập tin nhắn…" required></textarea><button class="button button-accent" type="submit">Gửi</button></form>
+        <% if (util.Access.current(request) == null) { %><p class="support-session-note">Lịch sử khách vãng lai được mở lại trong phiên trình duyệt này.</p><% } %>
+    </section>
+</aside>
+<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js" defer></script>
+<% } %>

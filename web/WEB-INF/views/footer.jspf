@@ -1,2 +1,8 @@
 <%@page pageEncoding="UTF-8"%>
-<footer class="site-footer"><div class="footer-inner"><div class="footer-brand"><a class="brand" href="<%=util.Web.html(request.getContextPath())%>/products">TUNA<span class="brand-light">SHOP</span></a><p>Âm thanh cho mọi khoảnh khắc.</p></div><nav class="footer-links" aria-label="Liên kết cửa hàng"><a href="<%=util.Web.html(request.getContextPath())%>/products#catalog">Khám phá sản phẩm</a><a href="<%=util.Web.html(request.getContextPath())%>/products?action=cart">Giỏ hàng</a><a href="<%=util.Web.html(request.getContextPath())%>/orders">Đơn hàng của tôi</a></nav></div></footer>
+<footer class="site-footer"><div class="footer-inner">
+    <div class="footer-brand"><a class="brand" href="<%=util.Web.html(request.getContextPath())%>/products">TUNA<span class="brand-light">SHOP</span></a><p>Âm thanh cho mọi khoảnh khắc.</p></div>
+    <nav class="footer-links" aria-label="Liên kết cửa hàng"><a href="<%=util.Web.html(request.getContextPath())%>/products#catalog">Khám phá sản phẩm</a><a href="<%=util.Web.html(request.getContextPath())%>/products?action=cart">Giỏ hàng</a><a href="<%=util.Web.html(request.getContextPath())%>/orders">Đơn hàng của tôi</a></nav>
+    <section class="footer-contact" aria-label="Chăm sóc khách hàng"><h2>Chăm sóc khách hàng</h2><a href="tel:1999000">Hotline · 1999000</a><p>Quang Trung, Hà Đông, Hà Nội</p>
+    <% if (util.Access.current(request) != null && util.Access.current(request).isAdmin()) { %><a class="button button-accent" href="<%=util.Web.html(request.getContextPath())%>/admin/chat">Tin nhắn khách hàng</a><% } else { %><button type="button" class="button button-accent" data-open-support>Chat với cửa hàng</button><% } %></section>
+</div></footer>
+<%@include file="support-chat.jspf"%>

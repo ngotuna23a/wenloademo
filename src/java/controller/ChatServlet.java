@@ -1,0 +1,117 @@
+package controller;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.UUID;
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import model.Account;
+import model.ChatDAO;
+import util.Access;
+
+@WebServlet({"/support", "/admin/chat"})
+public final class ChatServlet extends HttpServlet {
+    private final ChatDAO chats = new ChatDAO();
+
+    private boolean admin(HttpServletRequest req) { return "/admin/chat".equals(req.getServletPath()); }
+    private String guest(HttpSession session) {
+        synchronized (session) {
+            String key = (String) session.getAttribute("supportGuest");
+            if (key == null) { key = UUID.randomUUID().toString(); session.setAttribute("supportGuest", key); }
+            return key;
+        }
+    }
+    private long number(String raw, long fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        long value = Long.parseLong(raw);
+        if (value < 1) throw new IllegalArgumentException();
+        return value;
+    }
+    private Long conversation(HttpServletRequest req, Account user) throws SQLException {
+        if (admin(req)) return number(req.getParameter("conversation"), 0);
+        return chats.owned(user == null ? null : user.getId(), guest(req.getSession()));
+    }
+    @Override protected void service(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        Account user = Access.current(req);
+        if (admin(req) ? user == null || !user.isAdmin() : user != null && user.isAdmin()) { error(res, 403, "Bạn chưa có quyền truy cập hội thoại này."); return; }
+        try { super.service(req, res); }
+        catch (IllegalArgumentException invalid) { error(res, 400, "Nội dung hoặc mã hội thoại không hợp lệ."); }
+        catch (RuntimeException failure) { throw failure; }
+    }
+    @Override protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+        try {
+            if (admin(req) && !"json".equals(req.getParameter("format"))) {
+                long requestedPage = number(req.getParameter("page"), 1);
+                if (requestedPage > 1000000) throw new IllegalArgumentException();
+                int page = (int) requestedPage;
+                List<ChatDAO.Conversation> inbox = chats.inbox(page);
+                req.setAttribute("chatMore", inbox.size() > 20);
+                req.setAttribute("chatInbox", inbox.subList(0, Math.min(20, inbox.size())));
+                req.setAttribute("chatPage", page);
+                req.getRequestDispatcher("/WEB-INF/views/support-inbox.jsp").forward(req, res);
+                return;
+            }
+            Long id = conversation(req, Access.current(req));
+            ChatDAO.History history = id == null ? new ChatDAO.History(0, List.of(), 0, false)
+                    : chats.history(id, admin(req), number(req.getParameter("before"), 0));
+            if (history == null) { error(res, 404, "Không tìm thấy hội thoại."); return; }
+            res.setContentType("application/json;charset=UTF-8");
+            StringBuilder json = new StringBuilder("{\"conversation\":" + history.conversation() + ",\"unread\":" + history.unread() + ",\"more\":" + history.more() + ",\"messages\":[");
+            boolean comma = false;
+            for (ChatDAO.Message message : history.messages()) {
+                if (comma) json.append(',');
+                comma = true;
+                json.append("{\"id\":").append(message.id()).append(",\"role\":").append(quote(message.role()))
+                        .append(",\"body\":").append(quote(message.body())).append(",\"time\":").append(quote(message.time())).append('}');
+            }
+            res.getWriter().write(json.append("]}").toString());
+        } catch (SQLException failure) { error(res, 503, "Chưa tải được tin nhắn. Vui lòng thử lại."); }
+    }
+    @Override protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        if (!Access.validCsrf(req)) { error(res, 403, "Phiên đã thay đổi. Vui lòng tải lại trang."); return; }
+        try {
+            Account user = Access.current(req);
+            Long id = conversation(req, user);
+            if ("read".equals(req.getParameter("action"))) {
+                if (id != null) chats.read(id, admin(req), number(req.getParameter("through"), 0));
+            } else if ("send".equals(req.getParameter("action"))) {
+                String body = req.getParameter("body");
+                String key = req.getParameter("requestKey");
+                if (body == null || body.isBlank() || body.length() > 2000 || key == null
+                        || !key.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) throw new IllegalArgumentException();
+                HttpSession session = req.getSession();
+                synchronized (session) {
+                    Long last = (Long) session.getAttribute("supportLastSend");
+                    if (last != null && System.currentTimeMillis() - last < 500) { error(res, 429, "Bạn gửi quá nhanh. Vui lòng thử lại sau một giây."); return; }
+                    chats.send(id, user == null ? null : user.getId(), guest(session), admin(req), key, body.strip());
+                    session.setAttribute("supportLastSend", System.currentTimeMillis());
+                }
+            } else throw new IllegalArgumentException();
+            res.setContentType("application/json;charset=UTF-8");
+            res.getWriter().write("{\"ok\":true}");
+        } catch (SQLException failure) { error(res, 503, "Chưa gửi được tin nhắn. Nội dung được giữ để bạn thử lại."); }
+    }
+    private void error(HttpServletResponse res, int status, String message) throws IOException {
+        res.setStatus(status); res.setContentType("application/json;charset=UTF-8");
+        res.getWriter().write("{\"error\":" + quote(message) + "}");
+    }
+    private String quote(String text) {
+        StringBuilder out = new StringBuilder("\"");
+        for (char ch : text.toCharArray()) {
+            switch (ch) {
+                case '"': out.append("\\\""); break;
+                case '\\': out.append("\\\\"); break;
+                case '\n': out.append("\\n"); break;
+                case '\r': out.append("\\r"); break;
+                case '\t': out.append("\\t"); break;
+                default: if (ch < 32) out.append(String.format("\\u%04x", (int)ch)); else out.append(ch);
+            }
+        }
+        return out.append('"').toString();
+    }
+}

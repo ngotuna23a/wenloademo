@@ -8,4 +8,5 @@
     <a href="<%=request.getContextPath()%>/admin/products" <%=managementPath.contains("products") || managementPath.equals(request.getContextPath()+"/admin") ? "aria-current=\"page\"" : ""%>>Sản phẩm</a>
     <a href="<%=request.getContextPath()%>/admin/orders" <%=managementPath.contains("orders") ? "aria-current=\"page\"" : ""%>>Đơn hàng</a>
     <a href="<%=request.getContextPath()%>/admin/stock" <%=managementPath.contains("stock") ? "aria-current=\"page\"" : ""%>>Lịch sử tồn kho</a>
+    <a href="<%=request.getContextPath()%>/admin/chat" <%=managementPath.contains("chat") ? "aria-current=\"page\"" : ""%>>Tin nhắn khách hàng</a>
 </nav>
