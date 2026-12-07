@@ -1,5 +1,9 @@
 # Handoff — 2026-12-06
 
+## Dàn hàng giỏ hàng — 2026-12-07
+
+Sửa `web/cart.jsp` và `web/styles/shop.css`: desktop chia cột checkbox/ảnh/thông tin/số lượng/thành tiền/Xóa, responsive chuyển hàng ở900px và summary xuống dưới khi khung không đủ rộng. Nút Xóa nền đỏ có nhãn truy cập theo sản phẩm, nút checkout rút gọn Đặt hàng, bỏ dòng hướng dẫn chọn thanh toán. Giữ tên input, ID, form POST và CSRF. Browser trên360/390/768/900/1024/1200/1280/1440/1920 PASS, không tràn, nút tối thiểu44px, cột desktop theo hàng ngang. Tăng số lượng lưu qua reload, select-all/disabled checkout và Xóa bằng POST PASS. Root đã xem ảnh desktop/mobile. Build và diff check PASS, không đổi backend hoặc database.
+
 ## Thanh toán, giao hàng và trả hàng — 2026-12-07
 
 Đã push backend `010327a` và UI `7c5a5b9` lên main. Demo18080 đã chạy migration010/011 và WAR mới. Hero tự luân phiên5 giây, bỏ nút tạm dừng/tiếp tục, giữ chọn slide và dừng khi hover/focus/tab ẩn. CSS reduced-motion đã sửa specificity để tắt fade nhưng tiếp tục đổi sản phẩm. Giỏ bỏ liên kết tiếp tục mua sắm ở đầu trang. Danh sách đơn dùng cột đồng đều và bố cục mobile, nút chi tiết/xóa lọc rõ hơn, bộ lọc chọn là áp dụng với ngày01/01/2026 đến hôm nay theo giờ Việt Nam.
