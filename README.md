@@ -24,6 +24,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/sql/004-customer.sql;
    SOURCE D:/Webbanloa/db/005-order-history.sql;
    SOURCE D:/Webbanloa/sql/006-expanded-catalog.sql;
+   SOURCE D:/Webbanloa/sql/007-support-chat.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
@@ -41,7 +42,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    .\scripts\build.ps1 -TomcatHome $env:CATALINA_HOME
    ```
 
-   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
+   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges`, `support_conversations`, `support_messages` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
 
 3. Với Tomcat local riêng, copy `dist/Webbanloa.war` vào `webapps`, chạy `bin\catalina.bat run` và mở [catalog local](http://127.0.0.1:8080/Webbanloa/products). Instance dành cho buổi trình diễn của repo dùng [port 18080](http://127.0.0.1:18080/Webbanloa/products) khi được bật.
 
