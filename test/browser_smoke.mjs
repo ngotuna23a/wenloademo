@@ -95,17 +95,23 @@ try {
     assert.deepEqual(placeholders, [], 'catalog contains fallback product images');
     assert.equal(await evaluate('document.body.innerText.includes("TÃ") || document.body.innerText.includes("Giá»")'), false, 'shared fragments contain mojibake');
     pass('catalog images load in real browser');
+    const initialIDs = await evaluate('Array.from(document.querySelectorAll(".product-item h3 a"), link => new URL(link.href).searchParams.get("id"))');
     await evaluate("document.querySelector('.catalog-pager [rel=next]').click()");
-    await until("document.querySelectorAll('.product-item').length === 3 && location.search.includes('page=2')");
+    await until("location.search.includes('page=2') && !document.querySelector('#catalog-results').hasAttribute('aria-busy')");
+    const nextIDs = await evaluate('Array.from(document.querySelectorAll(".product-item h3 a"), link => new URL(link.href).searchParams.get("id"))');
+    assert.ok(nextIDs.length > 0 && nextIDs.every(id => !initialIDs.includes(id)), 'pages contain distinct products');
     await evaluate("document.querySelector('.catalog-pager [rel=prev]').click()");
     await until("document.querySelectorAll('.product-item').length === 12");
     pass('catalog pagination works in both directions');
     await evaluate("const brand = document.querySelector('#brand-filter'); brand.value = 'JBL'; brand.dispatchEvent(new Event('change', {bubbles:true}))");
-    await until("document.querySelectorAll('.product-item').length === 3 && location.search.includes('brand_filter=JBL')");
+    await until("location.search.includes('brand_filter=JBL') && !document.querySelector('#catalog-results').hasAttribute('aria-busy')");
+    const brandCount = await evaluate('document.querySelectorAll(".product-item").length');
+    assert.ok(brandCount > 0);
+    assert.ok(await evaluate('Array.from(document.querySelectorAll(".product-meta")).every(meta => meta.textContent.includes("JBL"))'));
     await evaluate("const search = document.querySelector('#catalog-search'); search.focus(); search.value = 'Flip'; search.dispatchEvent(new Event('input', {bubbles:true}))");
     await until("document.querySelectorAll('.product-item').length === 1 && document.activeElement.id === 'catalog-search'");
     await evaluate("document.querySelector('.filter-chip').click()");
-    await until("document.querySelectorAll('.product-item').length === 3");
+    await until('document.querySelectorAll(".product-item").length === ' + brandCount);
     assert.equal(await evaluate(`(() => {
         const price = document.querySelector('.product-item .price');
         price.scrollIntoView({behavior:'instant', block:'center'});
@@ -173,6 +179,11 @@ try {
     if (process.argv.includes('--disposable-commerce')) {
         const {testOrderJourney} = await import('./browser_orders.mjs');
         await testOrderJourney({base, evaluate, until, navigate, viewport, screenshot, send});
+        await navigate('/admin');
+        assert.ok((await evaluate('document.querySelector("h1").innerText')).includes('chưa có quyền'));
+        assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'access error layout overflows mobile');
+        await screenshot('access-error-mobile');
+        pass('access error uses the shared responsive navigation and recovery actions');
     }
     console.log('BROWSER_SMOKE_PASS');
 } finally {

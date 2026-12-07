@@ -53,6 +53,9 @@
                 if (!updated) throw new Error();
                 results.replaceChildren(...updated.childNodes);
                 document.querySelector('.result-count').textContent = page.querySelector('.result-count').textContent;
+                const shortcuts = document.querySelector('.category-shortcuts');
+                const nextShortcuts = page.querySelector('.category-shortcuts');
+                if (shortcuts && nextShortcuts) shortcuts.replaceWith(nextShortcuts);
                 for (const selector of ['.hero', '.popular-section']) {
                     const existing = document.querySelector(selector);
                     const next = page.querySelector(selector);

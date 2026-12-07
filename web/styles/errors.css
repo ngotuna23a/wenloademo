@@ -1,0 +1,8 @@
+.error-page { min-height:65vh; display:grid; align-items:center; padding-block:64px; }
+.error-panel { width:min(100%,760px); padding:clamp(28px,6vw,72px); background:var(--surface); border:1px solid var(--line); border-radius:24px; box-shadow:0 16px 60px #15203208; margin:auto; }
+.error-panel .eyebrow { color:var(--accent); margin-bottom:16px; }
+.error-panel h1 { font-size:clamp(30px,4.5vw,50px); line-height:1.12; letter-spacing:-.045em; margin-bottom:20px; }
+.error-description { max-width:52ch; color:var(--muted); line-height:1.8; }
+.error-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:32px; }
+.error-actions .button:not(.button-accent) { border:1px solid var(--line); }
+@media(max-width:600px) { .error-page{padding-block:32px;}.error-actions .button{width:100%;} }

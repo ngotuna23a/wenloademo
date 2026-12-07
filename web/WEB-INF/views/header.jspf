@@ -11,10 +11,15 @@
 <header class="site-header">
     <div class="header-inner">
         <a class="brand" href="<%=navRoot%>/products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></a>
+        <nav class="header-links" aria-label="Danh mục sản phẩm">
+            <a href="<%=navRoot%>/products">Sản phẩm</a>
+            <a href="<%=navRoot%>/products?category_filter=<%=Web.query("Loa Bluetooth")%>">Loa Bluetooth</a>
+            <a href="<%=navRoot%>/products?category_filter=<%=Web.query("Tai Nghe")%>">Tai nghe</a>
+        </nav>
         <form class="header-search" action="<%=navRoot%>/products" method="GET" role="search">
             <label class="sr-only" for="header-search">Tìm sản phẩm</label>
             <input id="header-search" name="search_keyword" type="search" maxlength="255" placeholder="Tìm loa, tai nghe…" value="<%=Web.html((String) request.getAttribute("currentSearchKeyword"))%>">
-            <button type="submit">Tìm</button>
+            <button type="submit" aria-label="Tìm sản phẩm">Tìm</button>
         </form>
         <nav class="account-nav" aria-label="Tài khoản và giỏ hàng">
             <% if (navAccount == null || !navAccount.isAdmin()) { %>

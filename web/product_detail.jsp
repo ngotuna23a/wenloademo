@@ -28,7 +28,7 @@
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell detail-page">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="<%=Web.html(catalogReturn)%>">← Quay lại sản phẩm</a><span aria-hidden="true">/</span><span><%=Web.html(product.getBrand())%></span></nav>
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="<%=Web.html(catalogReturn)%>">← Quay lại sản phẩm</a><span aria-hidden="true">/</span><span><%=Web.html(product.getCategory())%></span><span aria-hidden="true">/</span><span><%=Web.html(product.getName())%></span></nav>
     <% if (added) { %><div class="notice notice-success" role="status"><div><strong>Đã thêm vào giỏ hàng</strong><p><%=Web.html(product.getName())%> đã sẵn sàng trong giỏ của bạn.</p></div><a class="button button-dark" href="products?action=cart">Xem giỏ hàng →</a></div><% } %>
     <section class="detail-grid">
         <div class="product-gallery" data-gallery>
@@ -55,8 +55,8 @@
                 </div>
             </dialog>
         </div>
-        <div class="detail-copy"><p class="eyebrow"><%=Web.html(product.getBrand())%> · <%=Web.html(product.getCategory())%></p><h1><%=Web.html(product.getName())%></h1><p class="detail-description"><%=Web.html(product.getDescription())%></p><p class="detail-price"><%=money.format(product.getPrice())%></p>
-            <p class="stock-status"><%=available ? "Còn hàng" : "Tạm hết hàng"%></p>
+        <div class="detail-copy"><div class="detail-brandline"><p class="eyebrow"><%=Web.html(product.getBrand())%></p><span class="detail-category"><%=Web.html(product.getCategory())%></span></div><h1><%=Web.html(product.getName())%></h1><p class="detail-description"><%=Web.html(product.getDescription())%></p><div class="detail-price-block"><p class="detail-price"><%=money.format(product.getPrice())%></p>
+            <p class="stock-status" data-available="<%=available%>"><%=available ? "Còn hàng" : "Tạm hết hàng"%></p></div>
             <form class="purchase-form" action="products" method="POST">
                 <input type="hidden" name="csrfToken" value="<%=Web.html((String) request.getAttribute("csrfToken"))%>">
                 <input type="hidden" name="id" value="<%=product.getId()%>">

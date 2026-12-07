@@ -1,7 +1,11 @@
 <%@page pageEncoding="UTF-8"%>
+<%
+    String managementPath = (String) request.getAttribute("javax.servlet.forward.request_uri");
+    if (managementPath == null) managementPath = request.getRequestURI();
+%>
 <nav class="management-nav" aria-label="Quản lý cửa hàng">
-    <a href="<%=request.getContextPath()%>/admin/dashboard">Tổng quan</a>
-    <a href="<%=request.getContextPath()%>/admin/products">Sản phẩm</a>
-    <a href="<%=request.getContextPath()%>/admin/orders">Đơn hàng</a>
-    <a href="<%=request.getContextPath()%>/admin/stock">Lịch sử tồn kho</a>
+    <a href="<%=request.getContextPath()%>/admin/dashboard" <%=managementPath.contains("dashboard") ? "aria-current=\"page\"" : ""%>>Tổng quan</a>
+    <a href="<%=request.getContextPath()%>/admin/products" <%=managementPath.contains("products") || managementPath.equals(request.getContextPath()+"/admin") ? "aria-current=\"page\"" : ""%>>Sản phẩm</a>
+    <a href="<%=request.getContextPath()%>/admin/orders" <%=managementPath.contains("orders") ? "aria-current=\"page\"" : ""%>>Đơn hàng</a>
+    <a href="<%=request.getContextPath()%>/admin/stock" <%=managementPath.contains("stock") ? "aria-current=\"page\"" : ""%>>Lịch sử tồn kho</a>
 </nav>

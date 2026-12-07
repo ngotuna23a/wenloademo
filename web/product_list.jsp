@@ -37,13 +37,20 @@
 <main class="page-shell">
     <% if (topSelling != null && !topSelling.isEmpty()) { Product hero = topSelling.get(0); %>
     <section class="hero">
-        <div class="hero-copy"><p class="eyebrow">LOA &amp; TAI NGHE</p><h1>Tìm chất âm<br>của bạn.</h1><p>Từ một góc làm việc đến những buổi gặp gỡ.<br>Chọn âm thanh phù hợp với cuộc sống của bạn.</p><a class="button button-dark" href="#catalog">Khám phá sản phẩm <span aria-hidden="true">↗</span></a></div>
+        <div class="hero-copy"><p class="eyebrow">TUNA AUDIO STORE</p><h1>Chọn loa hay.<br>Nghe theo cách bạn.</h1><p>Loa và tai nghe cho góc riêng, những chuyến đi và mọi cuộc vui.</p><a class="button button-dark" href="#catalog">Tìm âm thanh của bạn <span aria-hidden="true">↗</span></a></div>
         <a class="hero-visual" href="products?id=<%=hero.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>" aria-label="Xem <%=Web.html(hero.getName())%>"><div class="hero-orbit"></div><img src="<%=Web.image(hero.getImageUrl())%>" alt="<%=Web.html(hero.getName())%>" fetchpriority="high" onerror="this.onerror=null;this.src='images/placeholder.svg';"><span class="hero-caption"><%=Web.html(hero.getBrand())%><span><%=Web.html(hero.getName())%></span></span></a>
     </section>
     <% } %>
+    <nav class="category-shortcuts" aria-label="Chọn nhanh danh mục">
+        <% for (String category : categories) { %>
+        <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>><span><%=Web.html(category)%></span><span aria-hidden="true">↗</span></a>
+        <% } %>
+    </nav>
     <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
-        <div class="section-heading"><div><p class="eyebrow">BỘ SƯU TẬP ÂM THANH</p><h2 id="catalog-title">Chọn âm thanh, chọn cảm hứng.</h2></div><p class="result-count" role="status"><%=catalog.total()%> sản phẩm</p></div>
+        <div class="section-heading"><div><p class="eyebrow">KHÁM PHÁ CỬA HÀNG</p><h2 id="catalog-title">Âm thanh dành cho bạn.</h2></div><p class="result-count" role="status"><%=catalog.total()%> sản phẩm</p></div>
+        <div class="catalog-layout">
         <form class="catalog-filters" method="GET" action="products">
+            <div class="filter-title"><h3>Lọc sản phẩm</h3><a href="products#catalog">Đặt lại</a></div>
             <div class="filter-field filter-search"><label for="catalog-search">Tìm kiếm</label><input id="catalog-search" type="search" name="search_keyword" maxlength="255" placeholder="Tên sản phẩm…" value="<%=Web.html(currentSearchKeyword)%>"></div>
             <div class="filter-field"><label for="category-filter">Danh mục</label><select id="category-filter" name="category_filter"><option value="">Tất cả danh mục</option><% for (String category : categories) { %><option value="<%=Web.html(category)%>" <%=category.equals(currentCategoryFilter) ? "selected" : ""%>><%=Web.html(category)%></option><% } %></select></div>
             <div class="filter-field"><label for="brand-filter">Thương hiệu</label><select id="brand-filter" name="brand_filter"><option value="">Tất cả thương hiệu</option><% for (String brand : brands) { %><option value="<%=Web.html(brand)%>" <%=brand.equals(currentBrandFilter) ? "selected" : ""%>><%=Web.html(brand)%></option><% } %></select></div>
@@ -71,10 +78,15 @@
         <% if (catalog.pages() > 1) { %>
         <nav class="catalog-pager" aria-label="Phân trang sản phẩm">
             <% if (catalog.page() > 1) { %><a class="button button-dark" rel="prev" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()-1%>#catalog">← Trang trước</a><% } %>
-            <span>Trang <%=catalog.page()%> / <%=catalog.pages()%></span>
+            <div class="page-numbers">
+            <% for (int pageNumber = Math.max(1, catalog.page() - 2); pageNumber <= Math.min(catalog.pages(), catalog.page() + 2); pageNumber++) { %>
+                <a href="<%=Web.html(filterUrl)%>&amp;page=<%=pageNumber%>#catalog" aria-label="Trang <%=pageNumber%>" <%=pageNumber == catalog.page() ? "aria-current=\"page\"" : ""%>><%=pageNumber%></a>
+            <% } %>
+            </div>
             <% if (catalog.page() < catalog.pages()) { %><a class="button button-dark" rel="next" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()+1%>#catalog">Trang sau →</a><% } %>
         </nav><% } %>
         <% } %>
+        </div>
         </div>
     </section>
     <% if (topSelling != null && !topSelling.isEmpty()) { %>
