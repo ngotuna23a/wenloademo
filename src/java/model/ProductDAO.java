@@ -71,22 +71,79 @@ public class ProductDAO {
 
     public List<Product> getProducts(String brand, String category, String search, String sort)
             throws SQLException {
-        String sql = CATALOG_SELECT + " WHERE active = TRUE";
-        if (hasText(category)) sql += " AND category = ?";
-        if (hasText(brand)) sql += " AND brand = ?";
-        if (hasText(search)) sql += " AND name LIKE ?";
-        sql += " ORDER BY price " + ("asc".equals(sort) ? "ASC" : "DESC") + ", id ASC";
-        List<Product> products = new ArrayList<>();
-        try (Connection connection = openConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            int index = 1;
-            if (hasText(category)) statement.setString(index++, category);
-            if (hasText(brand)) statement.setString(index++, brand);
-            if (hasText(search)) statement.setString(index++, "%" + search + "%");
-            try (ResultSet rs = statement.executeQuery()) {
-                while (rs.next()) products.add(readProduct(rs));
-            }
+        CatalogFilter filter = new CatalogFilter(brand, category, search, sort, null, null, false);
+        try (Connection connection = openConnection()) { return filtered(connection, filter, 0); }
+    }
+
+    public record CatalogFilter(String brand, String category, String search, String sort,
+                                Integer minPrice, Integer maxPrice, boolean inStock) {
+        private String conditions() {
+            String sql = " WHERE active = TRUE";
+            if (hasText(category)) sql += " AND category = ?";
+            if (hasText(brand)) sql += " AND brand = ?";
+            if (hasText(search)) sql += " AND name LIKE ?";
+            if (minPrice != null) sql += " AND price >= ?";
+            if (maxPrice != null) sql += " AND price <= ?";
+            if (inStock) sql += " AND stock > 0";
+            return sql;
         }
-        return products;
+        private int bind(PreparedStatement statement) throws SQLException {
+            int i = 1;
+            if (hasText(category)) statement.setString(i++,category);
+            if (hasText(brand)) statement.setString(i++,brand);
+            if (hasText(search)) statement.setString(i++,"%" + search + "%");
+            if (minPrice != null) statement.setInt(i++, minPrice);
+            if (maxPrice != null) statement.setInt(i++, maxPrice);
+            return i;
+        }
+    }
+    public static final int PAGE_SIZE = 12;
+    public record CatalogPage(List<Product> rows, int total, int page, int pages,
+                              List<String> brands, List<String> categories) {}
+
+    public CatalogPage catalogPage(CatalogFilter filter, int requestedPage) throws SQLException {
+        try (Connection db = openConnection()) {
+            int total;
+            try (PreparedStatement count = db.prepareStatement("SELECT COUNT(*) FROM products" + filter.conditions())) {
+                filter.bind(count);
+                try (ResultSet rs = count.executeQuery()) { rs.next(); total = rs.getInt(1); }
+            }
+            int pages = Math.max(1, (int)((total + (long)PAGE_SIZE - 1) / PAGE_SIZE));
+            int page = Math.min(Math.max(requestedPage,1), pages);
+            return new CatalogPage(filtered(db,filter,page),total,page,pages,
+                    options(db,"SELECT DISTINCT brand FROM products WHERE active=TRUE ORDER BY brand"),
+                    options(db,"SELECT DISTINCT category FROM products WHERE active=TRUE ORDER BY category"));
+        }
+    }
+    private List<String> options(Connection db, String sql) throws SQLException {
+        List<String> values = new ArrayList<>();
+        try (PreparedStatement query = db.prepareStatement(sql); ResultSet rs = query.executeQuery()) {
+            while (rs.next()) values.add(rs.getString(1));
+        }
+        return values;
+    }
+    private List<Product> filtered(Connection db, CatalogFilter filter, int page) throws SQLException {
+        String sort = "newest".equals(filter.sort()) ? "id DESC"
+                : "price " + ("asc".equals(filter.sort()) ? "ASC" : "DESC") + ", id ASC";
+        String sql = CATALOG_SELECT + filter.conditions() + " ORDER BY " + sort + (page > 0 ? " LIMIT ? OFFSET ?" : "");
+        List<Product> items = new ArrayList<>();
+        try (PreparedStatement query = db.prepareStatement(sql)) {
+            int i = filter.bind(query);
+            if (page > 0) { query.setInt(i++, PAGE_SIZE); query.setLong(i,(long)(page-1)*PAGE_SIZE); }
+            try (ResultSet rs = query.executeQuery()) { while (rs.next()) items.add(readProduct(rs)); }
+        }
+        return items;
+    }
+    public List<Product> related(Product item) throws SQLException {
+        String sql = CATALOG_SELECT + " WHERE active=TRUE AND id<>? AND (category=? OR brand=?)"
+                + " ORDER BY (category=?)+(brand=?) DESC, (stock>0) DESC, sales_count DESC,id LIMIT 4";
+        List<Product> items = new ArrayList<>();
+        try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(sql)) {
+            query.setInt(1,item.getId()); query.setString(2,item.getCategory()); query.setString(3,item.getBrand());
+            query.setString(4,item.getCategory()); query.setString(5,item.getBrand());
+            try (ResultSet rs = query.executeQuery()) { while (rs.next()) items.add(readProduct(rs)); }
+        }
+        return items;
     }
 
     public Product getProductById(int id) throws SQLException {

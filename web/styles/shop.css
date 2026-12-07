@@ -243,3 +243,8 @@ input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var
 .quantity-control button, .cart-row-actions .quantity-control button, .header-search button { min-width: 44px; min-height: 44px; }
 .cart-row-actions .delete-button { color: #8e311f; font-size: 13px; }
 #catalog-results[aria-busy="true"] { opacity: .7; }
+.price-filters { display:flex; gap:12px; align-items:end; flex-wrap:wrap; grid-column:1/-1; }
+.price-filters .filter-field { flex:1 1 130px; max-width:230px; }
+.stock-choice { display:inline-flex; gap:8px; align-items:center; min-height:44px; cursor:pointer; }
+.stock-choice input { width:18px; height:18px; accent-color:var(--accent); }
+.catalog-pager { display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap; margin:26px 0 10px; }

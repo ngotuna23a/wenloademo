@@ -29,6 +29,11 @@
     function apply(delay = 0, suppliedUrl) {
         clearTimeout(timer);
         pending?.abort();
+        results.removeAttribute('aria-busy');
+        const low = form.elements.min_price, high = form.elements.max_price;
+        high.setCustomValidity(!suppliedUrl && low.value && high.value && Number(low.value) > Number(high.value)
+                ? 'Giá tối đa phải lớn hơn hoặc bằng giá tối thiểu.' : '');
+        if (!suppliedUrl && !form.reportValidity()) return;
         const controller = new AbortController();
         pending = controller;
         const url = suppliedUrl || new URL(form.action);
@@ -56,7 +61,10 @@
                 }
                 if (suppliedUrl) {
                     const fresh = page.querySelector('.catalog-filters');
-                    for (const input of form.querySelectorAll('[name]')) input.value = fresh.elements[input.name].value;
+                    for (const input of form.querySelectorAll('[name]')) {
+                        if (input.type === 'checkbox') input.checked = fresh.elements[input.name].checked;
+                        else input.value = fresh.elements[input.name].value;
+                    }
                 }
                 history.replaceState(null, '', url.pathname + url.search);
             } catch (error) {
@@ -67,14 +75,16 @@
         }, delay);
     }
     form.addEventListener('submit', event => { event.preventDefault(); apply(); });
-    form.addEventListener('change', event => { if (event.target.matches('select')) apply(); });
+    form.addEventListener('change', event => { if (event.target.matches('select, [type=checkbox]')) apply(); });
+    form.addEventListener('input', event => { if (event.target.type === 'number') apply(400); });
     search.addEventListener('input', event => { if (!event.isComposing) apply(300); });
     search.addEventListener('compositionend', () => apply(300));
     results.addEventListener('click', event => {
-        const chip = event.target.closest('.active-filters a');
+        const chip = event.target.closest('.active-filters a, .catalog-pager a');
         if (!chip || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         apply(0, new URL(chip.href));
-        search.focus({preventScroll: true});
+        if (chip.closest('.catalog-pager')) catalog.scrollIntoView({block:'start'});
+        else search.focus({preventScroll: true});
     });
 })();

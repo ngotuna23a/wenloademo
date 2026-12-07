@@ -3,6 +3,8 @@ package controller;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import javax.servlet.ServletException;
@@ -10,6 +12,8 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
 import model.Account;
 import model.AccountDAO;
+import model.CartDAO;
+import model.Product;
 import util.Access;
 
 @WebServlet({"/login", "/logout", "/register"})
@@ -24,7 +28,7 @@ public final class AuthServlet extends HttpServlet {
             throws IOException {
         String next = request.getParameter("next");
         String page = account.isAdmin() ? "/admin" : "/products";
-        if (!account.isAdmin() && ("orders".equals(next) || "checkout".equals(next))) page = "/" + next;
+        if (!account.isAdmin() && customerPage(next)) page = "/" + next;
         response.sendRedirect(request.getContextPath() + page);
     }
 
@@ -102,6 +106,24 @@ public final class AuthServlet extends HttpServlet {
             return;
         }
         synchronized (session) {
+            Account connected = Access.current(request);
+            if (connected != null) { goHome(request, response, connected); return; }
+            if (!account.isAdmin()) {
+                @SuppressWarnings("unchecked")
+                List<Product> guest = (List<Product>) session.getAttribute("cart");
+                String key = (String) session.getAttribute("cartMergeKey");
+                if (key == null) {
+                    key = UUID.randomUUID().toString();
+                    session.setAttribute("cartMergeKey", key);
+                }
+                try {
+                    session.setAttribute("cart", new CartDAO().merge(account.getId(), guest == null ? List.of() : guest, key));
+                    session.removeAttribute("cartMergeKey");
+                } catch (SQLException failure) {
+                    response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                    return;
+                }
+            }
             request.changeSessionId();
             session.removeAttribute("csrfToken");
             session.setAttribute("account", account);
@@ -132,7 +154,7 @@ public final class AuthServlet extends HttpServlet {
                 if (accounts.register(username, name, email, password)) {
                     request.getSession().setAttribute("registered", Boolean.TRUE);
                     String next = request.getParameter("next");
-                    String suffix = "checkout".equals(next) || "orders".equals(next) ? "?next=" + next : "";
+                    String suffix = customerPage(next) ? "?next=" + next : "";
                     response.sendRedirect(request.getContextPath() + "/login" + suffix);
                     return;
                 }
@@ -146,6 +168,10 @@ public final class AuthServlet extends HttpServlet {
         response.setStatus(status);
         request.setAttribute("registerError", problem);
         form(request, response);
+    }
+
+    private static boolean customerPage(String next) {
+        return "checkout".equals(next) || "orders".equals(next) || "profile".equals(next);
     }
 
     private String input(HttpServletRequest request, String key) {

@@ -6,7 +6,8 @@
     const add = editor.querySelector('#add-asset');
     let paths = field.value.split(/\r?\n/).filter(Boolean);
     const allowed = new Set(Array.from(choice.options, option => option.value));
-    if (paths.some(path => !allowed.has(path))) return;
+    const uploaded = /^media\?name=[a-f0-9-]{36}\.(jpg|png|webp)$/;
+    if (paths.some(path => !allowed.has(path) && !uploaded.test(path))) return;
     function draw() {
         list.replaceChildren();
         paths.forEach((path, index) => {
@@ -15,7 +16,7 @@
             image.src = editor.dataset.root + '/' + path;
             image.alt = index === 0 ? 'Ảnh bìa' : 'Ảnh ' + (index + 1);
             const label = document.createElement('span');
-            label.textContent = (index === 0 ? 'Ảnh bìa · ' : '') + path.substring(7);
+            label.textContent = (index === 0 ? 'Ảnh bìa · ' : '') + (uploaded.test(path) ? 'Ảnh tải lên' : path.substring(7));
             row.append(image, label);
             for (const [text, action] of [['Lên', -1], ['Xuống', 1], ['Bỏ', 0]]) {
                 const button = document.createElement('button');
@@ -41,6 +42,40 @@
         if (allowed.has(choice.value) && !paths.includes(choice.value)) paths.push(choice.value);
         draw();
     };
+    const form = field.form;
+    const reason = form.elements.reason;
+    function stockChanged() {
+        reason.required = Number(form.elements.stock.value) !== Number(form.elements.originalStock.value);
+    }
+    form.elements.stock.addEventListener('input',stockChanged);
+    stockChanged();
+    const upload = editor.querySelector('#upload-image');
+    const status = editor.querySelector('#upload-status');
+    const submit = form.querySelector('button[type=submit]');
+    upload.addEventListener('change', async () => {
+        const file = upload.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            status.textContent = 'Ảnh quá 5 MB. Hãy chọn ảnh nhỏ hơn.';
+            upload.value = '';
+            return;
+        }
+        const body = new FormData();
+        body.append('csrfToken', form.elements.csrfToken.value);
+        body.append('image', file);
+        upload.disabled = submit.disabled = true;
+        status.textContent = 'Đang tải ảnh…';
+        try {
+            const response = await fetch(editor.dataset.root + '/admin/upload', {method: 'POST', body});
+            if (!response.ok) throw new Error();
+            const result = await response.json();
+            if (!uploaded.test(result.path)) throw new Error();
+            paths.push(result.path);
+            draw();
+            status.textContent = 'Đã thêm ảnh vào thư viện sản phẩm.';
+        } catch (_) { status.textContent = 'Tải ảnh thất bại. Kiểm tra định dạng, kích thước và thử lại.'; }
+        finally { upload.disabled = submit.disabled = false; upload.value = ''; }
+    });
     draw();
     document.querySelector('#gallery-paths').hidden = true;
     editor.hidden = false;

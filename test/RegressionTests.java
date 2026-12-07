@@ -432,6 +432,11 @@ public final class RegressionTests {
             return Arrays.asList(product(1));
         }
         @Override public List<Product> getTopSellingProducts(int limit) { topReads++; return Arrays.asList(product(1)); }
+        @Override public CatalogPage catalogPage(CatalogFilter filter, int page) throws SQLException {
+            return new CatalogPage(getProducts(filter.brand(),filter.category(),filter.search(),filter.sort()),
+                    1,1,1,List.of("JBL"),List.of("Loa Bluetooth"));
+        }
+        @Override public List<Product> related(Product item) { return List.of(); }
 
     }
 

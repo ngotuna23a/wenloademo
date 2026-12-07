@@ -26,6 +26,7 @@
     <nav class="breadcrumb" aria-label="Đường dẫn"><a href="products">← Tiếp tục mua sắm</a></nav>
     <div class="section-heading"><div><p class="eyebrow">LỰA CHỌN CỦA BẠN</p><h1>Giỏ hàng</h1></div><p class="result-count"><%=cart.size()%> sản phẩm</p></div>
     <% if (request.getAttribute("cartError") != null) { %><p class="notice notice-error" role="alert"><%=Web.html((String)request.getAttribute("cartError"))%></p><% } %>
+    <% if (request.getAttribute("reorderNotice") != null) { %><p class="notice notice-success" role="status"><%=Web.html((String)request.getAttribute("reorderNotice"))%></p><% } %>
     <% if (cart.isEmpty()) { %>
     <section class="empty-state"><span class="empty-symbol" aria-hidden="true">♫</span><h2>Giỏ hàng đang chờ chất âm của bạn.</h2><p>Khám phá loa và tai nghe để tìm lựa chọn phù hợp.</p><a class="button button-accent" href="products">Khám phá sản phẩm →</a></section>
     <% } else { %>

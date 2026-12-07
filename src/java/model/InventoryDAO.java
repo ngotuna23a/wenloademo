@@ -1,34 +1,38 @@
 package model;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class InventoryDAO extends ProductDAO {
     public record Entry(Product product, boolean active, int version) {}
-    public record Edit(int id, int version, int originalStock, String name, int price, int stock,
-                       boolean active, String description, String specs, String gallery) {}
+    public record Edit(int id, int version, int originalStock, String name, String brand, String category,
+            int price, int stock, boolean active, String description, String specs, String gallery, String reason) {}
 
-    public List<Entry> list() throws SQLException {
+    public List<Entry> list(String search, String state, boolean lowStock) throws SQLException {
+        String sql = CATALOG_SELECT + " WHERE 1=1";
+        if (!search.isEmpty()) sql += " AND (name LIKE ? OR brand LIKE ? OR category LIKE ?)";
+        if (!state.isEmpty()) sql += " AND active=?";
+        if (lowStock) sql += " AND stock <= 5";
+        sql += " ORDER BY active DESC, name, id";
         List<Entry> rows = new ArrayList<>();
-        try (Connection db = openConnection();
-             PreparedStatement query = db.prepareStatement(CATALOG_SELECT + " ORDER BY active DESC, name, id");
-             ResultSet data = query.executeQuery()) {
-            while (data.next()) rows.add(entry(data));
+        try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(sql)) {
+            int index = 1;
+            if (!search.isEmpty()) {
+                for (int i=0; i<3; i++) query.setString(index++, "%" + search + "%");
+            }
+            if (!state.isEmpty()) query.setBoolean(index, "active".equals(state));
+            try (ResultSet data = query.executeQuery()) {
+                while (data.next()) rows.add(entry(data));
+            }
         }
         return rows;
     }
 
     public Entry find(int id) throws SQLException {
-        try (Connection db = openConnection();
-             PreparedStatement query = db.prepareStatement(CATALOG_SELECT + " WHERE id=?")) {
+        try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(CATALOG_SELECT + " WHERE id=?")) {
             query.setInt(1, id);
-            try (ResultSet data = query.executeQuery()) {
-                return data.next() ? entry(data) : null;
-            }
+            try (ResultSet data = query.executeQuery()) { return data.next() ? entry(data) : null; }
         }
     }
 
@@ -36,38 +40,52 @@ public final class InventoryDAO extends ProductDAO {
         return new Entry(readProduct(data), data.getBoolean("active"), data.getInt("admin_version"));
     }
 
-    public boolean save(Edit edit) throws SQLException {
-        String update = "UPDATE products SET name=?, price=?, stock=?, active=?, admin_version=admin_version+1"
-                + " WHERE id=? AND admin_version=? AND stock=?";
+    /** Return zero on an optimistic-lock conflict. All edits and audit entries share one commit. */
+    public int save(Edit edit, int actor) throws SQLException {
+        boolean create = edit.id() == 0;
+        String statement = create
+                ? "INSERT INTO products(name,brand,category,price,stock,active,image_url,power,sales_count) VALUES(?,?,?,?,?,?,?,'N/A',0)"
+                : "UPDATE products SET name=?,brand=?,category=?,price=?,stock=?,active=?,image_url=?,admin_version=admin_version+1"
+                    + " WHERE id=? AND admin_version=? AND stock=?";
         String content = "INSERT INTO product_content(product_id,description,specs,gallery) VALUES (?,?,?,?)"
                 + " ON DUPLICATE KEY UPDATE description=?, specs=?, gallery=?";
         try (Connection db = openConnection()) {
             db.setAutoCommit(false);
             try {
-                try (PreparedStatement save = db.prepareStatement(update)) {
-                    save.setString(1, edit.name());
-                    save.setInt(2, edit.price());
-                    save.setInt(3, edit.stock());
-                    save.setBoolean(4, edit.active());
-                    save.setInt(5, edit.id());
-                    save.setInt(6, edit.version());
-                    save.setInt(7, edit.originalStock());
-                    if (save.executeUpdate() != 1) {
-                        db.rollback();
-                        return false;
+                int id = edit.id();
+                try (PreparedStatement save = db.prepareStatement(statement, Statement.RETURN_GENERATED_KEYS)) {
+                    save.setString(1,edit.name()); save.setString(2,edit.brand()); save.setString(3,edit.category());
+                    save.setInt(4,edit.price()); save.setInt(5,edit.stock()); save.setBoolean(6,edit.active());
+                    save.setString(7,edit.gallery().lines().findFirst().orElseThrow());
+                    if (!create) {
+                        save.setInt(8,id); save.setInt(9,edit.version()); save.setInt(10,edit.originalStock());
+                    }
+                    if (save.executeUpdate() != 1) { db.rollback(); return 0; }
+                    if (create) {
+                        try (ResultSet keys = save.getGeneratedKeys()) {
+                            if (!keys.next()) throw new SQLException("Missing generated product ID");
+                            id = keys.getInt(1);
+                        }
                     }
                 }
                 try (PreparedStatement save = db.prepareStatement(content)) {
-                    save.setInt(1, edit.id());
-                    for (int offset : new int[] {2, 5}) {
-                        save.setString(offset, edit.description());
-                        save.setString(offset + 1, edit.specs());
-                        save.setString(offset + 2, edit.gallery());
+                    save.setInt(1,id);
+                    for (int offset : new int[] {2,5}) {
+                        save.setString(offset,edit.description()); save.setString(offset+1,edit.specs());
+                        save.setString(offset+2,edit.gallery());
                     }
                     save.executeUpdate();
                 }
+                int delta = edit.stock() - (create ? 0 : edit.originalStock());
+                if (delta != 0) {
+                    try (PreparedStatement audit = db.prepareStatement(
+                            "INSERT INTO inventory_movements(product_id,actor_id,delta,reason) VALUES(?,?,?,?)")) {
+                        audit.setInt(1,id); audit.setInt(2,actor); audit.setInt(3,delta); audit.setString(4,edit.reason());
+                        audit.executeUpdate();
+                    }
+                }
                 db.commit();
-                return true;
+                return id;
             } catch (SQLException | RuntimeException failure) {
                 db.rollback();
                 throw failure;

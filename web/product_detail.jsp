@@ -76,6 +76,17 @@
             <a class="text-link" href="<%=Web.html(catalogReturn)%>">Tiếp tục chọn sản phẩm</a>
         </div>
     </section>
+    <% java.util.List<Product> related = (java.util.List<Product>)request.getAttribute("related");
+       if (related != null && !related.isEmpty()) { %>
+    <section class="popular-section" aria-labelledby="related-title">
+        <div class="section-heading"><h2 id="related-title">Sản phẩm liên quan</h2></div>
+        <div class="popular-grid"><% for (Product other : related) { %>
+            <article class="top-product-item"><img src="<%=Web.image(other.getImageUrl())%>" alt="" loading="lazy" width="88" height="88">
+                <div><p class="eyebrow"><%=Web.html(other.getBrand())%></p>
+                <h3><a href="products?id=<%=other.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(other.getName())%></a></h3>
+                <p class="price"><%=money.format(other.getPrice())%></p></div>
+            </article><% } %></div>
+    </section><% } %>
 </main>
 <%@include file="WEB-INF/views/footer.jspf"%>
 </body>

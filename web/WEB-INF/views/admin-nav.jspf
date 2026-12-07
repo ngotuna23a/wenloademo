@@ -1,0 +1,7 @@
+<%@page pageEncoding="UTF-8"%>
+<nav class="management-nav" aria-label="Quản lý cửa hàng">
+    <a href="<%=request.getContextPath()%>/admin/dashboard">Tổng quan</a>
+    <a href="<%=request.getContextPath()%>/admin/products">Sản phẩm</a>
+    <a href="<%=request.getContextPath()%>/admin/orders">Đơn hàng</a>
+    <a href="<%=request.getContextPath()%>/admin/stock">Lịch sử tồn kho</a>
+</nav>

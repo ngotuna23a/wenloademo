@@ -8,6 +8,7 @@
 }
 .account-dropdown { position: relative; }
 .account-dropdown summary { cursor: pointer; list-style: none; }
+.account-dropdown summary span { display: inline-block; max-width: min(22vw, 16ch); overflow: hidden; text-overflow: ellipsis; }
 .account-dropdown summary::-webkit-details-marker { display: none; }
 .account-dropdown summary::after { content: '▾'; margin-left: 6px; }
 .account-dropdown summary:focus-visible { outline: 3px solid #146a79; outline-offset: 3px; }
@@ -27,7 +28,14 @@
 .login-error { padding: 12px; color: #842916; background: #fff2ed; border-radius: 8px; }
 .login-back { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; font-size: 14px; }
 .login-form small { margin-top: -12px; color: var(--muted); }
+.profile-page { padding-block: 35px 56px; }
+.profile-page > h1 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -.045em; margin-bottom: 22px; }
+.profile-page > [role] { margin-bottom: 18px; }
+.profile-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.profile-block { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(18px, 3vw, 34px); }
+.profile-block textarea { width: 100%; font: inherit; resize: vertical; padding: 10px 12px; border: 1px solid #aab0a4; border-radius: 8px; }
 @media (max-width: 760px) {
+    .profile-columns { grid-template-columns: 1fr; }
     .site-header .header-inner { gap: 10px; }
     .account-nav { gap: 8px; margin-left: auto; font-size: 12px; flex-wrap: wrap; }
     .account-nav .header-cart { gap: 4px; }

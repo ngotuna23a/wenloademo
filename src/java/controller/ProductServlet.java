@@ -19,6 +19,9 @@ import javax.servlet.http.HttpSession;
 import model.Product;
 import model.ProductDAO;
 import model.Order;
+import model.Account;
+import model.CartDAO;
+import util.Access;
 import util.Web;
 
 @WebServlet("/products")
@@ -42,6 +45,26 @@ public class ProductServlet extends HttpServlet {
             session.setAttribute("cart", cart);
         }
         return cart;
+    }
+
+    private List<Product> snapshot(List<Product> items) {
+        List<Product> copy = new ArrayList<>();
+        for (Product item : items) copy.add(new Product(item, item.getQuantity()));
+        return copy;
+    }
+
+    private boolean saveCart(HttpServletRequest request, HttpServletResponse response,
+            List<Product> before, List<Product> updated) throws SQLException, IOException {
+        Account account = Access.current(request);
+        if (account != null && !account.isAdmin()
+                && !new CartDAO().replace(account.getId(), before, updated)) {
+            request.getSession().setAttribute("cart", new CartDAO().load(account.getId()));
+            request.getSession().removeAttribute("orderDraft");
+            response.sendError(409, "Giỏ hàng vừa thay đổi ở phiên khác. Vui lòng tải lại trang.");
+            return false;
+        }
+        request.getSession().setAttribute("cart", updated);
+        return true;
     }
 
     private String token(HttpSession session) {
@@ -93,7 +116,8 @@ public class ProductServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Phiên thao tác không hợp lệ. Vui lòng tải lại trang.");
                 return;
             }
-            List<Product> cart = cart(session);
+            List<Product> before = snapshot(cart(session));
+            List<Product> cart = snapshot(before);
             String action = request.getParameter("action");
             try {
                 if (action == null || "add".equals(action)) {
@@ -108,6 +132,7 @@ public class ProductServlet extends HttpServlet {
                     for (Product item : cart) if (item.getId() == id) existing = item;
                     if (existing == null) cart.add(new Product(product, amount));
                     else existing.setQuantity(Math.addExact(existing.getQuantity(), amount));
+                    if (!saveCart(request, response, before, cart)) return;
                     session.removeAttribute("orderDraft");
                     session.setAttribute("addedProductId", id);
                     String returnTo = request.getParameter("return_to");
@@ -116,6 +141,7 @@ public class ProductServlet extends HttpServlet {
                 } else if ("update".equals(action)) {
                     Product item = find(cart, positiveInt(request.getParameter("id")));
                     item.setQuantity(quantity(request.getParameter("quantity")));
+                    if (!saveCart(request, response, before, cart)) return;
                     session.removeAttribute("orderDraft");
                     if ("application/json".equals(request.getHeader("Accept"))) {
                         response.setContentType("application/json;charset=UTF-8");
@@ -125,6 +151,7 @@ public class ProductServlet extends HttpServlet {
                     }
                 } else if ("remove".equals(action)) {
                     cart.remove(find(cart, positiveInt(request.getParameter("id"))));
+                    if (!saveCart(request, response, before, cart)) return;
                     session.removeAttribute("orderDraft");
                     response.sendRedirect("products?action=cart");
                 } else if ("checkout".equals(action)) {
@@ -150,6 +177,8 @@ public class ProductServlet extends HttpServlet {
                         }
                     }
                     Order.Draft current = (Order.Draft) session.getAttribute("orderDraft");
+                    for (Order.Line line : checkout) find(cart, line.id()).setQuantity(line.quantity());
+                    if (!saveCart(request, response, before, cart)) return;
                     if (current == null || !current.lines().equals(checkout)) {
                         session.setAttribute("orderDraft", new Order.Draft(checkout));
                     }
@@ -166,6 +195,7 @@ public class ProductServlet extends HttpServlet {
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
@@ -177,13 +207,20 @@ public class ProductServlet extends HttpServlet {
         }
         HttpSession session = request.getSession();
         synchronized (session) {
+            Account viewer = Access.current(request);
+            if (viewer != null && !viewer.isAdmin()) {
+                try { session.setAttribute("cart", new CartDAO().load(viewer.getId())); }
+                catch (SQLException failure) { request.setAttribute("cartError", "Chưa tải được giỏ hàng mới nhất. Vui lòng thử lại trước khi đặt hàng."); }
+            }
             List<Product> snapshot = new ArrayList<>();
             for (Product item : cart(session)) snapshot.add(new Product(item, item.getQuantity()));
             request.setAttribute("cart", snapshot);
             request.setAttribute("cartCount", snapshot.stream().mapToLong(Product::getQuantity).sum());
             request.setAttribute("csrfToken", token(session));
             if ("cart".equals(action)) {
-                request.setAttribute("cartError", session.getAttribute("cartError"));
+                if (session.getAttribute("cartError") != null) request.setAttribute("cartError", session.getAttribute("cartError"));
+                request.setAttribute("reorderNotice", session.getAttribute("reorderNotice"));
+                session.removeAttribute("reorderNotice");
                 session.removeAttribute("cartError");
             }
             request.setAttribute("catalogReturn", session.getAttribute("catalogReturn") == null
@@ -193,6 +230,23 @@ public class ProductServlet extends HttpServlet {
         String returnTo = request.getParameter("return_to");
         if (isCatalogUrl(returnTo)) request.setAttribute("catalogReturn", returnTo);
         if ("cart".equals(action)) {
+            try {
+                List<Product> refreshed = new ArrayList<>();
+                for (Product old : (List<Product>) request.getAttribute("cart")) {
+                    Product fresh = productDAO.getProductById(old.getId());
+                    if (fresh == null) {
+                        refreshed.add(old);
+                        request.setAttribute("cartError", "Một sản phẩm đã ngừng bán. Vui lòng bỏ chọn hoặc xóa khỏi giỏ.");
+                    } else {
+                        refreshed.add(new Product(fresh, old.getQuantity()));
+                        if (fresh.getPrice() != old.getPrice())
+                            request.setAttribute("cartError", "Giá sản phẩm vừa thay đổi. Vui lòng kiểm tra tổng tiền.");
+                        if (fresh.getStock() < old.getQuantity() && request.getAttribute("cartError") == null)
+                            request.setAttribute("cartError", fresh.getName() + " hiện còn " + fresh.getStock() + " sản phẩm. Vui lòng điều chỉnh số lượng.");
+                    }
+                }
+                request.setAttribute("cart", refreshed);
+            } catch (SQLException failure) { request.setAttribute("cartError", "Chưa kiểm tra được giá và tồn kho mới nhất. Vui lòng thử lại trước khi đặt hàng."); }
             request.getRequestDispatcher("/cart.jsp").forward(request, response);
             return;
         }
@@ -205,6 +259,7 @@ public class ProductServlet extends HttpServlet {
                     return;
                 }
                 request.setAttribute("product", product);
+                request.setAttribute("related", productDAO.related(product));
                 synchronized (session) {
                     if (Integer.valueOf(product.getId()).equals(session.getAttribute("addedProductId"))) {
                         request.setAttribute("addedProductId", product.getId());
@@ -213,42 +268,13 @@ public class ProductServlet extends HttpServlet {
                 }
                 request.getRequestDispatcher("/product_detail.jsp").forward(request, response);
             } else {
-                String brand = filter(request.getParameter("brand_filter"));
-                String category = filter(request.getParameter("category_filter"));
-                String search = filter(request.getParameter("search_keyword"));
-                String sort = request.getParameter("sort_order");
-                if (sort != null && !sort.isEmpty() && !"asc".equals(sort) && !"desc".equals(sort)) {
-                    throw new IllegalArgumentException("Invalid sort");
-                }
-                request.setAttribute("productList", productDAO.getProducts(brand, category, search, sort));
-                request.setAttribute("currentBrandFilter", brand);
-                request.setAttribute("currentCategoryFilter", category);
-                request.setAttribute("currentSearchKeyword", search);
-                request.setAttribute("currentSortOrder", sort);
-                String returnUrl = "products?brand_filter=" + Web.query(brand)
-                        + "&category_filter=" + Web.query(category)
-                        + "&search_keyword=" + Web.query(search)
-                        + "&sort_order=" + Web.query(sort);
-                synchronized (session) {
-                    session.setAttribute("catalogReturn", returnUrl);
-                }
-                request.setAttribute("catalogReturn", returnUrl);
-                if (brand == null && category == null && search == null && (sort == null || sort.isEmpty())) {
-                    request.setAttribute("topSelling", productDAO.getTopSellingProducts(4));
-                }
-                request.getRequestDispatcher("/product_list.jsp").forward(request, response);
+                CatalogView.render(productDAO, request, response);
             }
         } catch (IllegalArgumentException failure) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Tham số tìm kiếm hoặc ID không hợp lệ.");
         } catch (SQLException failure) {
             unavailable(response, failure);
         }
-    }
-
-    private String filter(String value) {
-        if (value == null || value.trim().isEmpty()) return null;
-        if (value.length() > 255) throw new IllegalArgumentException("Filter too long");
-        return value.trim();
     }
 
     private boolean isCatalogUrl(String value) {

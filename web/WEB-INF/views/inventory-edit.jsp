@@ -2,6 +2,7 @@
 <%@page import="model.InventoryDAO,model.Product,java.util.List,java.util.Map,util.Web,util.Access"%>
 <% InventoryDAO.Entry entry = (InventoryDAO.Entry)request.getAttribute("entry");
    Product item = entry.product();
+   boolean creating = item.getId() == 0;
    String root = request.getContextPath();
    boolean keep = Boolean.TRUE.equals(request.getAttribute("keepInput"));
    StringBuilder specText = new StringBuilder();
@@ -12,11 +13,12 @@
    String specs = specText.toString();
    String gallery = keep ? request.getParameter("gallery") : String.join("\n",item.getGallery()); %>
 <!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sửa sản phẩm · TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/inventory.css"><script defer src="<%=root%>/scripts/inventory.js"></script></head><body>
+<title><%=creating ? "Thêm" : "Sửa"%> sản phẩm · TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/inventory.css"><script defer src="<%=root%>/scripts/inventory.js"></script></head><body>
 <%@include file="header.jspf"%>
 <main class="page-shell inventory">
+    <%@include file="admin-nav.jspf"%>
     <a class="text-link" href="<%=root%>/admin">← Danh sách sản phẩm</a>
-    <div class="inventory-heading"><h1>Chỉnh sửa sản phẩm</h1></div>
+    <div class="inventory-heading"><h1><%=creating ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm"%></h1></div>
     <% if (request.getAttribute("problem") != null) { %><p class="edit-error" role="alert"><%=Web.html((String)request.getAttribute("problem"))%></p>
     <% } else if ("1".equals(request.getParameter("saved"))) { %><p class="notice notice-success" role="status">Đã lưu thay đổi.</p><% } %>
     <form class="edit-form" action="<%=root%>/admin/products" method="post">
@@ -24,8 +26,11 @@
         <input type="hidden" name="version" value="<%=Web.html(keep ? request.getParameter("version") : String.valueOf(entry.version()))%>"><input type="hidden" name="originalStock" value="<%=Web.html(keep ? request.getParameter("originalStock") : String.valueOf(item.getStock()))%>">
         <section><h2>Thông tin bán hàng</h2>
             <label>Tên sản phẩm<input name="name" required maxlength="255" value="<%=Web.html(keep ? request.getParameter("name") : item.getName())%>"></label>
+            <div class="edit-pair"><label>Thương hiệu<input name="brand" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("brand") : item.getBrand())%>"></label>
+            <label>Danh mục<input name="category" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("category") : item.getCategory())%>"></label></div>
             <div class="edit-pair"><label>Giá bán (₫)<input type="number" name="price" min="1" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("price") : String.valueOf(item.getPrice()))%>"></label>
             <label>Tồn kho<input type="number" name="stock" min="0" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("stock") : String.valueOf(item.getStock()))%>"></label></div>
+            <label>Lý do điều chỉnh tồn kho<input name="reason" maxlength="255" placeholder="Ví dụ: Nhập hàng đầu kỳ" value="<%=Web.html(keep ? request.getParameter("reason") : "")%>"></label>
             <label class="active-check"><input type="checkbox" name="active" value="1" <%=(keep ? "1".equals(request.getParameter("active")) : entry.active()) ? "checked" : ""%>> Đang bán trên cửa hàng</label>
         </section>
         <section><h2>Nội dung sản phẩm</h2>
@@ -36,10 +41,12 @@
         <section><h2>Ảnh sản phẩm</h2><p>Ảnh đầu tiên là ảnh bìa trên danh sách.</p>
             <label id="gallery-paths">Đường dẫn ảnh, mỗi dòng một ảnh<textarea name="gallery" rows="4" maxlength="4000"><%=Web.html(gallery)%></textarea></label>
             <div id="gallery-editor" data-root="<%=root%>" hidden><ol class="image-order"></ol>
+                <label>Tải ảnh từ thiết bị <small>JPG, PNG hoặc WebP tĩnh. Tối đa 5 MB mỗi ảnh.</small><input id="upload-image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                <p id="upload-status" role="status"></p>
                 <div class="edit-pair"><label>Thư viện ảnh<select id="asset-choice"><% for (String path : (List<String>)request.getAttribute("assets")) { %><option value="<%=Web.html(path)%>"><%=Web.html(path.substring(7))%></option><% } %></select></label>
                 <button class="button button-dark" type="button" id="add-asset">Thêm ảnh</button></div>
             </div>
         </section>
-        <button class="button button-accent" type="submit">Lưu thay đổi</button>
+        <button class="button button-accent" type="submit"><%=creating ? "Tạo sản phẩm" : "Lưu thay đổi"%></button>
     </form>
 </main><%@include file="footer.jspf"%></body></html>

@@ -20,15 +20,18 @@ public final class AccountDAO {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int PASSWORD_ROUNDS = 600000;
 
-    public boolean register(String username, String displayName, String email, char[] password) throws SQLException {
+    private static String encode(char[] password) {
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
         byte[] digest = derive(password, salt, PASSWORD_ROUNDS);
-        String hash;
         try {
-            hash = PASSWORD_ROUNDS + ":" + Base64.getEncoder().encodeToString(salt) + ":"
+            return PASSWORD_ROUNDS + ":" + Base64.getEncoder().encodeToString(salt) + ":"
                     + Base64.getEncoder().encodeToString(digest);
         } finally { Arrays.fill(digest, (byte) 0); }
+    }
+
+    public boolean register(String username, String displayName, String email, char[] password) throws SQLException {
+        String hash = encode(password);
         String sql = "INSERT INTO accounts(username,display_name,email,password_hash,role,local_only)"
                 + " VALUES (?,?,?,?,'CUSTOMER',FALSE)";
         try (Connection connection = database.openConnection();
@@ -42,6 +45,27 @@ public final class AccountDAO {
         } catch (SQLException failure) {
             if (failure.getErrorCode() == 1062) return false;
             throw failure;
+        }
+    }
+
+    public boolean changePassword(int customer, char[] current, char[] replacement) throws SQLException {
+        String original;
+        try (Connection db = database.openConnection();
+             PreparedStatement query = db.prepareStatement("SELECT password_hash FROM accounts WHERE id=? AND role='CUSTOMER'")) {
+            query.setInt(1, customer);
+            try (ResultSet row = query.executeQuery()) {
+                if (!row.next()) return false;
+                original = row.getString(1);
+            }
+        }
+        if (!matches(current, original)) return false;
+        String hash = encode(replacement);
+        String sql = "UPDATE accounts SET password_hash=? WHERE id=? AND role='CUSTOMER' AND BINARY password_hash=?";
+        try (Connection db = database.openConnection(); PreparedStatement update = db.prepareStatement(sql)) {
+            update.setString(1, hash);
+            update.setInt(2, customer);
+            update.setString(3, original);
+            return update.executeUpdate() == 1;
         }
     }
 

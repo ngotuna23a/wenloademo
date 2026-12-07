@@ -61,7 +61,7 @@ def main():
         status, page = request(admin, edit)
         assert status == 200
         fields = dict(id=product, version=0, originalStock=20, name=name, price=130000, stock=7,
-                      active=1, description="Updated description", specs="Color: Blue", gallery="images/product-2.webp")
+                      brand="Test", category="Test", reason="Inventory smoke adjustment", active=1, description="Updated description", specs="Color: Blue", gallery="images/product-2.webp")
         assert request(admin, "/admin/products", fields)[0] == 403
         fields["csrfToken"] = token(page)
         assert request(admin, "/admin/products", dict(fields, price=0))[0] == 400
@@ -85,7 +85,7 @@ def main():
         assert name in request(admin, "/admin")[1]
         print("PASS inventory permissions, CSRF, validation, price, stock, media, stale edits and visibility")
     finally:
-        sql(f"DELETE FROM product_content WHERE product_id={product}; DELETE FROM products WHERE id={product} AND name='{name}'")
+        sql(f"DELETE FROM inventory_movements WHERE product_id={product}; DELETE FROM product_content WHERE product_id={product}; DELETE FROM products WHERE id={product} AND name='{name}'")
 
 
 if __name__ == "__main__":

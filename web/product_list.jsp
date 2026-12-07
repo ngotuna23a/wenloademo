@@ -14,9 +14,12 @@
     String catalogReturn = (String) request.getAttribute("catalogReturn");
     if (catalogReturn == null) catalogReturn = "products";
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
-    String[] categories = {"Loa Bluetooth", "Loa Wi-Fi", "Loa Máy tính", "Loa Kéo", "Tai Nghe"};
-    String[] brands = {"JBL", "Harman Kardon", "Bose", "Denon", "Sony", "Apple", "Nanomax", "Logitech", "Acnos"};
-    boolean hasFilter = currentBrandFilter != null || currentCategoryFilter != null || currentSearchKeyword != null;
+    model.ProductDAO.CatalogPage catalog = (model.ProductDAO.CatalogPage)request.getAttribute("catalogPage");
+    List<String> categories = catalog.categories(), brands = catalog.brands();
+    String filterUrl = (String)request.getAttribute("filterUrl");
+    Integer minPrice = (Integer)request.getAttribute("minPrice"), maxPrice = (Integer)request.getAttribute("maxPrice");
+    boolean inStock = Boolean.TRUE.equals(request.getAttribute("inStock"));
+    boolean hasFilter = currentBrandFilter != null || currentCategoryFilter != null || currentSearchKeyword != null || minPrice != null || maxPrice != null || inStock;
 %>
 <!DOCTYPE html>
 <html lang="vi">
@@ -39,16 +42,23 @@
     </section>
     <% } %>
     <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
-        <div class="section-heading"><div><p class="eyebrow">BỘ SƯU TẬP ÂM THANH</p><h2 id="catalog-title">Chọn âm thanh, chọn cảm hứng.</h2></div><p class="result-count" role="status"><%=productList.size()%> sản phẩm</p></div>
+        <div class="section-heading"><div><p class="eyebrow">BỘ SƯU TẬP ÂM THANH</p><h2 id="catalog-title">Chọn âm thanh, chọn cảm hứng.</h2></div><p class="result-count" role="status"><%=catalog.total()%> sản phẩm</p></div>
         <form class="catalog-filters" method="GET" action="products">
             <div class="filter-field filter-search"><label for="catalog-search">Tìm kiếm</label><input id="catalog-search" type="search" name="search_keyword" maxlength="255" placeholder="Tên sản phẩm…" value="<%=Web.html(currentSearchKeyword)%>"></div>
             <div class="filter-field"><label for="category-filter">Danh mục</label><select id="category-filter" name="category_filter"><option value="">Tất cả danh mục</option><% for (String category : categories) { %><option value="<%=Web.html(category)%>" <%=category.equals(currentCategoryFilter) ? "selected" : ""%>><%=Web.html(category)%></option><% } %></select></div>
             <div class="filter-field"><label for="brand-filter">Thương hiệu</label><select id="brand-filter" name="brand_filter"><option value="">Tất cả thương hiệu</option><% for (String brand : brands) { %><option value="<%=Web.html(brand)%>" <%=brand.equals(currentBrandFilter) ? "selected" : ""%>><%=Web.html(brand)%></option><% } %></select></div>
-            <div class="filter-field"><label for="sort-filter">Sắp xếp</label><select id="sort-filter" name="sort_order"><option value="desc" <%=!"asc".equals(currentSortOrder) ? "selected" : ""%>>Giá cao đến thấp</option><option value="asc" <%= "asc".equals(currentSortOrder) ? "selected" : ""%>>Giá thấp đến cao</option></select></div>
+            <div class="filter-field"><label for="sort-filter">Sắp xếp</label><select id="sort-filter" name="sort_order"><option value="desc" <%=currentSortOrder == null || "desc".equals(currentSortOrder) ? "selected" : ""%>>Giá cao đến thấp</option><option value="asc" <%= "asc".equals(currentSortOrder) ? "selected" : ""%>>Giá thấp đến cao</option><option value="newest" <%="newest".equals(currentSortOrder) ? "selected" : ""%>>Mới nhất</option></select></div>
+            <div class="price-filters">
+                <div class="filter-field"><label for="min-price">Giá từ (₫)</label><input id="min-price" type="number" name="min_price" min="0" max="2147483647" inputmode="numeric" placeholder="Thấp nhất" value="<%=minPrice == null ? "" : minPrice%>"></div>
+                <div class="filter-field"><label for="max-price">Đến (₫)</label><input id="max-price" type="number" name="max_price" min="0" max="2147483647" inputmode="numeric" placeholder="Cao nhất" value="<%=maxPrice == null ? "" : maxPrice%>"></div>
+                <label class="stock-choice"><input type="checkbox" name="in_stock" value="1" <%=inStock ? "checked" : ""%>> Chỉ còn hàng</label>
+            </div>
             <noscript><button class="button button-dark" type="submit">Tìm sản phẩm</button></noscript>
         </form>
         <div id="catalog-results">
-        <% if (hasFilter) { %><div class="active-filters"><span>Đang xem</span><% if (currentSearchKeyword != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentSearchKeyword)%>" href="<%=Web.html(catalogReturn.replaceFirst("([?&]search_keyword=)[^&]*", "$1"))%>#catalog">“<%=Web.html(currentSearchKeyword)%>” ×</a><% } %><% if (currentCategoryFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentCategoryFilter)%>" href="<%=Web.html(catalogReturn.replaceFirst("([?&]category_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentCategoryFilter)%> ×</a><% } %><% if (currentBrandFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentBrandFilter)%>" href="<%=Web.html(catalogReturn.replaceFirst("([?&]brand_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentBrandFilter)%> ×</a><% } %><a href="products#catalog">Xóa bộ lọc</a></div><% } %>
+        <% if (hasFilter) { %><div class="active-filters"><span>Đang xem</span><% if (currentSearchKeyword != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentSearchKeyword)%>" href="<%=Web.html(filterUrl.replaceFirst("([?&]search_keyword=)[^&]*", "$1"))%>#catalog">“<%=Web.html(currentSearchKeyword)%>” ×</a><% } %><% if (currentCategoryFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentCategoryFilter)%>" href="<%=Web.html(filterUrl.replaceFirst("([?&]category_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentCategoryFilter)%> ×</a><% } %><% if (currentBrandFilter != null) { %><a class="filter-chip" aria-label="Bỏ lọc <%=Web.html(currentBrandFilter)%>" href="<%=Web.html(filterUrl.replaceFirst("([?&]brand_filter=)[^&]*", "$1"))%>#catalog"><%=Web.html(currentBrandFilter)%> ×</a><% } %><% if (minPrice != null) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replaceFirst("&min_price=[0-9]+",""))%>#catalog">Từ <%=money.format(minPrice)%> ×</a><% } %>
+        <% if (maxPrice != null) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replaceFirst("&max_price=[0-9]+",""))%>#catalog">Đến <%=money.format(maxPrice)%> ×</a><% } %>
+        <% if (inStock) { %><a class="filter-chip" href="<%=Web.html(filterUrl.replace("&in_stock=1",""))%>#catalog">Còn hàng ×</a><% } %><a href="products#catalog">Xóa bộ lọc</a></div><% } %>
         <% if (productList.isEmpty()) { %><div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌕</span><h3>Chưa tìm thấy sản phẩm phù hợp</h3><p>Thử tên model ngắn hơn hoặc thay đổi thương hiệu, danh mục.</p><a class="button button-dark" href="products#catalog">Xem tất cả sản phẩm</a></div><% } else { %>
         <div class="product-grid">
             <% for (Product product : productList) { %>
@@ -58,6 +68,12 @@
             </article>
             <% } %>
         </div>
+        <% if (catalog.pages() > 1) { %>
+        <nav class="catalog-pager" aria-label="Phân trang sản phẩm">
+            <% if (catalog.page() > 1) { %><a class="button button-dark" rel="prev" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()-1%>#catalog">← Trang trước</a><% } %>
+            <span>Trang <%=catalog.page()%> / <%=catalog.pages()%></span>
+            <% if (catalog.page() < catalog.pages()) { %><a class="button button-dark" rel="next" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()+1%>#catalog">Trang sau →</a><% } %>
+        </nav><% } %>
         <% } %>
         </div>
     </section>

@@ -10,6 +10,7 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
 import model.Account;
 import model.InventoryDAO;
+import model.Product;
 import util.Access;
 import util.Web;
 
@@ -28,8 +29,15 @@ public final class InventoryServlet extends HttpServlet {
         if (!permitted(req, res)) return;
         res.setHeader("Cache-Control", "no-store");
         try {
-            if (req.getParameter("id") == null) {
-                req.setAttribute("inventory", inventory.list());
+            if ("new".equals(req.getParameter("action"))) {
+                showEdit(req, res, 0, 200);
+            } else if (req.getParameter("id") == null) {
+                String q = optional(req,"q",255);
+                String state = optional(req,"state",10);
+                String stock = optional(req,"stock",10);
+                if (!List.of("", "active", "inactive").contains(state) || !List.of("", "low").contains(stock))
+                    throw new IllegalArgumentException();
+                req.setAttribute("inventory", inventory.list(q,state,"low".equals(stock)));
                 req.getRequestDispatcher("/WEB-INF/views/inventory.jsp").forward(req, res);
             } else {
                 showEdit(req, res, integer(req, "id", 1), 200);
@@ -40,10 +48,12 @@ public final class InventoryServlet extends HttpServlet {
 
     private void showEdit(HttpServletRequest req, HttpServletResponse res, int id, int status)
             throws SQLException, IOException, ServletException {
-        InventoryDAO.Entry entry = inventory.find(id);
+        InventoryDAO.Entry entry = id > 0 ? inventory.find(id) : new InventoryDAO.Entry(
+                new Product(0, "", "", "", 0, "", "", 0), true, 0);
+        if (id == 0) entry.product().setStock(0);
         if (entry == null) { res.sendError(404); return; }
         Set<String> files = getServletContext().getResourcePaths("/images/");
-        List<String> assets = files.stream().map(path -> path.substring(1))
+        List<String> assets = (files == null ? Set.<String>of() : files).stream().map(path -> path.substring(1))
                 .filter(path -> path.equals(Web.image(path)) && !path.endsWith(".svg")).sorted().toList();
         req.setAttribute("entry", entry);
         req.setAttribute("assets", assets);
@@ -57,10 +67,12 @@ public final class InventoryServlet extends HttpServlet {
         if (!Access.validCsrf(req)) { res.sendError(403); return; }
         res.setHeader("Cache-Control", "no-store");
         try {
-            int id = integer(req, "id", 1);
+            int id = integer(req, "id", 0);
             try {
                 String name = field(req, "name", 255);
-                if (name.isBlank()) throw new IllegalArgumentException("Nhập tên sản phẩm.");
+                String brand = field(req,"brand",50), category = field(req,"category",50);
+                if (name.isBlank() || brand.isBlank() || category.isBlank())
+                    throw new IllegalArgumentException("Nhập tên, thương hiệu và danh mục sản phẩm.");
                 String specs = field(req, "specs", 6000);
                 if (specs.isBlank()) throw new IllegalArgumentException("Nhập ít nhất một thông số kỹ thuật.");
                 Set<String> labels = new HashSet<>();
@@ -73,19 +85,27 @@ public final class InventoryServlet extends HttpServlet {
                 if (gallery.isBlank()) throw new IllegalArgumentException("Chọn ít nhất một ảnh sản phẩm.");
                 Set<String> seen = new HashSet<>();
                 for (String path : gallery.lines().toList()) {
-                    if (!path.equals(Web.image(path)) || path.endsWith(".svg") || getServletContext().getResource("/" + path) == null || !seen.add(path))
+                    if (!path.equals(Web.image(path)) || path.endsWith(".svg") || !seen.add(path)
+                            || !(path.startsWith("media?name=") ? MediaServlet.exists(path.substring(11))
+                                : getServletContext().getResource("/" + path) != null))
                         throw new IllegalArgumentException("Chọn các ảnh khác nhau trong thư viện.");
                 }
                 String description = field(req,"description",4000);
                 if (description.isBlank()) throw new IllegalArgumentException("Nhập mô tả sản phẩm.");
-                InventoryDAO.Edit edit = new InventoryDAO.Edit(id, integer(req,"version",0), integer(req,"originalStock",0),
-                        name, integer(req,"price",1), integer(req,"stock",0), "1".equals(req.getParameter("active")),
-                        description, specs, gallery);
-                if (!inventory.save(edit)) {
+                int originalStock = id == 0 ? 0 : integer(req,"originalStock",0);
+                int stock = integer(req,"stock",0);
+                String reason = optional(req,"reason",255);
+                if (stock != originalStock && reason.isBlank()) throw new IllegalArgumentException("Nhập lý do thay đổi tồn kho.");
+                InventoryDAO.Edit edit = new InventoryDAO.Edit(id, integer(req,"version",0), originalStock,
+                        name, brand, category, integer(req,"price",1), stock, "1".equals(req.getParameter("active")),
+                        description, specs, gallery, reason);
+                int saved = inventory.save(edit, Access.current(req).getId());
+                if (saved == 0) {
                     req.setAttribute("problem", "Sản phẩm hoặc tồn kho vừa thay đổi. Đối chiếu dữ liệu mới bên dưới trước khi lưu.");
                     showEdit(req, res, id, 409);
                     return;
                 }
+                id = saved;
             } catch (IllegalArgumentException error) {
                 req.setAttribute("problem", error.getMessage());
                 req.setAttribute("keepInput", true);
@@ -109,5 +129,9 @@ public final class InventoryServlet extends HttpServlet {
         String value = req.getParameter(name);
         if (value == null || value.length() > maxLength) throw new IllegalArgumentException("Nội dung thiếu hoặc quá dài.");
         return value.trim().replace("\r\n", "\n");
+    }
+
+    private String optional(HttpServletRequest req, String name, int maxLength) {
+        return req.getParameter(name) == null ? "" : field(req,name,maxLength);
     }
 }
