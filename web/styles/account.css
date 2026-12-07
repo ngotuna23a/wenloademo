@@ -1,9 +1,6 @@
-.site-header .header-inner { gap: 24px; min-height: 88px; }
-.header-links { display: flex; gap: 20px; align-items: center; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.header-links a { display: inline-flex; min-height: 44px; align-items: center; color: #576172; transition: color .15s; }
-.header-links a:hover { color: #182d4d; }
-.site-header .header-search { flex: 1; max-width: 350px; min-width: 130px; margin-left: auto; background: #f4f5f7; border-radius: 12px; }
-.account-nav { display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 650; }
+.site-header .header-inner { display: grid; grid-template-columns: auto minmax(200px, 1fr) auto; gap: 32px; min-height: 88px; padding-block: 16px; }
+.site-header .header-search { width: 100%; max-width: 680px; min-width: 0; margin: 0; justify-self: center; background: #f4f5f7; border-radius: 12px; }
+.account-nav { display: flex; align-items: center; justify-self: end; gap: 16px; font-size: 13px; font-weight: 650; }
 .account-nav > a, .account-dropdown summary, .account-options a, .account-options button { display: inline-flex; align-items: center; min-height: 44px; }
 .account-signin, .account-dropdown summary { padding-inline: 14px; border: 1px solid #dce1e9; border-radius: 10px; color: #263e61; white-space: nowrap; background: white; }
 .account-dropdown { position: relative; }
@@ -35,20 +32,13 @@
 .profile-block { background: white; border: 1px solid #dce1e9; border-radius: 16px; padding: clamp(20px, 3vw, 32px); min-width: 0; }
 .profile-block h2 { font-size: 21px; letter-spacing: -.025em; }
 .profile-block textarea { width: 100%; font: inherit; resize: vertical; padding: 12px 13px; border: 1px solid #cdd5e1; border-radius: 9px; background: #fcfdff; }
-@media (max-width: 1150px) {
-    .site-header .header-inner { flex-wrap: wrap; gap: 12px 20px; padding-block: 16px; }
-    .header-links { order: 4; flex-basis: 100%; gap: 28px; border-top: 1px solid #e9ecf1; padding-top: 6px; }
-    .header-links a { min-height: 44px; }
-    .site-header .header-search { max-width: none; }
-}
 @media (max-width: 760px) {
     .profile-columns { grid-template-columns: 1fr; }
-    .site-header .header-inner { gap: 12px 10px; padding-block: 16px 10px; }
+    .site-header .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 10px; padding-block: 16px; }
     .account-nav { gap: 8px; margin-left: auto; font-size: 12px; }
     .account-nav .header-cart { gap: 5px; }
     .account-signin, .account-dropdown summary { padding-inline: 10px; }
-    .site-header .header-search { order: 3; flex: 1 1 100%; width: 100%; min-width: 0; }
-    .header-links { order: 4; gap: 22px; overflow-x: auto; width: 100%; padding-top: 4px; font-size: 12px; }
+    .site-header .header-search { grid-column: 1 / -1; grid-row: 2; max-width: none; }
     .account-dropdown summary span { max-width: 11ch; }
     .account-page { padding: 32px 16px 48px; }
     .profile-page { padding-block: 28px 44px; }

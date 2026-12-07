@@ -25,7 +25,7 @@
         if (open || window.innerWidth > 650) return;
         const launcher = launch.getBoundingClientRect();
         let top = window.innerHeight - 12 - launcher.height;
-        const actions = [...document.querySelectorAll('.buy-buttons, .checkout-button, .order-recap button[type="submit"]')]
+        const actions = [...document.querySelectorAll('.buy-buttons, .checkout-button, .order-recap button[type="submit"], .catalog-filters .filter-title')]
             .map(button => button.getBoundingClientRect())
             .filter(rect => rect.bottom > 0 && rect.top < window.innerHeight
                 && rect.left < launcher.right && rect.right > launcher.left)

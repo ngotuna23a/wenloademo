@@ -29,7 +29,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Khám phá loa và tai nghe tại TUNA SHOP. Chọn theo thương hiệu, nhu cầu và mức giá của bạn.">
     <title>Loa &amp; tai nghe — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css">
+    <link rel="stylesheet" href="styles/shop.css?v=storefront-2">
     <script src="scripts/catalog.js" defer></script>
     <script src="scripts/shop.js" defer></script>
 </head>
@@ -43,8 +43,17 @@
     </section>
     <% } %>
     <nav class="category-shortcuts" aria-label="Chọn nhanh danh mục">
-        <% for (String category : categories) { %>
-        <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>><span><%=Web.html(category)%></span></a>
+        <% java.util.Map<String,String> categoryImages = new java.util.HashMap<String,String>();
+           categoryImages.put("loa bluetooth", "images/catalog-go4-1.webp");
+           categoryImages.put("loa kéo", "images/catalog-club120-1.webp");
+           categoryImages.put("loa máy tính", "images/catalog-r1280db-1.webp");
+           categoryImages.put("loa wi-fi", "images/catalog-era100-1.webp");
+           categoryImages.put("tai nghe", "images/catalog-major5-1.webp");
+           for (String category : categories) { %>
+        <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>>
+            <span class="category-image"><img src="<%=Web.image(categoryImages.getOrDefault(category.trim().toLowerCase(Locale.ROOT), "images/placeholder.svg"))%>" alt="" width="64" height="64" loading="lazy"></span>
+            <span><%=Web.html(category)%></span>
+        </a>
         <% } %>
     </nav>
     <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
