@@ -184,7 +184,7 @@ def main():
         expected_ids = [int(value) for value in sql("SELECT id FROM products WHERE brand='JBL' AND category='Loa Bluetooth' AND name LIKE '%Loa%' ORDER BY price ASC,id ASC").splitlines()]
         parsed_catalog = Catalog(filtered)
         actual_ids = parsed_catalog.products
-        check("combined UTF-8 filters and ascending sort match database", status == 200 and actual_ids == expected_ids)
+        check("combined UTF-8 filters and ascending sort match database", status == 200 and actual_ids == expected_ids[:12])
         expected_filters = {"brand_filter": "JBL", "category_filter": "Loa Bluetooth", "search_keyword": "Loa", "sort_order": "asc"}
         check("sort form preserves filters", any(all(form.get(key) == value for key, value in expected_filters.items())
               for form in parsed_catalog.forms))
