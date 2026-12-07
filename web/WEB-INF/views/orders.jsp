@@ -18,8 +18,8 @@
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%=title%> — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css"></head>
 <body><%@include file="header.jspf"%>
-<% if (adminView) { %><%@include file="admin-nav.jspf"%><% } %>
-<main class="page-shell order-page">
+<main class="page-shell order-page<%=adminView ? " manager-orders" : ""%>">
+    <% if (adminView) { %><%@include file="admin-nav.jspf"%><% } %>
     <nav class="breadcrumb"><% if (order != null) { %><a href="<%=ordersUrl%>">← Danh sách đơn hàng</a>
         <% } else if (adminView) { %><a href="<%=root%>/admin">← Quản lý cửa hàng</a>
         <% } else { %><a href="<%=root%>/products">← Tiếp tục mua sắm</a><% } %></nav>
@@ -44,7 +44,7 @@
             <% for (Order row : orders) { %>
             <a class="order-list-row" href="<%=ordersUrl%>?id=<%=row.id()%>">
                 <div><strong><%=row.code()%></strong><small><%=date.format(row.createdAt().toLocalDateTime())%></small></div>
-                <span><%=Web.html(row.recipient())%></span><span class="order-status"><%=row.status().label%></span><strong><%=money.format(row.total())%></strong>
+                <span><%=Web.html(row.recipient())%></span><span class="order-status" data-status="<%=row.status()%>"><%=row.status().label%></span><strong><%=money.format(row.total())%></strong>
                 <span aria-hidden="true">→</span>
             </a>
             <% } %>
@@ -56,7 +56,7 @@
             <% if (resultsPage.hasNext()) { %><a class="button" href="<%=ordersUrl%>?<%=Web.html(query)%>&amp;page=<%=resultsPage.number()+1%>">Trang sau →</a><% } %>
         </nav><% } %>
     <% } else { %>
-    <p class="order-meta"><span class="order-status"><%=order.status().label%></span> <time><%=date.format(order.createdAt().toLocalDateTime())%></time></p>
+    <p class="order-meta"><span class="order-status" data-status="<%=order.status()%>"><%=order.status().label%></span> <time><%=date.format(order.createdAt().toLocalDateTime())%></time></p>
     <div class="delivery-layout">
         <section class="order-panel"><h2>Sản phẩm đã đặt</h2>
         <% for (Order.Line line : order.items()) { %>

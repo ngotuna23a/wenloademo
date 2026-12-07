@@ -18,10 +18,13 @@
             const label = document.createElement('span');
             label.textContent = (index === 0 ? 'Ảnh bìa · ' : '') + (uploaded.test(path) ? 'Ảnh tải lên' : path.substring(7));
             row.append(image, label);
+            const controls = document.createElement('div');
+            controls.className = 'image-controls';
             for (const [text, action] of [['Lên', -1], ['Xuống', 1], ['Bỏ', 0]]) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.textContent = text;
+                button.className = action === 0 ? 'image-remove' : 'image-move';
                 button.setAttribute('aria-label', text + ' ảnh ' + (index + 1));
                 button.disabled = index + action < 0 || index + action >= paths.length || (action === 0 && paths.length === 1);
                 button.onclick = () => {
@@ -29,8 +32,9 @@
                     if (action) paths.splice(index + action, 0, path);
                     draw();
                 };
-                row.append(button);
+                controls.append(button);
             }
+            row.append(controls);
             list.append(row);
         });
         field.value = paths.join('\n');

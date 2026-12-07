@@ -260,6 +260,108 @@
     font-size: 13px;
 }
 
+.support-workspace .support-inbox {
+    border-radius: 16px;
+    border-color: #dce3ed;
+}
+
+.support-workspace .support-refresh {
+    margin: 12px;
+    padding: 12px 16px;
+    min-height: 46px;
+    border: 1px solid #cbd6e4;
+    border-radius: 9px;
+    background: #f8fafd;
+    text-align: center;
+    font-weight: 650;
+}
+
+.support-workspace .support-refresh:hover {
+    background: #edf3fa;
+    border-color: #a9bed9;
+}
+
+.support-workspace .support-contact {
+    padding: 20px 18px;
+    transition: background .15s;
+}
+
+.support-workspace .support-contact:hover {
+    background: #f4f7fb;
+}
+
+.support-workspace .support-contact[aria-pressed="true"] {
+    background: #edf3fa;
+    box-shadow: inset 4px 0 #263e61;
+}
+
+.support-workspace .support-contact strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.support-workspace .support-count {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    font-size: 10px;
+}
+
+.support-workspace .support-admin {
+    border-radius: 16px;
+    border-color: #dce3ed;
+    background: #f6f8fc;
+}
+
+.support-admin .support-heading {
+    min-height: 72px;
+    padding: 20px 24px;
+    font-size: 16px;
+}
+
+.support-admin .support-messages {
+    padding: 24px;
+}
+
+.support-admin .support-compose {
+    align-items: center;
+    padding: 16px;
+    background: #fff;
+    gap: 12px;
+}
+
+.support-admin .support-compose textarea {
+    padding: 12px 14px;
+    border-color: #cbd6e4;
+    border-radius: 10px;
+    background: #fbfcfe;
+    line-height: 1.6;
+}
+
+.support-admin .support-compose textarea:focus {
+    border-color: #6a89b0;
+    outline: 3px solid #e3ecf8;
+}
+
+.support-admin .support-compose button {
+    min-width: 80px;
+}
+
+.support-admin .support-message p {
+    border: 1px solid #e1e7ef;
+    background: #fff;
+}
+
+.support-admin .support-message[data-own="true"] p {
+    border-color: #d6e7bf;
+    background: #e9f4d8;
+}
+
+.support-admin .support-status {
+    padding-inline: 18px;
+}
+
 @media(max-width:650px) {
     .support-widget {
         right: 12px;

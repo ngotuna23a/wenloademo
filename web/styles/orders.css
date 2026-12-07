@@ -53,3 +53,184 @@
     .order-filters label { flex: 1 1 130px; }
     .order-filters input, .order-filters select { width: 100%; }
 }
+.manager-orders h1 {
+    font-size: clamp(30px, 4vw, 42px);
+    line-height: 1.2;
+}
+
+.manager-orders .order-search {
+    max-width: 560px;
+    padding: 22px;
+    border: 1px solid #dce3ed;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.manager-orders .order-search label {
+    margin: 0 0 10px;
+}
+
+.manager-orders .order-search input {
+    min-width: 0;
+}
+
+.manager-orders .order-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto;
+    gap: 14px;
+    padding: 22px;
+}
+
+.manager-orders .order-filters input,
+.manager-orders .order-filters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    border-color: #cbd6e4;
+    border-radius: 9px;
+    color: #172033;
+}
+
+.manager-orders .order-filters label {
+    gap: 8px;
+    font-size: 13px;
+}
+
+.manager-orders .order-filters > a {
+    display: inline-flex;
+    align-self: end;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid #d4ddea;
+    border-radius: 9px;
+    color: #536782;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.manager-orders .order-filters > a:hover {
+    background: #f1f5fa;
+    border-color: #b4c4da;
+}
+
+.manager-orders .order-filters input:focus,
+.manager-orders .order-filters select:focus {
+    border-color: #6a89b0;
+    outline: 3px solid #e3ecf8;
+}
+
+.manager-orders .order-list-row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 150px 145px 20px;
+    gap: 20px;
+    padding: 22px 24px;
+}
+
+.manager-orders .order-list-row > div {
+    margin: 0;
+}
+
+.manager-orders .order-list-row > span:not(.order-status) {
+    overflow-wrap: anywhere;
+}
+
+.manager-orders .order-list-row > strong {
+    text-align: right;
+}
+
+.manager-orders .order-status {
+    justify-self: start;
+    min-height: 32px;
+    border-radius: 7px;
+    line-height: 1.5;
+}
+
+.manager-orders .order-status[data-status="PENDING"] {
+    color: #956117;
+    background: #fff7e7;
+    border-color: #f0dfbb;
+}
+
+.manager-orders .order-status[data-status="SHIPPING"] {
+    color: #355c96;
+    background: #edf3fc;
+    border-color: #d6e2f4;
+}
+
+.manager-orders .order-status[data-status="COMPLETED"] {
+    color: #26714d;
+    background: #edf8f1;
+    border-color: #cfe7d9;
+}
+
+.manager-orders .order-status[data-status="CANCELLED"] {
+    color: #8c5954;
+    background: #fbefed;
+    border-color: #ecd9d5;
+}
+
+.manager-orders .order-panel {
+    border-color: #dce3ed;
+    padding: 28px;
+}
+
+.manager-orders .order-panel > p {
+    color: #61718a;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 10px;
+}
+
+.manager-orders .order-state-form {
+    margin-top: 24px;
+    padding-top: 4px;
+    border-top: 1px solid #e6ebf3;
+}
+
+.manager-orders .order-state-form textarea {
+    min-height: 94px;
+    line-height: 1.7;
+}
+
+.manager-orders .order-pagination {
+    align-items: center;
+}
+
+@media (max-width: 1000px) {
+    .manager-orders .order-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .manager-orders .order-list-row {
+        grid-template-columns: 115px minmax(0, 1fr) 140px 120px 14px;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 700px) {
+    .manager-orders .order-search,
+    .manager-orders .order-filters,
+    .manager-orders .order-panel {
+        padding: 18px;
+    }
+    .manager-orders .order-list-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+        padding: 18px;
+    }
+    .manager-orders .order-list-row > div {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    .manager-orders .order-list-row .order-status {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .manager-orders .order-list-row > span:not(.order-status) {
+        grid-column: 1;
+    }
+    .manager-orders .order-list-row > strong {
+        grid-column: 2;
+    }
+}

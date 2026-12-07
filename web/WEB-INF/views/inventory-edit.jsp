@@ -17,29 +17,28 @@
 <%@include file="header.jspf"%>
 <main class="page-shell inventory">
     <%@include file="admin-nav.jspf"%>
-    <a class="text-link" href="<%=root%>/admin">← Danh sách sản phẩm</a>
-    <div class="inventory-heading"><h1><%=creating ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm"%></h1></div>
+    <div class="inventory-heading"><h1><%=creating ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm"%></h1><a class="button button-secondary" href="<%=root%>/admin/products">Về danh sách</a></div>
     <% if (request.getAttribute("problem") != null) { %><p class="edit-error" role="alert"><%=Web.html((String)request.getAttribute("problem"))%></p>
     <% } else if ("1".equals(request.getParameter("saved"))) { %><p class="notice notice-success" role="status">Đã lưu thay đổi.</p><% } %>
     <form class="edit-form" action="<%=root%>/admin/products" method="post">
         <input type="hidden" name="csrfToken" value="<%=Access.csrf(session)%>"><input type="hidden" name="id" value="<%=item.getId()%>">
         <input type="hidden" name="version" value="<%=Web.html(keep ? request.getParameter("version") : String.valueOf(entry.version()))%>"><input type="hidden" name="originalStock" value="<%=Web.html(keep ? request.getParameter("originalStock") : String.valueOf(item.getStock()))%>">
-        <section><h2>Thông tin bán hàng</h2>
+        <section class="edit-sales"><h2>Thông tin bán hàng</h2>
             <label>Tên sản phẩm<input name="name" required maxlength="255" value="<%=Web.html(keep ? request.getParameter("name") : item.getName())%>"></label>
             <div class="edit-pair"><label>Thương hiệu<input name="brand" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("brand") : item.getBrand())%>"></label>
             <label>Danh mục<input name="category" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("category") : item.getCategory())%>"></label></div>
             <div class="edit-pair"><label>Giá gốc (₫)<input type="number" name="price" min="1" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("price") : String.valueOf(item.getOriginalPrice()))%>"></label>
             <label>Tồn kho<input type="number" name="stock" min="0" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("stock") : String.valueOf(item.getStock()))%>"></label></div>
             <label>Lý do điều chỉnh tồn kho<input name="reason" maxlength="255" placeholder="Ví dụ: Nhập hàng đầu kỳ" value="<%=Web.html(keep ? request.getParameter("reason") : "")%>"></label>
-            <label>Giảm giá (%) <small>Nhập 0 để tắt khuyến mãi.</small><input type="number" name="discountPercent" min="0" max="100" required value="<%=Web.html(keep && request.getParameter("discountPercent") != null ? request.getParameter("discountPercent") : String.valueOf(item.getDiscountPercent()))%>"></label>
+            <label>Giảm giá (%)<input type="number" name="discountPercent" min="0" max="100" required value="<%=Web.html(keep && request.getParameter("discountPercent") != null ? request.getParameter("discountPercent") : String.valueOf(item.getDiscountPercent()))%>"><small>Nhập 0 để tắt khuyến mãi.</small></label>
             <label class="active-check"><input type="checkbox" name="active" value="1" <%=(keep ? "1".equals(request.getParameter("active")) : entry.active()) ? "checked" : ""%>> Đang bán trên cửa hàng</label>
         </section>
-        <section><h2>Nội dung sản phẩm</h2>
-            <label>Mô tả<textarea name="description" maxlength="4000" rows="3"><%=Web.html(keep ? request.getParameter("description") : item.getDescription())%></textarea></label>
-            <label>Thông số kỹ thuật <small>Mỗi dòng gồm tên thông số, dấu hai chấm và giá trị.</small><textarea name="specs" rows="6" maxlength="6000"><%=Web.html(keep ? request.getParameter("specs") : specs)%></textarea></label>
+        <section class="edit-content"><h2>Nội dung sản phẩm</h2>
+            <label>Mô tả<textarea name="description" maxlength="4000" rows="8"><%=Web.html(keep ? request.getParameter("description") : item.getDescription())%></textarea></label>
+            <label>Thông số kỹ thuật<textarea name="specs" rows="10" maxlength="6000"><%=Web.html(keep ? request.getParameter("specs") : specs)%></textarea><small>Mỗi dòng gồm tên thông số, dấu hai chấm và giá trị.</small></label>
             <% if (!item.getSourceUrl().isBlank()) { %><a class="text-link" href="<%=Web.html(item.getSourceUrl())%>" target="_blank" rel="noopener noreferrer">Đối chiếu nguồn hãng ↗</a><% } %>
         </section>
-        <section><h2>Ảnh sản phẩm</h2><p>Ảnh đầu tiên là ảnh bìa trên danh sách.</p>
+        <section class="edit-gallery"><h2>Ảnh sản phẩm</h2><p>Ảnh đầu tiên là ảnh bìa trên danh sách.</p>
             <label id="gallery-paths">Đường dẫn ảnh, mỗi dòng một ảnh<textarea name="gallery" rows="4" maxlength="4000"><%=Web.html(gallery)%></textarea></label>
             <div id="gallery-editor" data-root="<%=root%>" hidden><ol class="image-order"></ol>
                 <label>Tải ảnh từ thiết bị <small>JPG, PNG hoặc WebP tĩnh. Tối đa 5 MB mỗi ảnh.</small><input id="upload-image" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -48,6 +47,6 @@
                 <button class="button button-dark" type="button" id="add-asset">Thêm ảnh</button></div>
             </div>
         </section>
-        <button class="button button-accent" type="submit"><%=creating ? "Tạo sản phẩm" : "Lưu thay đổi"%></button>
+        <div class="edit-actions"><a class="button button-secondary" href="<%=root%>/admin/products">Hủy chỉnh sửa</a><button class="button button-accent" type="submit"><%=creating ? "Tạo sản phẩm" : "Lưu thay đổi"%></button></div>
     </form>
 </main><%@include file="footer.jspf"%></body></html>
