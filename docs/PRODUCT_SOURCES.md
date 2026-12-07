@@ -1,5 +1,52 @@
 # Nguồn sản phẩm và ảnh
 
+## Mô tả và thông số đầy đủ — đối chiếu ngày 2026-12-07
+
+Migration `sql/009-complete-product-content.sql` bổ sung nội dung cho 36 mẫu. Mỗi mẫu có ba đoạn mô tả viết lại và 10–12 dòng thông số theo tài liệu hãng. Nội dung hướng dẫn bố trí và tình huống sử dụng do cửa hàng biên soạn. Thời lượng pin và sạc là giá trị thử nghiệm hoặc công bố của nhà sản xuất, phụ thuộc chế độ và cách sử dụng thực tế.
+
+Mỗi trường mô tả/thông số được nâng cấp khi đang trống hoặc khớp nguyên bản seed. Chỉnh sửa riêng của quản lý được giữ theo từng trường, thư viện ảnh được giữ nguyên. Chạy lại migration giữ nội dung đã cập nhật. Các model gốc 1–15 được đối chiếu cả ID và tên seed, model bổ sung dùng `catalog_key`.
+
+| Model | Tài liệu dùng đối chiếu |
+|---|---|
+| Harman Kardon Aura Studio 4 | [Thông số hãng](https://www.harmankardon.com/AURASTUDIO4.html) |
+| JBL EON ONE Compact | [Datasheet chính hãng, bảng thông số trang 2](https://adn.harmanpro.com/site_elements/resources/20549_1606241065/EON%20ONE%20Compact%20Spec%20Sheet%20%281%29_original.pdf) |
+| JBL Authentics 300 | [Thông số hãng](https://www.jbl.com/AUTHENTICS-300.html) |
+| Bose Portable Smart Speaker | [Trang hãng gồm bảng thông số](https://www.bose.com/p/party/bose-portable-smart-speaker/PORTSS-SPEAKERWIRELESS-TRPBLK-120V-US.html) |
+| Denon Home 350 | [Thông số hãng](https://www.denon.com/en-us/product/wireless-speakers/denon-home-350/137286-01-00-101.html) |
+| Harman Kardon GO + PLAY 2016 | [Datasheet chính hãng](https://www.harmankardon.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw25ba943d/pdfs/Specification%20sheet%20-%20HK%20Go%20Plus%20Play%20%20%28English%29.pdf) |
+| Sony WH-1000XM5 | [Bảng thông số Sony](https://www.sony.com/electronics/support/wireless-headphones-bluetooth-headphones/wh-1000xm5/specifications) |
+| Sony SRS-XB13 | [Bảng thông số Sony](https://www.sony.com/electronics/support/speakers-wireless-speakers/srs-xb13/specifications) |
+| Apple AirPods Pro 2, Lightning 2022 | [Apple Support theo đúng phiên bản 2022](https://support.apple.com/en-ie/111851) |
+| Nanomax S-1000 | [Bảng thông số hãng](https://nanomax.com.vn/loa-keo-nanomax-s-1000/) |
+| Logitech Z623 | [Thông cáo Logitech](https://news.logitech.com/press-releases/news-details/2010/THX-Certified-Logitech-Speaker-System-Z623-Ready-to-Rock-the-House/default.aspx), [datasheet Logitech lưu tại nhà phân phối](https://au-cloud-production-media.s3.ap-southeast-2.amazonaws.com/productattach/l/o/logitech-z623-datasheet.pdf) |
+| Bose QuietComfort Ultra Headphones 2023 | [Hướng dẫn hãng, chế độ nghe và pin](https://assets.bose.com/content/dam/Bose_DAM/Web/consumer_electronics/global/products/headphones/QCUH-HEADPHONEARN/pdf/884885_OG_QCUH-HEADPHONEARN_ml.pdf), [hướng dẫn sạc Bose](https://support.bose.com/article/quietcomfort-ultra-headphones-charging-your-headphones) |
+| JBL Flip 6 | [Thông số hãng](https://www.jbl.com/FLIP-6-.html) |
+| Denon Home 250 | [Thông số hãng](https://www.denon.com/en-us/product/wireless-speakers/denon-home-250/137285-01-00-101.html) |
+| ACNOS CS450 | [Soncamedia, bảng thông số và tình trạng ngừng sản xuất](https://soncamedia.com/products/acnos-cs450) |
+| JBL Charge 5 | [Thông số hãng](https://www.jbl.com/CHARGE5-.html) |
+| JBL Xtreme 4 | [Thông số hãng, công suất phân biệt điện AC và pin](https://www.jbl.com/XTREME-4.html) |
+| JBL Go 4 | [Thông số hãng](https://www.jbl.com/GO-4.html) |
+| JBL Clip 5 | [Thông số hãng](https://www.jbl.com/CLIP-5.html) |
+| JBL PartyBox Club 120 | [Thông số hãng](https://www.jbl.com/PARTYBOX-CLUB-120.html) |
+| JBL PartyBox Stage 320 | [Thông số hãng](https://www.jbl.com/PARTYBOX-STAGE-320.html) |
+| JBL Tune 770NC | [Thông số hãng, pin theo ANC on/off](https://www.jbl.com/TUNE770NC.html) |
+| Marshall Emberton II | [Thông số hãng](https://www.marshall.com/us/en/product/emberton-ii) |
+| Marshall Middleton | [Thông số hãng](https://www.marshall.com/us/en/product/middleton) |
+| Marshall Acton III | [Thông số hãng](https://www.marshall.com/us/en/product/acton-iii) |
+| Marshall Stanmore III | [Thông số hãng](https://www.marshall.com/us/en/product/stanmore-iii) |
+| Marshall Woburn III | [Thông số hãng](https://www.marshall.com/us/en/product/woburn-iii) |
+| Marshall Emberton III | [Thông số hãng](https://www.marshall.com/us/en/product/emberton-iii) |
+| Marshall Willen II | [Thông số hãng](https://www.marshall.com/us/en/product/willen-ii) |
+| Marshall Major V | [Thông số hãng](https://www.marshall.com/us/en/product/major-v) |
+| Marshall Kilburn II | [Thông số hãng](https://www.marshall.com/us/en/product/kilburn-ii) |
+| Sonos Era 100 | [Thông số hãng](https://www.sonos.com/en-us/shop/era-100) |
+| Sonos Era 300 | [Thông số hãng](https://www.sonos.com/en-us/shop/era-300) |
+| Sonos Roam 2 | [Thông số hãng](https://www.sonos.com/en-us/shop/roam-2) |
+| Sonos Move 2 | [Thông số hãng](https://www.sonos.com/en-us/shop/move-2), [hướng dẫn sạc](https://support.sonos.com/en-gb/article/charging-sonos-move-2) |
+| Edifier R1280DB | [Thông số hãng](https://www.edifier.com/global/p/bookshelf-speakers/r1280db) |
+
+GO + PLAY dùng đúng datasheet 2016, AirPods Pro 2 dùng bản Lightning 2022, QuietComfort Ultra dùng bản đầu 2023. Công suất RMS, peak và PMPO có nhãn riêng. JBL Clip 5 ghi tối đa 12 giờ ở chế độ thường, thời gian dài hơn dùng Playtime Boost. Trang Edifier hiện ghi Bluetooth 5.1, nội dung giữ ghi chú phiên bản theo trang hãng. Các mục đơn vị bất nhất trên website hãng được bỏ khỏi bảng thay vì suy diễn giá trị.
+
 Đối chiếu ngày 2026-12-06. CatalogContent gắn nội dung gốc của 15 mẫu với product_id, giữ nguyên khi quản lý đổi tên. Mô tả được viết lại bằng tiếng Việt từ thông tin hãng. Giá hiện tại của ứng dụng là giá mẫu ban đầu của cửa hàng trong seed, chưa đối chiếu thành báo giá bán lẻ tại Việt Nam.
 
 Ảnh là tài sản của các hãng hoặc đơn vị vận hành website nguồn, được lưu local để trình diễn sản phẩm trong portfolio. Danh sách nguồn dưới đây ghi provenance, không xác nhận giấy phép phân phối lại ảnh hoặc sử dụng thương mại. Cần xác nhận quyền sử dụng trước khi phát hành ngoài phạm vi demo.
