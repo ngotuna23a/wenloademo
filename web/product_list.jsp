@@ -38,13 +38,13 @@
 <main class="page-shell">
     <% if (topSelling != null && !topSelling.isEmpty()) { Product hero = topSelling.get(0); %>
     <section class="hero">
-        <div class="hero-copy"><p class="eyebrow">TUNA AUDIO STORE</p><h1>Chọn loa hay.<br>Nghe theo cách bạn.</h1><p>Loa và tai nghe cho góc riêng, những chuyến đi và mọi cuộc vui.</p><a class="button button-dark" href="#catalog">Tìm âm thanh của bạn <span aria-hidden="true">↗</span></a></div>
+        <div class="hero-copy"><p class="eyebrow">TUNA AUDIO STORE</p><h1>Chọn loa hay.<br>Nghe theo cách bạn.</h1><p>Loa và tai nghe cho góc riêng, những chuyến đi và mọi cuộc vui.</p><a class="button button-dark" href="#catalog">Tìm âm thanh của bạn </a></div>
         <a class="hero-visual" href="products?id=<%=hero.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>" aria-label="Xem <%=Web.html(hero.getName())%>"><div class="hero-orbit"></div><img src="<%=Web.image(hero.getImageUrl())%>" alt="<%=Web.html(hero.getName())%>" fetchpriority="high" onerror="this.onerror=null;this.src='images/placeholder.svg';"><span class="hero-caption"><%=Web.html(hero.getBrand())%><span><%=Web.html(hero.getName())%></span></span></a>
     </section>
     <% } %>
     <nav class="category-shortcuts" aria-label="Chọn nhanh danh mục">
         <% for (String category : categories) { %>
-        <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>><span><%=Web.html(category)%></span><span aria-hidden="true">↗</span></a>
+        <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>><span><%=Web.html(category)%></span></a>
         <% } %>
     </nav>
     <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
@@ -72,19 +72,19 @@
             <% for (Product product : productList) { %>
             <article class="product-item">
                 <div class="product-image"><img src="<%=Web.image(product.getImageUrl())%>" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='images/placeholder.svg';"></div>
-                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><span><%=units.format(product.getStock())%> sản phẩm trong kho</span><span class="product-sales">Đã bán <%=units.format(product.getSalesCount())%></span></p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div><span class="card-arrow" aria-hidden="true">↗</span></div></div>
+                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><span><%=units.format(product.getStock())%> sản phẩm trong kho</span><span class="product-sales">Đã bán <%=units.format(product.getSalesCount())%></span></p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div></div></div>
             </article>
             <% } %>
         </div>
         <% if (catalog.pages() > 1) { %>
         <nav class="catalog-pager" aria-label="Phân trang sản phẩm">
-            <% if (catalog.page() > 1) { %><a class="button button-dark" rel="prev" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()-1%>#catalog">← Trang trước</a><% } %>
+            <% if (catalog.page() > 1) { %><a class="button button-dark" rel="prev" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()-1%>#catalog">Trang trước</a><% } %>
             <div class="page-numbers">
             <% for (int pageNumber = Math.max(1, catalog.page() - 2); pageNumber <= Math.min(catalog.pages(), catalog.page() + 2); pageNumber++) { %>
                 <a href="<%=Web.html(filterUrl)%>&amp;page=<%=pageNumber%>#catalog" aria-label="Trang <%=pageNumber%>" <%=pageNumber == catalog.page() ? "aria-current=\"page\"" : ""%>><%=pageNumber%></a>
             <% } %>
             </div>
-            <% if (catalog.page() < catalog.pages()) { %><a class="button button-dark" rel="next" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()+1%>#catalog">Trang sau →</a><% } %>
+            <% if (catalog.page() < catalog.pages()) { %><a class="button button-dark" rel="next" href="<%=Web.html(filterUrl)%>&amp;page=<%=catalog.page()+1%>#catalog">Trang sau</a><% } %>
         </nav><% } %>
         <% } %>
         </div>

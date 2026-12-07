@@ -76,7 +76,7 @@
 
 .manager-orders .order-filters {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
     gap: 14px;
     padding: 22px;
 }
@@ -123,7 +123,7 @@
 
 .manager-orders .order-list-row {
     display: grid;
-    grid-template-columns: 150px minmax(0, 1fr) 150px 145px 20px;
+    grid-template-columns: 150px minmax(0, 1fr) 150px 145px;
     gap: 20px;
     padding: 22px 24px;
 }
@@ -203,7 +203,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .manager-orders .order-list-row {
-        grid-template-columns: 115px minmax(0, 1fr) 140px 120px 14px;
+        grid-template-columns: 115px minmax(0, 1fr) 140px 120px;
         gap: 12px;
     }
 }

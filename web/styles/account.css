@@ -10,7 +10,6 @@
 .account-dropdown summary { cursor: pointer; list-style: none; gap: 8px; }
 .account-dropdown summary span { max-width: min(20vw, 16ch); overflow: hidden; text-overflow: ellipsis; }
 .account-dropdown summary::-webkit-details-marker { display: none; }
-.account-dropdown summary::after { content: '\25be'; font-size: 12px; color: #6a7687; }
 .account-dropdown summary:focus-visible { outline: 3px solid #6886b2; outline-offset: 3px; }
 .account-options { position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); min-width: 185px; background: white; border: 1px solid #dce1e9; padding: 6px; border-radius: 14px; box-shadow: 0 14px 40px #15243d16; }
 .account-options a, .account-options button { width: 100%; padding: 10px 12px; background: white; border: 0; border-radius: 8px; color: #263e61; font-size: 13px; text-align: left; }

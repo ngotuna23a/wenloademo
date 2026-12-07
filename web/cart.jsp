@@ -23,12 +23,12 @@
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell cart-page">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="products">← Tiếp tục mua sắm</a></nav>
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="products">Tiếp tục mua sắm</a></nav>
     <div class="section-heading"><div><p class="eyebrow">LỰA CHỌN CỦA BẠN</p><h1>Giỏ hàng</h1></div><p class="result-count"><%=cart.size()%> sản phẩm</p></div>
     <% if (request.getAttribute("cartError") != null) { %><p class="notice notice-error" role="alert"><%=Web.html((String)request.getAttribute("cartError"))%></p><% } %>
     <% if (request.getAttribute("reorderNotice") != null) { %><p class="notice notice-success" role="status"><%=Web.html((String)request.getAttribute("reorderNotice"))%></p><% } %>
     <% if (cart.isEmpty()) { %>
-    <section class="empty-state"><span class="empty-symbol" aria-hidden="true">♫</span><h2>Giỏ hàng đang chờ chất âm của bạn.</h2><p>Khám phá loa và tai nghe để tìm lựa chọn phù hợp.</p><a class="button button-accent" href="products">Khám phá sản phẩm →</a></section>
+    <section class="empty-state"><span class="empty-symbol" aria-hidden="true">♫</span><h2>Giỏ hàng đang chờ chất âm của bạn.</h2><p>Khám phá loa và tai nghe để tìm lựa chọn phù hợp.</p><a class="button button-accent" href="products">Khám phá sản phẩm</a></section>
     <% } else { %>
     <div id="cart-feedback" class="notice notice-error" role="alert" hidden></div>
     <form id="checkout-form" class="cart-layout" method="POST" action="products">
@@ -44,7 +44,7 @@
             </article>
             <% } %>
         </section>
-        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-total"><span>Tổng tiền</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Tiến hành đặt hàng →</button><p class="summary-note">Thanh toán khi nhận hàng (COD).</p><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
+        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-total"><span>Tổng tiền</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Tiến hành đặt hàng</button><p class="summary-note">Thanh toán khi nhận hàng (COD).</p><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
     </form>
     <% for (Product item : cart) { %><form method="POST" action="products" id="remove-<%=item.getId()%>"><input type="hidden" name="csrfToken" value="<%=csrf%>"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<%=item.getId()%>"></form><% } %>
     <% } %>

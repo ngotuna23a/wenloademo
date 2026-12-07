@@ -20,22 +20,21 @@
 <body><%@include file="header.jspf"%>
 <main class="page-shell order-page<%=adminView ? " manager-orders" : ""%>">
     <% if (adminView) { %><%@include file="admin-nav.jspf"%><% } %>
-    <nav class="breadcrumb"><% if (order != null) { %><a href="<%=ordersUrl%>">← Danh sách đơn hàng</a>
-        <% } else if (adminView) { %><a href="<%=root%>/admin">← Quản lý cửa hàng</a>
-        <% } else { %><a href="<%=root%>/products">← Tiếp tục mua sắm</a><% } %></nav>
+    <% if (order != null || !adminView) { %><nav class="breadcrumb"><% if (order != null) { %><a href="<%=ordersUrl%>">Danh sách đơn hàng</a>
+        <% } else { %><a href="<%=root%>/products">Tiếp tục mua sắm</a><% } %></nav><% } %>
     <h1><%=title%></h1>
     <% if (request.getAttribute("orderNotice") != null) { %><p role="status" class="notice notice-success"><%=Web.html((String)request.getAttribute("orderNotice"))%></p><% } %>
     <% if (request.getAttribute("orderError") != null) { %><p role="alert" class="notice notice-error"><%=Web.html((String) request.getAttribute("orderError"))%></p><% } %>
     <% if (order == null) { %>
         <% if (adminView) { %><form class="order-search" method="get" action="<%=ordersUrl%>"><label for="order-code">Tìm theo mã đơn</label><div><input id="order-code" name="id" placeholder="Ví dụ TS-125" required><button class="button button-dark">Tìm đơn</button></div></form><% } %>
-        <form class="order-filters" method="get" action="<%=ordersUrl%>">
+        <form class="order-filters" method="get" action="<%=ordersUrl%>" <%=adminView ? "data-auto-filter" : ""%>>
             <label>Trạng thái<select name="status"><option value="">Tất cả</option>
                 <% for (Order.Status option : Order.Status.values()) { %><option value="<%=option%>" <%=option.name().equals(stateFilter) ? "selected" : ""%>><%=option.label%></option><% } %>
             </select></label>
             <label>Từ ngày<input type="date" name="from" value="<%=Web.html(request.getParameter("from"))%>"></label>
             <label>Đến ngày<input type="date" name="to" value="<%=Web.html(request.getParameter("to"))%>"></label>
             <% if (adminView) { %><label>Điện thoại<input type="tel" name="phone" maxlength="20" value="<%=Web.html(request.getParameter("phone"))%>"></label><% } %>
-            <button type="submit" class="button button-dark">Lọc đơn</button><a href="<%=ordersUrl%>">Xóa bộ lọc</a>
+            <button type="submit" class="button button-dark" <%=adminView ? "data-filter-submit" : ""%>>Lọc đơn</button><a href="<%=ordersUrl%>">Xóa bộ lọc</a>
         </form>
         <% if (orders.isEmpty() && request.getAttribute("orderError") == null) { %>
         <section class="empty-state"><h2><%=request.getQueryString() != null ? "Không tìm thấy đơn phù hợp" : adminView ? "Chưa có đơn hàng" : "Bạn chưa có đơn hàng"%></h2>
@@ -45,15 +44,15 @@
             <a class="order-list-row" href="<%=ordersUrl%>?id=<%=row.id()%>">
                 <div><strong><%=row.code()%></strong><small><%=date.format(row.createdAt().toLocalDateTime())%></small></div>
                 <span><%=Web.html(row.recipient())%></span><span class="order-status" data-status="<%=row.status()%>"><%=row.status().label%></span><strong><%=money.format(row.total())%></strong>
-                <span aria-hidden="true">→</span>
+
             </a>
             <% } %>
         </div><% } %>
         <% if (resultsPage != null && (resultsPage.number() > 1 || resultsPage.hasNext())) { %>
         <nav aria-label="Phân trang đơn hàng" class="order-pagination">
-            <% if (resultsPage.number() > 1) { %><a class="button" href="<%=ordersUrl%>?<%=Web.html(query)%>&amp;page=<%=resultsPage.number()-1%>">← Trang trước</a><% } %>
+            <% if (resultsPage.number() > 1) { %><a class="button" href="<%=ordersUrl%>?<%=Web.html(query)%>&amp;page=<%=resultsPage.number()-1%>">Trang trước</a><% } %>
             <span>Trang <%=resultsPage.number()%></span>
-            <% if (resultsPage.hasNext()) { %><a class="button" href="<%=ordersUrl%>?<%=Web.html(query)%>&amp;page=<%=resultsPage.number()+1%>">Trang sau →</a><% } %>
+            <% if (resultsPage.hasNext()) { %><a class="button" href="<%=ordersUrl%>?<%=Web.html(query)%>&amp;page=<%=resultsPage.number()+1%>">Trang sau</a><% } %>
         </nav><% } %>
     <% } else { %>
     <p class="order-meta"><span class="order-status" data-status="<%=order.status()%>"><%=order.status().label%></span> <time><%=date.format(order.createdAt().toLocalDateTime())%></time></p>

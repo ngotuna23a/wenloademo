@@ -36,7 +36,7 @@
         <section class="edit-content"><h2>Nội dung sản phẩm</h2>
             <label>Mô tả<textarea name="description" maxlength="4000" rows="8"><%=Web.html(keep ? request.getParameter("description") : item.getDescription())%></textarea></label>
             <label>Thông số kỹ thuật<textarea name="specs" rows="10" maxlength="6000"><%=Web.html(keep ? request.getParameter("specs") : specs)%></textarea><small>Mỗi dòng gồm tên thông số, dấu hai chấm và giá trị.</small></label>
-            <% if (!item.getSourceUrl().isBlank()) { %><a class="text-link" href="<%=Web.html(item.getSourceUrl())%>" target="_blank" rel="noopener noreferrer">Đối chiếu nguồn hãng ↗</a><% } %>
+            <% if (!item.getSourceUrl().isBlank()) { %><a class="text-link" href="<%=Web.html(item.getSourceUrl())%>" target="_blank" rel="noopener noreferrer">Đối chiếu nguồn hãng</a><% } %>
         </section>
         <section class="edit-gallery"><h2>Ảnh sản phẩm</h2><p>Ảnh đầu tiên là ảnh bìa trên danh sách.</p>
             <label id="gallery-paths">Đường dẫn ảnh, mỗi dòng một ảnh<textarea name="gallery" rows="4" maxlength="4000"><%=Web.html(gallery)%></textarea></label>

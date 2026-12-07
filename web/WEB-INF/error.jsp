@@ -51,7 +51,7 @@
             <h1 id="error-title"><%=title%></h1>
             <p class="error-description"><%=message%></p>
             <div class="error-actions">
-                <a class="button button-accent" href="<%=request.getContextPath()%>/products">Về cửa hàng →</a>
+                <a class="button button-accent" href="<%=request.getContextPath()%>/products">Về cửa hàng</a>
                 <% if (code == 403) { %><a class="button" href="<%=request.getContextPath()%>/login">Đăng nhập</a>
                 <% } else { %><a class="button" href="<%=request.getContextPath()%>/products?action=cart">Xem giỏ hàng</a><% } %>
             </div>

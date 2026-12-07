@@ -17,7 +17,7 @@
 <title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css"></head>
 <body><%@include file="header.jspf"%>
 <main class="page-shell order-page">
-    <nav class="breadcrumb"><a href="<%=root%>/<%=draft.buyNow() ? "products?id=" + draft.lines().get(0).id() : "products?action=cart"%>"><%=draft.buyNow() ? "← Quay lại sản phẩm" : "← Quay lại giỏ hàng"%></a></nav>
+    <nav class="breadcrumb"><a href="<%=root%>/<%=draft.buyNow() ? "products?id=" + draft.lines().get(0).id() : "products?action=cart"%>"><%=draft.buyNow() ? "Quay lại sản phẩm" : "Quay lại giỏ hàng"%></a></nav>
     <h1>Đặt hàng</h1>
     <% if (request.getAttribute("orderError") != null) { %>
     <p class="notice notice-error" role="alert"><%=Web.html((String) request.getAttribute("orderError"))%></p>

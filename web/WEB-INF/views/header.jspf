@@ -8,6 +8,7 @@
 %>
 <link rel="stylesheet" href="<%=navRoot%>/styles/account.css">
 <link rel="stylesheet" href="<%=navRoot%>/styles/management.css">
+<script src="<%=navRoot%>/scripts/management-filters.js" defer></script>
 <header class="site-header">
     <div class="header-inner">
         <a class="brand" href="<%=navRoot%>/products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></a>
@@ -24,14 +25,14 @@
         <nav class="account-nav" aria-label="Tài khoản và giỏ hàng">
             <% if (navAccount == null || !navAccount.isAdmin()) { %>
                 <a class="header-cart" href="<%=navRoot%>/products?action=cart">Giỏ hàng <span class="cart-count"><%=navUnits%></span></a>
-            <% } else { %>
-                <a href="<%=navRoot%>/admin/dashboard">Quản lý</a>
             <% } %>
             <% if (navAccount == null) { %>
                 <a class="account-signin" href="<%=navRoot%>/login">Đăng nhập</a>
             <% } else { %>
                 <details class="account-dropdown"><summary><span><%=Web.html(navAccount.getName())%></span></summary>
                     <div class="account-options">
+                        <% if (navAccount.isAdmin()) { %><a href="<%=navRoot%>/admin/dashboard">Quản lý</a><% } %>
+                        <a href="<%=navRoot%>/products">Cửa hàng</a>
                         <% if (!navAccount.isAdmin()) { %><a href="<%=navRoot%>/profile">Hồ sơ của tôi</a><a href="<%=navRoot%>/orders">Đơn của tôi</a><% } %>
                         <form action="<%=navRoot%>/logout" method="post"><input type="hidden" name="csrfToken" value="<%=Web.html(Access.csrf(session))%>"><button type="submit">Đăng xuất</button></form>
                     </div>

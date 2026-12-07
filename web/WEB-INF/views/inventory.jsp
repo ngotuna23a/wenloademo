@@ -10,11 +10,11 @@
     <%@include file="admin-nav.jspf"%>
     <p class="eyebrow">QUẢN LÝ CỬA HÀNG</p>
     <div class="inventory-heading"><h1>Sản phẩm</h1><a class="button button-accent" href="<%=root%>/admin/products?action=new">Thêm sản phẩm</a></div>
-    <form class="stock-filter" action="<%=root%>/admin/products" method="get">
+    <form class="stock-filter" action="<%=root%>/admin/products" method="get" data-auto-filter>
         <label>Tìm sản phẩm<input name="q" type="search" placeholder="Tên, thương hiệu hoặc danh mục" maxlength="255" value="<%=Web.html(request.getParameter("q"))%>"></label>
         <label>Trạng thái<select name="state"><option value="">Tất cả</option><option value="active" <%="active".equals(request.getParameter("state")) ? "selected" : ""%>>Đang bán</option><option value="inactive" <%="inactive".equals(request.getParameter("state")) ? "selected" : ""%>>Ngừng bán</option></select></label>
         <label>Tồn kho<select name="stock"><option value="">Tất cả</option><option value="low" <%="low".equals(request.getParameter("stock")) ? "selected" : ""%>>Hàng sắp hết (&lt; 10)</option></select></label>
-        <button class="button button-dark" type="submit">Tìm kiếm</button>
+        <button class="button button-dark" type="submit" data-filter-submit>Tìm kiếm</button>
         <a class="text-link" href="<%=root%>/admin/products">Xóa bộ lọc</a>
     </form>
     <p class="inventory-count"><%=inventory.size()%> sản phẩm trong danh mục</p>
@@ -26,7 +26,7 @@
             <span class="inventory-product"><small><%=Web.html(item.getBrand())%></small><strong><%=Web.html(item.getName())%></strong></span>
             <span><%=money.format(item.getPrice())%><% if (item.getDiscountPercent() > 0) { %><small class="inventory-promotion">−<%=item.getDiscountPercent()%>%</small><% } %></span><span>Tồn <strong><%=item.getStock()%></strong></span>
             <span class="availability <%=row.active() ? "" : "inactive"%>"><%=row.active() ? "Đang bán" : "Ngừng bán"%></span>
-            <span class="edit-link">Chỉnh sửa →</span>
+            <span class="edit-link">Chỉnh sửa</span>
         </a></li>
     <% } %></ul>
 </main><%@include file="footer.jspf"%></body></html>

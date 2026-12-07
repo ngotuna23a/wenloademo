@@ -29,14 +29,14 @@
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell detail-page">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="<%=Web.html(catalogReturn)%>">← Quay lại sản phẩm</a><span aria-hidden="true">/</span><span><%=Web.html(product.getCategory())%></span><span aria-hidden="true">/</span><span><%=Web.html(product.getName())%></span></nav>
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="<%=Web.html(catalogReturn)%>">Quay lại sản phẩm</a><span aria-hidden="true">/</span><span><%=Web.html(product.getCategory())%></span><span aria-hidden="true">/</span><span><%=Web.html(product.getName())%></span></nav>
     <div class="cart-toast" role="status" aria-live="polite" <%=added ? "data-show-toast" : "hidden"%>>Đã thêm vào giỏ hàng</div>
     <p class="purchase-feedback" role="alert" hidden></p>
     <section class="detail-grid">
         <div class="product-gallery" data-gallery>
             <a class="detail-media gallery-zoom" href="<%=Web.image(gallery[0])%>" aria-label="Phóng to ảnh sản phẩm">
                 <img src="<%=Web.image(gallery[0])%>" alt="<%=Web.html(product.getName())%>" fetchpriority="high" width="700" height="700" onerror="this.onerror=null;this.src='images/placeholder.svg';">
-                <span class="zoom-label" aria-hidden="true">⤢ Phóng to</span>
+                <span class="zoom-label" aria-hidden="true">Phóng to</span>
             </a>
             <% if (gallery.length > 1) { %>
             <div class="gallery-strip" aria-label="Ảnh sản phẩm">
@@ -51,9 +51,9 @@
                 <form method="dialog"><button class="button button-dark" aria-label="Đóng ảnh phóng to">Đóng ×</button></form>
                 <img alt="<%=Web.html(product.getName())%>" width="900" height="760">
                 <div class="gallery-controls">
-                    <% if (gallery.length > 1) { %><button type="button" data-previous aria-label="Ảnh trước">←</button><% } %>
+                    <% if (gallery.length > 1) { %><button type="button" data-previous aria-label="Ảnh trước">Trước</button><% } %>
                     <span data-gallery-count aria-live="polite"></span>
-                    <% if (gallery.length > 1) { %><button type="button" data-next aria-label="Ảnh tiếp theo">→</button><% } %>
+                    <% if (gallery.length > 1) { %><button type="button" data-next aria-label="Ảnh tiếp theo">Sau</button><% } %>
                 </div>
             </dialog>
         </div>
