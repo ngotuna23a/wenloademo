@@ -4,6 +4,8 @@ Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách c
 
 Catalog mặc định có **36 mẫu**, chia **12 sản phẩm/trang**. UI khách hàng và quản lý dùng cùng hệ màu navy, nền sáng, form và navigation responsive. Mỗi sản phẩm có3 ảnh và thông số trực tiếp.
 
+Khuyến mãi khởi tạo một lần ở mức ngẫu nhiên 5–15% cho mỗi sản phẩm hiện có. Quản lý sửa mức giảm trong form sản phẩm, nhập 0 để tắt. Giá gốc lưu riêng, giá sau giảm dùng cho bộ lọc, sắp xếp, giỏ và checkout, làm tròn xuống đến đồng. Đơn đã đặt giữ giá tại thời điểm mua. Sản phẩm tạo mới có mức giảm mặc định 0%.
+
 ![Giao diện catalog](docs/screenshots/catalog-desktop.png)
 
 ## Chạy trên Windows
@@ -25,6 +27,8 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/db/005-order-history.sql;
    SOURCE D:/Webbanloa/sql/006-expanded-catalog.sql;
    SOURCE D:/Webbanloa/sql/007-support-chat.sql;
+   SOURCE D:/Webbanloa/sql/008-product-promotions.sql;
+   SOURCE D:/Webbanloa/sql/009-complete-product-content.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
