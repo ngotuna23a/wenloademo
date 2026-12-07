@@ -75,3 +75,19 @@ Commits chức năng 1a880c8, 8d26605, 2337614, 6d70627, 2413a63. Git push trư�
 Đã gỡ chọn vai ở giao diện và backend. Login bằng username/password, tài khoản cũ tiếp tục đăng nhập email. Đăng ký tạo CUSTOMER, có xác nhận mật khẩu, validation, CSRF, unique username/email và PBKDF2 salt riêng. Có link qua lại login/register giữ bước checkout. Hai tài khoản local managerdemo/manager123 và customerdemo/customer123, giữ ID và lịch sử đơn của seed cũ. Database hiện có chạy sql/002-account-usernames.sql rồi scripts/local-accounts.sql.
 
 PASS build Java17,38 regression,22 auth assertions, registration HTTP/database validation/duplicates/hash/permissions/logout và Chrome E2E nhập credentials cả hai vai. Tài khoản đăng ký bình thường local_only=false. Cập nhật seed trên DB local webloa và bản chạy18080. Kết quả lịch sử picker bên trên mô tả phiên bản trước.
+
+
+## Hoàn tất kế hoạch mở rộng module — 2026-12-07
+
+Các đợt1–3 có commit72feb15 gồm thêm sản phẩm, sửa brand/category, upload ảnh ngoài WAR, audit nhập/điều chỉnh tồn, catalog phân trang12/màn hình, filter giá/còn hàng/mới nhất, facets từ DB, related products, hồ sơ/địa chỉ/đổi mật khẩu và cart theo tài khoản. Đợt4–5 commitcaf79ab gồm filter/phân trang đơn, customer cancel pending, reorder theo giá/tồn hiện tại, timeline actor/time/note, stock movements trong transaction đặt/hủy. Đợt6 commit59ae8a4 gồm dashboard có link thao tác, doanh thu/bán chạy chỉ từ đơn hoàn tất, biểu đồ30 ngày theo ngày đặt và ledger phân trang.
+
+Migrations additive chạy theo thứ tự003-catalog,004-customer,005-order-history sau các bảng cũ. 005 chỉ backfill mốc tạo đơn chắc chắn. Lịch sử trạng thái/tồn bắt đầu ghi đầy đủ từ lần nâng cấp này. Ảnh upload mặc định catalina.base/shop-uploads hoặc SHOP_UPLOAD_DIR, giữ qua redeploy. Giới hạn5MB,8192px/chiều,16MP, JPG/PNG giải mã, WebP kiểm tra cấu trúc static vì runtime không có decoder. File upload chưa dùng được giữ lại để tránh xóa nội dung người dùng.
+
+PASS build Java17 và38 Java regression. PASS51 HTTP/realDB legacy cập nhật phân trang và giữ số lượng đã review trong cart. PASS18 advanced orders HTTP/DB, gồm giỏ bị giảm ở session khác chặn confirm, timeline/actor/note, own cancellation/restock once, reorder và filter/date/phone/pagination. PASS profile HTTP, upload/catalog/inventory HTTP và dashboard đối chiếu dữ liệu khác0 với database. PASS5 JDBC cart integration checks gồm concurrent CAS, merge retry, rollback và cap999. Chrome PASS4 viewport catalog/detail/cart/dashboard/editor, filter/page, gallery, quantity race, COD/đổi vai, upload preview thật, ledger và profile mobile. Ảnh PNG được cập nhật. Các fixture DB đã cleanup/restore, test upload nằm trong build/redesign-verify/shop-uploads ignored.
+
+Tự review phát hiện nguy cơ confirm draft sau khi cart thay đổi ở phiên khác. Đã khóa account và kiểm quantity trong transaction, đồng bộ lượng khách review vào persisted cart trước confirm, bổ sung regression HTTP. Luồng GET cart lúc DB mất kết nối vẫn hiển thị snapshot và thông báo cần kiểm tra lại, các thao tác đặt hàng vẫn yêu cầu DB. Review độc lập cuối đợt chưa hoàn tất vì subagent dừng do giới hạn credit, root đã tự review và kiểm thử tích hợp như trên.
+
+Sau triển khai dùng link18080 và tài khoản managerdemo/manager123, customerdemo/customer123. Nội dung mẫu giá/tồn và phí giao hàng0 được giữ theo quyết định lượt trước. Runtimepublic/TLS, quyền thương mại ảnh và load benchmark vẫn là phạm vi chưa xác minh.
+
+
+Triển khai cuối đã apply003/004/005 vào DB local webloa, redeploy WAR và xác nhận GET catalog/page2/register cùng đăng nhập cả hai tài khoản vào dashboard/profile HTTP200. Ảnh upload trên instance kiểm thử vẫn HTTP200 sau redeploy. Bản18080 được giữ chạy cho Owner.

@@ -1,6 +1,6 @@
 # TUNA SHOP — Web bán loa
 
-Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách có thể lọc catalog, xem chi tiết, thêm vào giỏ, đặt hàng COD và theo dõi đơn. Quản lý dùng khu vực riêng để cập nhật sản phẩm, tồn kho và trạng thái đơn.
+Cửa hàng loa và tai nghe xây bằng Java 17, Servlet/JSP và JDBC. Khách có thể lọc giá/tồn kho, xem ảnh và sản phẩm liên quan, lưu giỏ theo tài khoản, đặt COD và theo dõi đơn. Quản lý có khu vực riêng để thêm sản phẩm, upload ảnh, điều chỉnh tồn, xử lý đơn và xem dashboard.
 
 ![Giao diện catalog](docs/screenshots/catalog-desktop.png)
 
@@ -18,6 +18,9 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/scripts/accounts.sql;
    SOURCE D:/Webbanloa/sql/002-account-usernames.sql;
    SOURCE D:/Webbanloa/db/orders.sql;
+   SOURCE D:/Webbanloa/sql/003-catalog.sql;
+   SOURCE D:/Webbanloa/sql/004-customer.sql;
+   SOURCE D:/Webbanloa/db/005-order-history.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
@@ -35,7 +38,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    .\scripts\build.ps1 -TomcatHome $env:CATALINA_HOME
    ```
 
-   Tách tài khoản chạy app khỏi tài khoản migration. App đọc/ghi `accounts`, đọc/cập nhật `products`, đọc/ghi `product_content`, `orders` và `order_items`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
+   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
 
 3. Với Tomcat local riêng, copy `dist/Webbanloa.war` vào `webapps`, chạy `bin\catalina.bat run` và mở [catalog local](http://127.0.0.1:8080/Webbanloa/products). Instance dành cho buổi trình diễn của repo dùng [port 18080](http://127.0.0.1:18080/Webbanloa/products) khi được bật.
 
@@ -58,6 +61,12 @@ Database hiện có cần chạy `sql/002-account-usernames.sql` trước `scrip
 
 ## Cấu trúc và kiểm thử
 
+Khách mở **Hồ sơ** từ menu tài khoản để lưu địa chỉ giao hàng và đổi mật khẩu. Giỏ hợp nhất khi đăng nhập, giữ lại khi quay lại bằng phiên mới. Trong **Đơn của tôi**, khách lọc trạng thái, xem timeline, mua lại với giá/tồn hiện tại và hủy đơn đang chờ xác nhận.
+
+Quản lý mở **Tổng quan**, **Sản phẩm**, **Đơn hàng** hoặc **Lịch sử tồn kho**. Doanh thu và bán chạy chỉ tính đơn hoàn tất. Điều chỉnh tồn cần lý do, lịch sử ghi người thực hiện và thời gian. Danh sách đơn lọc theo ngày, trạng thái và số điện thoại.
+
+Upload nhận JPG, PNG và WebP tĩnh, tối đa5MB/ảnh, tối đa8192px mỗi chiều và16triệu pixel. Đặt environment `SHOP_UPLOAD_DIR` vào thư mục lưu ảnh lâu dài có quyền ghi cho Tomcat. Mặc định dùng `shop-uploads` trong `catalina.base`, nằm ngoài WAR nên giữ ảnh khi redeploy. Backup thư mục này cùng database. JPG/PNG được giải mã kiểm tra, WebP được kiểm tra cấu trúc RIFF/VP8 vì Java17 chưa có decoder tích hợp. Các file upload chưa gắn sản phẩm được giữ trong thư mục upload.
+
 - `src/java/controller` xử lý HTTP, session và phân quyền. `src/java/model` chứa entity, JDBC và transaction. JSP hiển thị nội dung, CSS/JavaScript và ảnh local nằm trong `web`.
 - Đặt hàng ghi đơn, dòng hàng và tồn kho trong một transaction. Bảng đơn có khóa duy nhất theo khách và yêu cầu đặt hàng. Session giữ giỏ khi đăng nhập. Đăng xuất kết thúc phiên.
 - Chạy regression Java bằng `scripts/test.ps1`. Dùng instance và database **bản sao** cho integration test. Các script HTTP gọi trực tiếp shop đang chạy. Các test thay đổi fixture cần đúng cờ và database theo hướng dẫn của script.
@@ -65,6 +74,17 @@ Database hiện có cần chạy `sql/002-account-usernames.sql` trước `scrip
 - Chạy `node test/browser_smoke.mjs http://127.0.0.1:18081/Webbanloa` khi Chrome DevTools đang chạy trên loopback port 19222. Ảnh PNG trong `docs/screenshots` ghi giao diện hiện tại. GIF giữ lượt redesign trước. Thêm `--disposable-commerce` để kiểm tra COD và đổi vai trên instance bản sao port18081, test tạo đơn rồi hủy hoàn tồn.
 
 Inventory smoke dùng `python -B test/inventory_smoke.py --url http://127.0.0.1:18081/Webbanloa --disposable-db webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe`. HTTP/database smoke dùng `python -B test/http_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe --disposable-db`. Chạy tuần tự các test có fixture database.
+
+Các test bổ sung chạy trên cùng instance bản sao18081 và database `webloa_redesign_verify`.
+
+```powershell
+python -B test/catalog_inventory_smoke.py --mysql-bin C:\xampp\mysql\bin\mysql.exe
+python -B test/profile_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe
+python -B test/advanced_orders_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe
+python -B test/dashboard_smoke.py --mysql-bin C:\xampp\mysql\bin\mysql.exe
+```
+
+`test/CartPersistenceIT.java` kiểm tra JDBC merge retry, rollback và hai cập nhật giỏ đồng thời. Chỉ chạy khi DB_URL trỏ database bản sao loopback13316. Migration005 backfill mốc tạo đơn cũ, lịch sử chuyển trạng thái và biến động tồn được ghi từ lần nâng cấp này.
 
 ## Phạm vi triển khai
 

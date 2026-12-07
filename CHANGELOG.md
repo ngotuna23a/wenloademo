@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 — Vận hành sản phẩm, tài khoản và đơn hàng
+
+- Thêm sản phẩm mới, brand/category, upload durable images và lý do/audit điều chỉnh tồn.
+- Catalog phân trang12, lọc giá/còn hàng/mới nhất, facets DB và related products.
+- Profile/default address/password và cart lưu theo tài khoản, merge retry, concurrent update checks.
+- Đơn có filters/pagination/timeline, customer reorder/cancel, atomic stock movements.
+- Dashboard doanh thu/bán chạy đơn hoàn tất, low-stock, chart30 ngày và ledger.
+- Java38/38,HTTP51/51,advanced orders18/18,JDBC cart5/5,profile/upload/dashboard và Chrome E2E PASS.
+
+
 ## 2026-12-07 — Catalog, tài khoản và quản lý đơn
 
 - Lọc tức thì, thẻ bấm toàn vùng, 3 ảnh/model và thông số trực tiếp.

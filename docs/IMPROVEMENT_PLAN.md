@@ -70,3 +70,17 @@ Connector/J đã có tại web/WEB-INF/lib để build không phụ thuộc gene
 |5 Quản lý|Sửa nội dung/giá/tồn/ảnh, ngừng bán, xử lý đơn|Inventory smoke, review độc lập, Chrome E2E|
 
 Quyết định thực hiện dùng giao hàng miễn phí, nhận SĐT Việt Nam và ảnh từ thư viện local. Tồn ban đầu20/mẫu cho bộ seed. Runtime public và quyền thương mại ảnh cần xử lý trước phát hành public.
+
+
+## Nghiệm thu kế hoạch6 đợt — 2026-12-07
+
+| Đợt | Trạng thái | Kết quả |
+|---|---|---|
+|1 Quản lý sản phẩm|Hoàn tất|Thêm sản phẩm, brand/category, upload preview, lọc sản phẩm, stock reason/audit|
+|2 Catalog/detail|Hoàn tất|Price/in-stock/newest, database pagination12, facets và related|
+|3 Tài khoản/cart|Hoàn tất|Profile/default address/password, persisted cart, merge retry/CAS|
+|4 Khách đặt hàng|Hoàn tất|Giá/tồn trong giỏ, success/order code, filters/timeline, reorder/pending cancel|
+|5 Quản lý đơn/tồn|Hoàn tất|Date/status/phone filters, pagination, actor/time/note, stock ledger|
+|6 Dashboard/UI|Hoàn tất|Action links, completed revenue/bestsellers, low-stock, responsive admin nav|
+
+Chi tiết kiểm thử và giới hạn nằm trong HANDOFF. Chart dùng30 ngày theo ngày tạo đơn, chỉ tính đơn đã hoàn tất. Stock thấp định nghĩa≤5, còn hàng làstock>0. Upload≤5MB,8192px/chiều,16MP. Lịch sử trước migration chỉ backfill thời điểm tạo đơn, các mốc sau bắt đầu ghi thật.

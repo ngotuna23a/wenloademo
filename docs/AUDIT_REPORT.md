@@ -150,3 +150,12 @@ Tomcat9 còn tương thích `javax.servlet`, nhưng9.0 cũng có [mốc kết th
 Các findings trước về filter phải xác nhận, vùng card khó bấm, ảnh đơn, nội dung phụ thuộc tên, checkout thiếu order ledger và thiếu auth/admin đã được xử lý qua 5 đợt. Thêm schema additive cho content/inventory/accounts/orders và các route khách/quản lý. Checkout transaction/idempotency và kiểm quyền được xác minh bằng MariaDB thật. Review độc lập bắt lỗi validation retry ghi đè tồn và nội dung rỗng phục hồi seed, đã sửa và chạy inventory smoke lại PASS.
 
 Kết quả cuối Java38/38, HTTP/DB50/50, auth25/25 trên app đầy đủ, Chrome desktop/mobile/E2E và inventory smoke PASS. Xem HANDOFF cho phạm vi, cách chạy và giới hạn. Bộ dữ liệu giá/tồn phục vụ trình diễn local, quyền sử dụng ảnh thương mại và runtime public tiếp tục cần xác nhận.
+
+
+## Audit sau mở rộng module — 2026-12-07
+
+Đã xử lý các khoảng trống vận hành gồm thiếu create product/upload, facets cố định, catalog/đơn tải toàn bộ, cart theo session, thiếu profile/default delivery/password update, thiếu customer cancel/reorder, timeline/audit và dashboard.
+
+Tính nhất quán được kiểm tra bằng transaction đặt/hủy kèm history/movements, account row lock khi merge/replace/confirm, optimistic cart compare và stock/version trên form quản lý. Checkout hiện đối chiếu cả tồn/giá và persisted cart, gửi lại cùng request key vẫn trả đơn cũ. Profile password update dùng PBKDF2 và compare hash gốc để ngăn hai cập nhật đè nhau.
+
+Kết quả38 Java regression,51 HTTP/DB,18 advanced order checks,5 JDBC concurrency/rollback, profile/catalog-inventory/dashboard smoke và Chrome E2E đềuPASS. Root tự review tích hợp sau khi subagent không hoàn tất review cuối do credit. Chưa kiểm tải, public deployment hoặc quyền thương mại ảnh. Upload WebP kiểm tra container/header, JPG/PNG có decode; file upload chưa gắn sản phẩm được giữ lại.
