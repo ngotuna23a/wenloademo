@@ -138,3 +138,5 @@ Commit fb4280e sửa editor dùng toàn bộ chiều rộng, hai cột bán hàn
 PASS build Java17,13 promotion HTTP/database gồm lưu form quản lý và rollback validation. Chrome kiểm tra8màn hình trên360/390/768/1280/1440, không tràn trang hoặc input vượt label, control tối thiểu44px, căn hàng input, gallery thêm/giải mã ảnh/đổi thứ tự và native validation giữ token chỉnh sửa. Kiểm tra riêng form đơn PENDING trên5kích thước, select/note/nút cập nhật vừa khung và không submit. Fixture đơn chỉ tạo trong clone, đã xóa đúng ID/UUID và xác nhận0 bản ghi. Root đã xem ảnh editor/list/order và xác nhận bản18080 trên390/1280 gồm font400 và nút xóa bộ lọc có viền. Không có lỗi kiểm tra còn mở.
 
 Đã deploy bản quản lý mới lên18080, ảnh dashboard/editor/list trong docs/screenshots cập nhật. Test/manager_ui_smoke.mjs là kiểm tra bố cục quản lý qua Chrome CDP, dùng instance kiểm thử18081.
+
+Theo yêu cầu Owner, ngưỡng hàng sắp hết đổi thành stock<10. Bộ lọc danh sách và chỉ số dashboard cùng hiển thị Hàng sắp hết (<10), bao gồm0–9. Build PASS, HTTP/database clone kiểm tra0,9,10 xác nhận filter và dashboard khớp nhau, fixture đã restore. Đã cập nhật bản18080.

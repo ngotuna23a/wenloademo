@@ -13,7 +13,7 @@
     <form class="stock-filter" action="<%=root%>/admin/products" method="get">
         <label>Tìm sản phẩm<input name="q" type="search" placeholder="Tên, thương hiệu hoặc danh mục" maxlength="255" value="<%=Web.html(request.getParameter("q"))%>"></label>
         <label>Trạng thái<select name="state"><option value="">Tất cả</option><option value="active" <%="active".equals(request.getParameter("state")) ? "selected" : ""%>>Đang bán</option><option value="inactive" <%="inactive".equals(request.getParameter("state")) ? "selected" : ""%>>Ngừng bán</option></select></label>
-        <label>Tồn kho<select name="stock"><option value="">Tất cả</option><option value="low" <%="low".equals(request.getParameter("stock")) ? "selected" : ""%>>Còn tối đa 5</option></select></label>
+        <label>Tồn kho<select name="stock"><option value="">Tất cả</option><option value="low" <%="low".equals(request.getParameter("stock")) ? "selected" : ""%>>Hàng sắp hết (&lt; 10)</option></select></label>
         <button class="button button-dark" type="submit">Tìm kiếm</button>
         <a class="text-link" href="<%=root%>/admin/products">Xóa bộ lọc</a>
     </form>

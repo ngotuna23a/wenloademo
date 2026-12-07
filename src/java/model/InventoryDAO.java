@@ -22,7 +22,7 @@ public final class InventoryDAO extends ProductDAO {
         String sql = CATALOG_SELECT + " WHERE 1=1";
         if (!search.isEmpty()) sql += " AND (name LIKE ? OR brand LIKE ? OR category LIKE ?)";
         if (!state.isEmpty()) sql += " AND active=?";
-        if (lowStock) sql += " AND stock <= 5";
+        if (lowStock) sql += " AND stock < 10";
         sql += " ORDER BY active DESC, name, id";
         List<Entry> rows = new ArrayList<>();
         try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(sql)) {

@@ -14,7 +14,7 @@
 <div class="metric-grid">
     <a href="<%=root%>/admin/orders?status=PENDING" data-metric="pending" data-value="<%=overview.pending()%>"><span>Đơn chờ xác nhận</span><strong><%=overview.pending()%></strong><small>Xử lý đơn →</small></a>
     <a href="<%=root%>/admin/orders?status=COMPLETED" data-metric="revenue" data-value="<%=overview.completedRevenue()%>"><span>Doanh thu đơn hoàn tất</span><strong><%=money.format(overview.completedRevenue())%></strong><small>Xem đơn hoàn tất →</small></a>
-    <a href="<%=root%>/admin/products?state=active&amp;stock=low" data-metric="low" data-value="<%=overview.lowStock()%>"><span>Sản phẩm tồn ≤ 5</span><strong><%=overview.lowStock()%></strong><small>Kiểm tra tồn →</small></a>
+    <a href="<%=root%>/admin/products?state=active&amp;stock=low" data-metric="low" data-value="<%=overview.lowStock()%>"><span>Hàng sắp hết (&lt; 10)</span><strong><%=overview.lowStock()%></strong><small>Kiểm tra tồn →</small></a>
     <a href="<%=root%>/admin/products?state=active" data-metric="active" data-value="<%=overview.activeProducts()%>"><span>Sản phẩm đang bán</span><strong><%=overview.activeProducts()%></strong><small>Xem danh mục →</small></a>
 </div>
 <section class="management-panel"><h2>Doanh thu theo ngày đặt trong 30 ngày gần nhất</h2><p class="muted">Chỉ tính đơn đã hoàn tất.</p>

@@ -25,7 +25,7 @@ public final class DashboardDAO extends ProductDAO {
                 try (PreparedStatement query = db.prepareStatement("SELECT COALESCE(SUM(total),0) FROM orders WHERE status='COMPLETED'");
                      ResultSet data = query.executeQuery()) { data.next(); revenue = data.getLong(1); }
                 try (PreparedStatement query = db.prepareStatement(
-                        "SELECT COALESCE(SUM(stock<=5),0), COUNT(*) FROM products WHERE active=TRUE");
+                        "SELECT COALESCE(SUM(stock<10),0), COUNT(*) FROM products WHERE active=TRUE");
                      ResultSet data = query.executeQuery()) { data.next(); low = data.getLong(1); active = data.getLong(2); }
                 List<BestSeller> best = new ArrayList<>();
                 try (PreparedStatement query = db.prepareStatement(
