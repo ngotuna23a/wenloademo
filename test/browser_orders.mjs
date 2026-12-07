@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 /** Continue the browser smoke's populated cart on an explicitly disposable shop. */
-export async function testOrderJourney({base, evaluate, until, navigate, viewport, screenshot}) {
+export async function testOrderJourney({base, evaluate, until, navigate, viewport, screenshot, send}) {
     if (base !== 'http://127.0.0.1:18081/Webbanloa')
         throw new Error('The browser order journey writes a COD order. Use the disposable shop on port 18081.');
     const click = selector => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
@@ -65,5 +65,35 @@ export async function testOrderJourney({base, evaluate, until, navigate, viewpor
     await evaluate('document.querySelector("#next-status").value="CANCELLED"');
     await click('.order-state-form button');
     await until('document.querySelector(".order-meta .order-status")?.innerText === "Đã hủy"');
+    await navigate('/admin/dashboard');
+    await viewport(1280);
+    await screenshot('dashboard-desktop');
+    for (const width of [360, 390, 768, 1280]) {
+        await viewport(width);
+        assert.ok(await fits(), 'dashboard overflows ' + width);
+    }
+    await navigate('/admin/products?action=new');
+    for (const width of [360, 390, 768, 1280]) {
+        await viewport(width);
+        assert.ok(await fits(), 'product editor overflows ' + width);
+    }
+    const {root} = await send('DOM.getDocument');
+    const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: '#upload-image'});
+    await send('DOM.setFileInputFiles', {nodeId, files: ['D:\\Webbanloa\\web\\images\\anh1.jpg']});
+    await until('document.querySelector("textarea[name=gallery]").value.startsWith("media?name=")');
+    await until('document.querySelector(".image-order img").complete && document.querySelector(".image-order img").naturalWidth > 0');
+    assert.equal(await evaluate('document.querySelector(".edit-form button[type=submit]").disabled'), false);
+    await viewport(390);
+    await screenshot('product-editor-mobile');
+    await navigate('/admin/stock');
+    assert.ok(await fits(), 'stock ledger overflows mobile');
+    await logout();
+    await login('customer', '/products');
+    await click('.account-dropdown summary');
+    await click('.account-options a[href$="/profile"]');
+    await page('/profile');
+    assert.ok(await fits(), 'customer profile overflows mobile');
+    await screenshot('profile-mobile');
     console.log('PASS mobile COD, manager lookup and confirmation, customer status and inventory release');
+    console.log('PASS responsive dashboard, editor, real image upload preview, ledger and customer profile navigation');
 }

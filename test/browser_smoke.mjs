@@ -83,7 +83,7 @@ try {
     for (const width of [360, 390, 768, 1280]) {
         await viewport(width);
         await navigate('/products');
-        assert.equal(await evaluate('document.querySelectorAll(".product-item").length'), 15);
+        assert.equal(await evaluate('document.querySelectorAll(".product-item").length'), 12);
         assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'catalog horizontal overflow at ' + width);
         pass('catalog fits viewport ' + width);
         if (width === 1280) await screenshot('catalog-desktop');
@@ -95,6 +95,11 @@ try {
     assert.deepEqual(placeholders, [], 'catalog contains fallback product images');
     assert.equal(await evaluate('document.body.innerText.includes("TÃ") || document.body.innerText.includes("Giá»")'), false, 'shared fragments contain mojibake');
     pass('catalog images load in real browser');
+    await evaluate("document.querySelector('.catalog-pager [rel=next]').click()");
+    await until("document.querySelectorAll('.product-item').length === 3 && location.search.includes('page=2')");
+    await evaluate("document.querySelector('.catalog-pager [rel=prev]').click()");
+    await until("document.querySelectorAll('.product-item').length === 12");
+    pass('catalog pagination works in both directions');
     await evaluate("const brand = document.querySelector('#brand-filter'); brand.value = 'JBL'; brand.dispatchEvent(new Event('change', {bubbles:true}))");
     await until("document.querySelectorAll('.product-item').length === 3 && location.search.includes('brand_filter=JBL')");
     await evaluate("const search = document.querySelector('#catalog-search'); search.focus(); search.value = 'Flip'; search.dispatchEvent(new Event('input', {bubbles:true}))");
@@ -167,7 +172,7 @@ try {
     }
     if (process.argv.includes('--disposable-commerce')) {
         const {testOrderJourney} = await import('./browser_orders.mjs');
-        await testOrderJourney({base, evaluate, until, navigate, viewport, screenshot});
+        await testOrderJourney({base, evaluate, until, navigate, viewport, screenshot, send});
     }
     console.log('BROWSER_SMOKE_PASS');
 } finally {
