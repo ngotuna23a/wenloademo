@@ -52,3 +52,4 @@
     .stock-filter { padding: 16px; }
     .stock-filter label { flex: 1 1 130px; }
 }
+.inventory-promotion { display: block; margin-top: 5px; color: #a52e22; font-size: 12px; }

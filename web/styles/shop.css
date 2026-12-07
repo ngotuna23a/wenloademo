@@ -489,9 +489,22 @@ body { background: var(--paper); }
 .buy-buttons { display: flex; gap: 12px; margin-top: 18px; }
 .buy-buttons .button { flex: 1; min-height: 50px; }
 .buy-buttons .button-outline { background: #fff; color: #263e61; border: 1px solid #263e61; }
-.cart-toast { position: fixed; z-index: 1100; top: 28%; left: 50%; transform: translateX(-50%); background: #172033ed; color: #fff; border-radius: 12px; padding: 22px 28px; box-shadow: 0 12px 36px #17203330; text-align: center; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+.cart-toast { position: fixed; z-index: 1100; top: 28%; left: 50%; transform: translateX(-50%); background: #172033ed; color: #fff; border-radius: 12px; padding: 22px 28px; box-shadow: 0 12px 36px #17203330; text-align: center; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; animation: cart-toast-expire 0s linear 2s forwards; }
+@keyframes cart-toast-expire { to { visibility: hidden; } }
 .cart-toast[hidden], .purchase-feedback[hidden] { display: none; }
 .purchase-feedback { color: #a32121; }
+.promotion-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+.promotion-line del { color: #737e90; font-size: 12px; }
+.discount-badge { padding: 3px 7px; border-radius: 5px; color: #a52e22; background: #ffebe6; font-size: 11px; font-weight: 700; }
+.detail-price-block .promotion-line del { font-size: 16px; }
+.detail-price-block .discount-badge { font-size: 13px; }
+.detail-price-block { display: block; }
+.detail-price-block .detail-price { margin: 4px 0 12px; }
+.catalog-stock { margin: 0 0 14px; font-size: 12px; color: #5c6a7c; }
+.product-description { padding: 32px; margin-top: 28px; border: 1px solid #dce2ec; border-radius: 14px; background: #fff; }
+.product-description h2 { margin: 0 0 20px; font-size: 23px; }
+.product-description p { max-width: 960px; margin: 0 0 16px; font-size: 15px; line-height: 1.9; color: #4c5b70; overflow-wrap: anywhere; }
+.product-description p:last-child { margin-bottom: 0; }
 .site-footer { padding: 44px 0 80px; background: #172033; }
 .footer-inner {
     display: grid;
@@ -530,6 +543,8 @@ body { background: var(--paper); }
     .footer-contact dl > div:first-child { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 600px) {
+    .product-description { padding: 24px 18px; }
+    .promotion-line { gap: 5px; }
     .buy-buttons { gap: 8px; }
     .buy-buttons .button { font-size: 13px; padding-inline: 10px; }
     .site-footer { padding-top: 32px; }

@@ -53,7 +53,7 @@ public class OrderDAO extends ProductDAO {
                     }
                 }
                 long total = 0;
-                try (PreparedStatement lock = c.prepareStatement("SELECT name,price,stock,active FROM products WHERE id=? FOR UPDATE");
+                try (PreparedStatement lock = c.prepareStatement("SELECT name,price,discount_percent,stock,active FROM products WHERE id=? FOR UPDATE");
                      PreparedStatement reserve = c.prepareStatement("UPDATE products SET stock=stock-?,sales_count=COALESCE(sales_count,0)+? WHERE id=? AND COALESCE(sales_count,0)<=?");
                      PreparedStatement save = c.prepareStatement("INSERT INTO order_items (order_id,product_id,product_name,unit_price,quantity) VALUES (?,?,?,?,?)")) {
                     for (Line item : lines) {
@@ -65,7 +65,7 @@ public class OrderDAO extends ProductDAO {
                                 throw new Conflict(item.name() + " hiện không đủ số lượng. Vui lòng điều chỉnh giỏ hàng.");
                             }
                             name = r.getString("name");
-                            price = r.getInt("price");
+                            price = Product.discountedPrice(r.getInt("price"), r.getInt("discount_percent"));
                             if (price != item.price()) throw new Conflict("Giá của " + name + " vừa thay đổi. Vui lòng chọn lại từ giỏ hàng.");
                         }
                         reserve.setInt(1, item.quantity());

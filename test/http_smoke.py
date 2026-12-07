@@ -164,12 +164,13 @@ def main():
     original_sales = sql("SELECT id,sales_count,stock FROM products WHERE id IN (1,2,3) ORDER BY id")
     original_text = sql("SELECT HEX(name),HEX(image_url) FROM products WHERE id=4").split("\t")
     original_price = int(sql("SELECT price FROM products WHERE id=1"))
+    discount = int(sql("SELECT discount_percent FROM products WHERE id=1"))
     if len(original_sales.splitlines()) != 3 or len(original_text) != 2:
         raise AssertionError("Expected seeded disposable fixtures are missing")
     try:
         sql("UPDATE products SET stock=20 WHERE id IN (1,2,3)")
         status, _, body = request()
-        expected_catalog = [int(value) for value in sql("SELECT id FROM products WHERE active=1 ORDER BY price DESC,id ASC").splitlines()]
+        expected_catalog = [int(value) for value in sql("SELECT id FROM products WHERE active=1 ORDER BY FLOOR(price*(100-discount_percent)/100) DESC,id ASC").splitlines()]
         check("catalog responds with UTF-8 seeded content", status == 200 and "Loa" in body and Catalog(body).products == expected_catalog[:12])
         for page in range(2, (len(expected_catalog) + 11) // 12 + 1):
             status, _, page_body = request({"page": str(page)})
@@ -181,7 +182,7 @@ def main():
             raise AssertionError("CSRF form field missing")
         token = html.unescape(token_match.group(1))
         status, _, filtered = request({"brand_filter": "JBL", "category_filter": "Loa Bluetooth", "search_keyword": "Loa", "sort_order": "asc"})
-        expected_ids = [int(value) for value in sql("SELECT id FROM products WHERE brand='JBL' AND category='Loa Bluetooth' AND name LIKE '%Loa%' ORDER BY price ASC,id ASC").splitlines()]
+        expected_ids = [int(value) for value in sql("SELECT id FROM products WHERE brand='JBL' AND category='Loa Bluetooth' AND name LIKE '%Loa%' ORDER BY FLOOR(price*(100-discount_percent)/100) ASC,id ASC").splitlines()]
         parsed_catalog = Catalog(filtered)
         actual_ids = parsed_catalog.products
         check("combined UTF-8 filters and ascending sort match database", status == 200 and actual_ids == expected_ids[:12])
@@ -235,7 +236,7 @@ def main():
               and 'name="quantity_1"' not in retained and 'name="quantity_2"' in retained)
         sql("UPDATE products SET price=" + str(original_price) + " WHERE id=1")
         check("order item keeps purchase price after a catalog change", int(sql("SELECT unit_price FROM order_items WHERE order_id=" + str(order_id)
-              + " AND product_id=1")) == original_price + 1000)
+              + " AND product_id=1")) == (original_price + 1000) * (100 - discount) // 100)
         assert post("remove", id="2")[0] == 302
         status, headers, _ = request(confirm, post=True, path="/checkout")
         check("replayed confirm returns same order without extra sale", status == 302 and headers["Location"].endswith("?id=" + str(order_id)) and stock(1) == 13 and sales(1) == before + 7)

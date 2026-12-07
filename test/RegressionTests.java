@@ -404,7 +404,7 @@ public final class RegressionTests {
             String attack = "' OR 1=1 --";
             jdbc.dao().getProducts(attack, "Loa Kéo", "A&B", "asc");
             check(!jdbc.sql.contains(attack), "user input interpolated in SQL");
-            check(jdbc.sql.endsWith("ORDER BY price ASC, id ASC"), "unstable sort");
+            check(jdbc.sql.replace(" ", "").endsWith("ORDERBYFLOOR(price*(100-discount_percent)/100)ASC,idASC"), "effective price sort missing or unstable");
             equal("Loa Kéo", jdbc.bindings.get(1));
             equal(attack, jdbc.bindings.get(2));
             equal("%A&B%", jdbc.bindings.get(3));
@@ -415,6 +415,40 @@ public final class RegressionTests {
             expect(IllegalArgumentException.class, () -> item.setQuantity(0));
             expect(IllegalArgumentException.class, () -> item.setQuantity(Product.MAX_QUANTITY + 1));
             equal(3, item.getQuantity());
+        });
+        run("promotion prices use integer VND and preserve original price in cart", () -> {
+            Product promoted = new Product(42, "Promotion", "Brand", "Category", 1001, "", "", 0);
+            promoted.setDiscountPercent(15);
+            equal(1001, promoted.getOriginalPrice());
+            equal(850, promoted.getPrice());
+            Product copy = new Product(promoted, 2);
+            equal(15, copy.getDiscountPercent());
+            equal(850, copy.getPrice());
+            equal(1001, copy.getOriginalPrice());
+            equal(1825361099, Product.discountedPrice(Integer.MAX_VALUE, 15));
+            equal(1001, Product.discountedPrice(1001, 0));
+            equal(0, Product.discountedPrice(1001, 100));
+            expect(IllegalArgumentException.class, () -> promoted.setDiscountPercent(-1));
+            expect(IllegalArgumentException.class, () -> promoted.setDiscountPercent(101));
+            equal(15, promoted.getDiscountPercent());
+        });
+        run("order transaction snapshots effective promotional price", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.discount = 15;
+            Product promoted = item(1, 2);
+            promoted.setDiscountPercent(15);
+            jdbc.place(List.of(promoted));
+            equal(5100000L, jdbc.total);
+            equal(1, jdbc.commits);
+            equal(0, jdbc.rollbacks);
+        });
+        run("changed promotion rolls back stale order price", () -> {
+            Jdbc jdbc = new Jdbc();
+            jdbc.discount = 15;
+            expect(OrderDAO.Conflict.class, () -> jdbc.place(List.of(item(1, 2))));
+            equal(0, jdbc.commits);
+            equal(1, jdbc.rollbacks);
+            equal(0, jdbc.reservations.size());
         });
         run("HTML/query encoding and local image allowlist", () -> {
             equal("&lt;script&gt;&quot;&#39;&amp;", Web.html("<script>\"'&"));
@@ -556,7 +590,7 @@ public final class RegressionTests {
     }
 
     private static final class Jdbc {
-        int opens, commits, rollbacks, executeCount, failAt, zeroAt;
+        int opens, commits, rollbacks, executeCount, failAt, zeroAt, discount;
         boolean transaction, connectionClosed, statementClosed, resultClosed, failCommit;
         boolean failStatementClose, failConnectionClose, statementClosedAtCommit;
         String sql;
@@ -612,7 +646,10 @@ public final class RegressionTests {
                             unread = false;
                             return next;
                         case "getBoolean": return true;
-                        case "getInt": return "stock".equals(args[0]) ? 20 : 3000000;
+                        case "getInt":
+                            if ("stock".equals(args[0])) return 20;
+                            if ("discount_percent".equals(args[0])) return discount;
+                            return 3000000;
                         case "getLong": return 9L;
                         case "getString": return "Product";
                         case "close": resultClosed = true; return null;

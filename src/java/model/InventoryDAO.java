@@ -7,7 +7,16 @@ import java.util.List;
 public final class InventoryDAO extends ProductDAO {
     public record Entry(Product product, boolean active, int version) {}
     public record Edit(int id, int version, int originalStock, String name, String brand, String category,
-            int price, int stock, boolean active, String description, String specs, String gallery, String reason) {}
+            int price, int stock, boolean active, String description, String specs, String gallery, String reason,
+            int discountPercent) {
+        public Edit {
+            Product.discountedPrice(price, discountPercent);
+        }
+        public Edit(int id, int version, int originalStock, String name, String brand, String category,
+                int price, int stock, boolean active, String description, String specs, String gallery, String reason) {
+            this(id, version, originalStock, name, brand, category, price, stock, active, description, specs, gallery, reason, 0);
+        }
+    }
 
     public List<Entry> list(String search, String state, boolean lowStock) throws SQLException {
         String sql = CATALOG_SELECT + " WHERE 1=1";
@@ -44,8 +53,8 @@ public final class InventoryDAO extends ProductDAO {
     public int save(Edit edit, int actor) throws SQLException {
         boolean create = edit.id() == 0;
         String statement = create
-                ? "INSERT INTO products(name,brand,category,price,stock,active,image_url,power,sales_count) VALUES(?,?,?,?,?,?,?,'N/A',0)"
-                : "UPDATE products SET name=?,brand=?,category=?,price=?,stock=?,active=?,image_url=?,admin_version=admin_version+1"
+                ? "INSERT INTO products(name,brand,category,price,stock,active,image_url,discount_percent,power,sales_count) VALUES(?,?,?,?,?,?,?,?,'N/A',0)"
+                : "UPDATE products SET name=?,brand=?,category=?,price=?,stock=?,active=?,image_url=?,discount_percent=?,admin_version=admin_version+1"
                     + " WHERE id=? AND admin_version=? AND stock=?";
         String content = "INSERT INTO product_content(product_id,description,specs,gallery) VALUES (?,?,?,?)"
                 + " ON DUPLICATE KEY UPDATE description=?, specs=?, gallery=?";
@@ -57,8 +66,9 @@ public final class InventoryDAO extends ProductDAO {
                     save.setString(1,edit.name()); save.setString(2,edit.brand()); save.setString(3,edit.category());
                     save.setInt(4,edit.price()); save.setInt(5,edit.stock()); save.setBoolean(6,edit.active());
                     save.setString(7,edit.gallery().lines().findFirst().orElseThrow());
+                    save.setInt(8,edit.discountPercent());
                     if (!create) {
-                        save.setInt(8,id); save.setInt(9,edit.version()); save.setInt(10,edit.originalStock());
+                        save.setInt(9,id); save.setInt(10,edit.version()); save.setInt(11,edit.originalStock());
                     }
                     if (save.executeUpdate() != 1) { db.rollback(); return 0; }
                     if (create) {

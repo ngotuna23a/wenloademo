@@ -22,7 +22,7 @@
     <title><%=Web.html(product.getName())%> — TUNA SHOP</title>
     <link rel="stylesheet" href="styles/shop.css">
     <link rel="stylesheet" href="styles/gallery.css">
-    <script src="scripts/shop.js" defer></script>
+    <script src="scripts/shop.js?v=promotions-1" defer></script>
     <script src="scripts/gallery.js" defer></script>
 </head>
 <body>
@@ -56,8 +56,12 @@
                 </div>
             </dialog>
         </div>
-        <div class="detail-copy"><div class="detail-brandline"><p class="eyebrow"><%=Web.html(product.getBrand())%></p><span class="detail-category"><%=Web.html(product.getCategory())%></span></div><h1><%=Web.html(product.getName())%></h1><p class="detail-description"><%=Web.html(product.getDescription())%></p><div class="detail-price-block"><p class="detail-price"><%=money.format(product.getPrice())%></p>
-            <p class="stock-status" data-available="<%=available%>"><%=available ? "Còn hàng" : "Tạm hết hàng"%></p></div>
+        <div class="detail-copy"><div class="detail-brandline"><p class="eyebrow"><%=Web.html(product.getBrand())%></p><span class="detail-category"><%=Web.html(product.getCategory())%></span></div><h1><%=Web.html(product.getName())%></h1><p class="detail-description"><%=Web.html(product.getSummary())%></p>
+            <div class="detail-price-block">
+                <% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del aria-label="Giá gốc"><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %>
+                <p class="detail-price"><%=money.format(product.getPrice())%></p>
+                <p class="stock-status" data-available="<%=available%>"><%=available ? "Còn " + product.getStock() + " sản phẩm trong kho" : "Hết hàng"%></p>
+            </div>
             <form class="purchase-form" action="products" method="POST">
                 <input type="hidden" name="csrfToken" value="<%=Web.html((String) request.getAttribute("csrfToken"))%>">
                 <input type="hidden" name="id" value="<%=product.getId()%>">
@@ -75,8 +79,11 @@
                 <% } %></dl>
             </section>
             <% } %>
-            <a class="text-link" href="<%=Web.html(catalogReturn)%>">Tiếp tục chọn sản phẩm</a>
         </div>
+    </section>
+    <section class="product-description" aria-labelledby="description-title">
+        <h2 id="description-title">Mô tả sản phẩm</h2>
+        <% for (String paragraph : product.getDescription().split("\\R\\s*\\R")) { %><p><%=Web.html(paragraph)%></p><% } %>
     </section>
     <% java.util.List<Product> related = (java.util.List<Product>)request.getAttribute("related");
        if (related != null && !related.isEmpty()) { %>
@@ -86,7 +93,7 @@
             <article class="top-product-item"><img src="<%=Web.image(other.getImageUrl())%>" alt="" loading="lazy" width="88" height="88">
                 <div><p class="eyebrow"><%=Web.html(other.getBrand())%></p>
                 <h3><a href="products?id=<%=other.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(other.getName())%></a></h3>
-                <p class="price"><%=money.format(other.getPrice())%></p></div>
+                <% if (other.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(other.getOriginalPrice())%></del><span class="discount-badge">−<%=other.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(other.getPrice())%></p></div>
             </article><% } %></div>
     </section><% } %>
 </main>

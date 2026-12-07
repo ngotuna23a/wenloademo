@@ -44,7 +44,7 @@ def main():
             assert response.status == 200
             return response.read().decode()
 
-    expected = list(map(int, sql("SELECT id FROM products WHERE active=TRUE ORDER BY price DESC,id").splitlines()))
+    expected = list(map(int, sql("SELECT id FROM products WHERE active=TRUE ORDER BY FLOOR(price*(100-discount_percent)/100) DESC,id").splitlines()))
     actual = []
     for number in range(1, (len(expected) + 11)//12 + 1):
         rows = Catalog(page("/products?page=" + str(number))).products

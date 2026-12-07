@@ -93,12 +93,19 @@ public final class InventoryServlet extends HttpServlet {
                 String description = field(req,"description",4000);
                 if (description.isBlank()) throw new IllegalArgumentException("Nhập mô tả sản phẩm.");
                 int originalStock = id == 0 ? 0 : integer(req,"originalStock",0);
+                int discountPercent;
+                if (req.getParameter("discountPercent") == null) {
+                    InventoryDAO.Entry existing = id == 0 ? null : inventory.find(id);
+                    if (id != 0 && existing == null) { res.sendError(404); return; }
+                    discountPercent = existing == null ? 0 : existing.product().getDiscountPercent();
+                } else discountPercent = integer(req,"discountPercent",0);
+                if (discountPercent > 100) throw new IllegalArgumentException("Khuyến mãi phải từ 0 đến 100%.");
                 int stock = integer(req,"stock",0);
                 String reason = optional(req,"reason",255);
                 if (stock != originalStock && reason.isBlank()) throw new IllegalArgumentException("Nhập lý do thay đổi tồn kho.");
                 InventoryDAO.Edit edit = new InventoryDAO.Edit(id, integer(req,"version",0), originalStock,
                         name, brand, category, integer(req,"price",1), stock, "1".equals(req.getParameter("active")),
-                        description, specs, gallery, reason);
+                        description, specs, gallery, reason, discountPercent);
                 int saved = inventory.save(edit, Access.current(req).getId());
                 if (saved == 0) {
                     req.setAttribute("problem", "Sản phẩm hoặc tồn kho vừa thay đổi. Đối chiếu dữ liệu mới bên dưới trước khi lưu.");

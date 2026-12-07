@@ -24,7 +24,7 @@
         <li><a href="<%=root%>/admin/products?id=<%=item.getId()%>">
             <img src="<%=root%>/<%=Web.image(item.getImageUrl())%>" alt="" width="68" height="68" loading="lazy">
             <span class="inventory-product"><small><%=Web.html(item.getBrand())%></small><strong><%=Web.html(item.getName())%></strong></span>
-            <span><%=money.format(item.getPrice())%></span><span>Tồn <strong><%=item.getStock()%></strong></span>
+            <span><%=money.format(item.getPrice())%><% if (item.getDiscountPercent() > 0) { %><small class="inventory-promotion">−<%=item.getDiscountPercent()%>%</small><% } %></span><span>Tồn <strong><%=item.getStock()%></strong></span>
             <span class="availability <%=row.active() ? "" : "inactive"%>"><%=row.active() ? "Đang bán" : "Ngừng bán"%></span>
             <span class="edit-link">Chỉnh sửa →</span>
         </a></li>

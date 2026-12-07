@@ -105,7 +105,7 @@ def main():
         status, _, _ = request("/products", {"action": "buy", "id": product, "quantity": 1, "csrfToken": token})
         status, _, checkout = request("/checkout")
         changed = dict(confirm, csrfToken=field(checkout, "csrfToken"), requestKey=field(checkout, "requestKey"))
-        sql("UPDATE products SET price=price+1 WHERE id=" + str(product))
+        sql("UPDATE products SET price=price+1000 WHERE id=" + str(product))
         status, _, _ = request("/checkout", changed)
         check("price change blocks stale buy now confirmation", status == 409 and sql("SELECT COUNT(*) FROM orders WHERE customer_id=" + str(customer)) == "1")
         sql("UPDATE products SET price=" + str(original_price) + ",stock=0 WHERE id=" + str(product))

@@ -11,6 +11,7 @@ public class Product implements java.io.Serializable {
     private String brand;
     private String category;
     private int price;
+    private int discountPercent;
     private String power;
     private String imageUrl;
     private String description;
@@ -40,6 +41,7 @@ public class Product implements java.io.Serializable {
         this.brand = baseProduct.brand;
         this.category = baseProduct.category;
         this.price = baseProduct.price;
+        this.discountPercent = baseProduct.discountPercent;
         this.power = baseProduct.power;
         this.imageUrl = baseProduct.imageUrl;
         this.applyContent(baseProduct.description, baseProduct.specs, baseProduct.gallery);
@@ -53,7 +55,19 @@ public class Product implements java.io.Serializable {
     public String getName() { return name; }
     public String getBrand() { return brand; }
     public String getCategory() { return category; }
-    public int getPrice() { return price; }
+    public int getPrice() { return discountedPrice(price, discountPercent); }
+    public int getOriginalPrice() { return price; }
+    public int getDiscountPercent() { return discountPercent; }
+    public void setDiscountPercent(int discountPercent) {
+        if (discountPercent < 0 || discountPercent > 100)
+            throw new IllegalArgumentException("Khuyến mãi phải từ 0 đến 100%.");
+        this.discountPercent = discountPercent;
+    }
+    public static int discountedPrice(int originalPrice, int discountPercent) {
+        if (originalPrice < 0 || discountPercent < 0 || discountPercent > 100)
+            throw new IllegalArgumentException("Giá hoặc khuyến mãi không hợp lệ.");
+        return (int) ((long) originalPrice * (100 - discountPercent) / 100);
+    }
     public int getStock() { return stock; }
     public void setStock(int stock) {
         if (stock < 0) throw new IllegalArgumentException("Tồn kho phải từ 0");
@@ -82,6 +96,7 @@ public class Product implements java.io.Serializable {
     public String getDescription() {
         return description == null || description.isBlank() ? CatalogContent.description(id) : description;
     }
+    public String getSummary() { return getDescription().split("\\R\\s*\\R", 2)[0]; }
     public Map<String, String> getSpecifications() {
         String lines = specs == null || specs.isBlank() ? CatalogContent.specifications(id) : specs;
         Map<String, String> result = new LinkedHashMap<>();

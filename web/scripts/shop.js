@@ -100,10 +100,16 @@ if (purchaseForm) {
     let toastTimer;
     function showCartToast() {
         clearTimeout(toastTimer);
+        toast.hidden = true;
+        // Restart the CSS expiry even when another successful add arrives early.
+        void toast.offsetWidth;
         toast.hidden = false;
-        toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 2000);
     }
     if (toast.hasAttribute('data-show-toast')) showCartToast();
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) toast.hidden = true;
+    });
     purchaseForm.addEventListener('submit', async event => {
         if (event.submitter?.value === 'buy') return;
         event.preventDefault();

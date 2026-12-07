@@ -28,9 +28,10 @@
             <label>Tên sản phẩm<input name="name" required maxlength="255" value="<%=Web.html(keep ? request.getParameter("name") : item.getName())%>"></label>
             <div class="edit-pair"><label>Thương hiệu<input name="brand" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("brand") : item.getBrand())%>"></label>
             <label>Danh mục<input name="category" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("category") : item.getCategory())%>"></label></div>
-            <div class="edit-pair"><label>Giá bán (₫)<input type="number" name="price" min="1" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("price") : String.valueOf(item.getPrice()))%>"></label>
+            <div class="edit-pair"><label>Giá gốc (₫)<input type="number" name="price" min="1" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("price") : String.valueOf(item.getOriginalPrice()))%>"></label>
             <label>Tồn kho<input type="number" name="stock" min="0" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("stock") : String.valueOf(item.getStock()))%>"></label></div>
             <label>Lý do điều chỉnh tồn kho<input name="reason" maxlength="255" placeholder="Ví dụ: Nhập hàng đầu kỳ" value="<%=Web.html(keep ? request.getParameter("reason") : "")%>"></label>
+            <label>Giảm giá (%) <small>Nhập 0 để tắt khuyến mãi.</small><input type="number" name="discountPercent" min="0" max="100" required value="<%=Web.html(keep && request.getParameter("discountPercent") != null ? request.getParameter("discountPercent") : String.valueOf(item.getDiscountPercent()))%>"></label>
             <label class="active-check"><input type="checkbox" name="active" value="1" <%=(keep ? "1".equals(request.getParameter("active")) : entry.active()) ? "checked" : ""%>> Đang bán trên cửa hàng</label>
         </section>
         <section><h2>Nội dung sản phẩm</h2>

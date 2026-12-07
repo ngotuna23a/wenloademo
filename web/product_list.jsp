@@ -71,7 +71,7 @@
             <% for (Product product : productList) { %>
             <article class="product-item">
                 <div class="product-image"><img src="<%=Web.image(product.getImageUrl())%>" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='images/placeholder.svg';"></div>
-                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getDescription())%></p><div class="card-bottom"><p class="price"><%=money.format(product.getPrice())%></p><span class="card-arrow" aria-hidden="true">↗</span></div></div>
+                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><%=product.getStock()%> sản phẩm trong kho</p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div><span class="card-arrow" aria-hidden="true">↗</span></div></div>
             </article>
             <% } %>
         </div>
@@ -90,7 +90,7 @@
         </div>
     </section>
     <% if (topSelling != null && !topSelling.isEmpty()) { %>
-    <section class="popular-section" aria-labelledby="popular-title"><div class="section-heading"><div><p class="eyebrow">ĐƯỢC QUAN TÂM</p><h2 id="popular-title">Những lựa chọn nổi bật.</h2></div></div><div class="popular-grid"><% for (Product topItem : topSelling) { %><article class="top-product-item"><img src="<%=Web.image(topItem.getImageUrl())%>" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/placeholder.svg';"><div><p class="eyebrow"><%=Web.html(topItem.getBrand())%></p><h3><a href="products?id=<%=topItem.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(topItem.getName())%></a></h3><p class="price"><%=money.format(topItem.getPrice())%></p></div></article><% } %></div></section>
+    <section class="popular-section" aria-labelledby="popular-title"><div class="section-heading"><div><p class="eyebrow">ĐƯỢC QUAN TÂM</p><h2 id="popular-title">Những lựa chọn nổi bật.</h2></div></div><div class="popular-grid"><% for (Product topItem : topSelling) { %><article class="top-product-item"><img src="<%=Web.image(topItem.getImageUrl())%>" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/placeholder.svg';"><div><p class="eyebrow"><%=Web.html(topItem.getBrand())%></p><h3><a href="products?id=<%=topItem.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(topItem.getName())%></a></h3><% if (topItem.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(topItem.getOriginalPrice())%></del><span class="discount-badge">−<%=topItem.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(topItem.getPrice())%></p></div></article><% } %></div></section>
     <% } %>
 </main>
 <%@include file="WEB-INF/views/footer.jspf"%>

@@ -59,12 +59,14 @@ public class ProductDAO {
 
     protected static final String CATALOG_SELECT = "SELECT products.*, content.description, content.specs, content.gallery"
             + " FROM products LEFT JOIN product_content content ON content.product_id = products.id";
+    private static final String SALE_PRICE = "FLOOR(price * (100 - discount_percent) / 100)";
 
     protected Product readProduct(ResultSet rs) throws SQLException {
         Product product = new Product(rs.getInt("id"), rs.getString("name"), rs.getString("brand"),
                 rs.getString("category"), rs.getInt("price"), rs.getString("power"),
                 rs.getString("image_url"), rs.getInt("sales_count"));
         product.setStock(rs.getInt("stock"));
+        product.setDiscountPercent(rs.getInt("discount_percent"));
         product.applyContent(rs.getString("description"), rs.getString("specs"), rs.getString("gallery"));
         return product;
     }
@@ -82,8 +84,8 @@ public class ProductDAO {
             if (hasText(category)) sql += " AND category = ?";
             if (hasText(brand)) sql += " AND brand = ?";
             if (hasText(search)) sql += " AND name LIKE ?";
-            if (minPrice != null) sql += " AND price >= ?";
-            if (maxPrice != null) sql += " AND price <= ?";
+            if (minPrice != null) sql += " AND " + SALE_PRICE + " >= ?";
+            if (maxPrice != null) sql += " AND " + SALE_PRICE + " <= ?";
             if (inStock) sql += " AND stock > 0";
             return sql;
         }
@@ -124,7 +126,7 @@ public class ProductDAO {
     }
     private List<Product> filtered(Connection db, CatalogFilter filter, int page) throws SQLException {
         String sort = "newest".equals(filter.sort()) ? "id DESC"
-                : "price " + ("asc".equals(filter.sort()) ? "ASC" : "DESC") + ", id ASC";
+                : SALE_PRICE + " " + ("asc".equals(filter.sort()) ? "ASC" : "DESC") + ", id ASC";
         String sql = CATALOG_SELECT + filter.conditions() + " ORDER BY " + sort + (page > 0 ? " LIMIT ? OFFSET ?" : "");
         List<Product> items = new ArrayList<>();
         try (PreparedStatement query = db.prepareStatement(sql)) {
