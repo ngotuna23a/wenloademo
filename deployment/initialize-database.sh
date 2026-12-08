@@ -20,6 +20,16 @@ for attempt in 1 2 3 4 5 6; do
     sleep 5
 done
 [ "$ready" = 1 ] || { echo 'Database unavailable' >&2; exit 1; }
+if [ "${SHOP_BOT_MIGRATION_ONLY:-false}" = true ]; then
+    has_bot=$(database -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='support_conversations' AND column_name='bot_disabled'")
+    if [ "$has_bot" = 0 ]; then
+        # Keep the pre-migration chat data inside the private database for rollback.
+        database -e 'CREATE TABLE IF NOT EXISTS support_conversations_before_bot_20261208 LIKE support_conversations; INSERT IGNORE INTO support_conversations_before_bot_20261208 SELECT * FROM support_conversations; CREATE TABLE IF NOT EXISTS support_messages_before_bot_20261208 LIKE support_messages; INSERT IGNORE INTO support_messages_before_bot_20261208 SELECT * FROM support_messages;'
+    fi
+    database < /init/sql/017-shop-bot.sql >/dev/null
+    echo 'SHOP_BOT_SCHEMA_READY'
+    exit 0
+fi
 has_products=$(database -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='products'")
 if [ "$has_products" = 0 ]; then database < /init/products.sql; fi
 for migration in \
@@ -28,7 +38,7 @@ for migration in \
     sql/006-expanded-catalog.sql sql/007-support-chat.sql sql/008-product-promotions.sql \
     sql/009-complete-product-content.sql sql/010-order-fulfillment.sql \
     sql/011-order-returns.sql sql/012-return-refunds.sql sql/013-order-notifications.sql \
-    sql/014-commerce-updates.sql sql/015-manager-notifications.sql sql/016-return-receiving.sql; do
+    sql/014-commerce-updates.sql sql/015-manager-notifications.sql sql/016-return-receiving.sql sql/017-shop-bot.sql; do
     echo "Applying $migration"
     database < "/init/$migration" >/dev/null
 done

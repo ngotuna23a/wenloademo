@@ -5,6 +5,12 @@
     z-index: 50;
     font-size: 14px;
 }
+.support-bot-controls { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-bottom:1px solid #e3e8ef; flex-shrink:0; font-size:11px; }
+.support-bot-controls button { min-height:36px; padding:6px 10px; border:1px solid #b9c8dc; border-radius:8px; background:#edf3fb; color:#263e61; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; }
+.support-message a { display:inline-block; padding:6px 0; color:#204f8b; font-weight:700; text-decoration:underline; }
+.support-widget .support-messages { min-height:0; }
+.support-widget .support-compose,.support-widget .support-session-note { flex-shrink:0; }
+@media (max-height:600px) { .support-widget .support-guest-note { display:none; } }
 
 .support-launch {
     position: relative;

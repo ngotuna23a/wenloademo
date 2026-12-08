@@ -60,6 +60,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/sql/014-commerce-updates.sql;
    SOURCE D:/Webbanloa/sql/015-manager-notifications.sql;
    SOURCE D:/Webbanloa/sql/016-return-receiving.sql;
+   SOURCE D:/Webbanloa/sql/017-shop-bot.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
@@ -171,3 +172,25 @@ node test/customer_refinement_browser.mjs
 Browser test cần Chrome DevTools loopback 19222, xuất ma trận route/width vào build/refinement-results/responsive.json và ảnh vào docs/screenshots/customer-refinement/after. Baseline 390/1280 ở thư mục before. Kết quả và giới hạn kiểm tra được ghi trong [HANDOFF](docs/HANDOFF.md).
 
 Kiểm tra regression ảnh đơn hàng, thumbnail, password toggle và chat tránh control bằng `node test/customer_orders_ux.mjs` với cùng instance disposable18081 và Chrome CDP19222. Script tạo một fixture đơn nhiều loại, cleanup trong finally và lưu ảnh Before/After tại docs/screenshots/customer-orders-fix.
+
+## Trợ lý AI trong Chat CSKH
+
+Public demo đã bật Claude tại [TUNA SHOP](https://tuna-shop-production.up.railway.app). Bot tìm sản phẩm theo tên, loại, thông số và khoảng giá. Chính sách/greeting/câu ngoài phạm vi được xử lý local. Thêm hoặc sửa sản phẩm trong manager sẽ được đọc ở câu hỏi tiếp theo, không cần upload tài liệu hay tạo lại index.
+
+Claude chỉ chọn tối đa2 product ID từ tối đa6 ứng viên. Server kiểm tra ID và đọc lại giá/tồn kho rồi dựng câu trả lời, ưu tiên thông số được hỏi. Từ khóa gửi API được dựng lại từ dữ liệu công khai của catalog và feature vocabulary, không gửi nguyên câu chat, hồ sơ, đơn hàng hoặc lịch sử hội thoại. Link sản phẩm được client tạo cùng domain. Bot không tra cứu/sửa đơn hoặc tự duyệt trả hàng, hoàn tiền.
+
+Có nút **Gặp nhân viên/Bật trợ lý AI**. Khi manager trả lời, bot tự tắt cho hội thoại đó. Badge chưa đọc tính cả phản hồi AI. Khi Claude lỗi hoặc hết hạn mức, tin khách vẫn được lưu và khách có thể chuyển nhân viên.
+
+Cấu hình server trong Railway Variables của service tuna-shop gồm `ANTHROPIC_API_KEY` và `SHOP_BOT_ENABLED=true`. Không đưa key vào repository hoặc JavaScript. Áp migration017 trước khi bật. Tắt bằng `SHOP_BOT_ENABLED=false` để giữ chat nhân viên. Xem [hướng dẫn vận hành](deployment/README.md).
+
+Giới hạn cố định hiện tại là30 API calls/ngày UTC toàn shop,10/hội thoại/ngày và500 calls tổng, lưu bền trong database. Mỗi câu tối đa400 ký tự, request tối đa10000 bytes, output tối đa128 tokens,2 requests đồng thời mỗi instance, deadline toàn response12 giây và response tối đa64KiB. Lượt thất bại cũng giữ reservation, không tự retry API. Chính sách local và manager chat vẫn hoạt động khi chạm hạn mức. Filter theo rule có giới hạn hiểu ngôn ngữ, câu mơ hồ có thể cần hỏi lại bằng tên/model cụ thể.
+
+Kiểm thử bot trên database disposable, không dùng dữ liệu demo chính
+
+```powershell
+.\test\shop_bot.ps1 -DisposableDb
+python -B test/shop_bot_smoke.py
+node test/shop_bot_browser.mjs
+```
+
+Hai script HTTP/browser cần instance18081 bật bot, database webloa_redesign_verify, Chrome CDP19222 cho browser. Unit/JDBC dùng mock selector, không có paid calls. Model hiện cố định `claude-haiku-5-5`, tắt thinking và không khai báo tools. Tham khảo [Claude model](https://platform.claude.com/docs/en/models/haiku-5-5/overview) và [Messages API](https://platform.claude.com/docs/en/api/messages/create).

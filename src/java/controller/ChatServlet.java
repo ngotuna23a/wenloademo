@@ -9,11 +9,14 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
 import model.Account;
 import model.ChatDAO;
+import model.BotDAO;
+import model.ShopBot;
 import util.Access;
 
 @WebServlet({"/support", "/admin/chat"})
 public final class ChatServlet extends HttpServlet {
     private final ChatDAO chats = new ChatDAO();
+    private final BotDAO bot = new BotDAO();
 
     private boolean admin(HttpServletRequest req) { return "/admin/chat".equals(req.getServletPath()); }
     private String guest(HttpSession session) {
@@ -89,7 +92,9 @@ public final class ChatServlet extends HttpServlet {
                     : chats.history(id, admin(req), number(req.getParameter("before"), 0));
             if (history == null) { error(res, 404, "Không tìm thấy hội thoại."); return; }
             res.setContentType("application/json;charset=UTF-8");
-            StringBuilder json = new StringBuilder("{\"conversation\":" + history.conversation() + ",\"unread\":" + history.unread() + ",\"more\":" + history.more() + ",\"messages\":[");
+            StringBuilder json = new StringBuilder("{\"conversation\":" + history.conversation() + ",\"unread\":" + history.unread() + ",\"more\":" + history.more());
+            if (ShopBot.enabled()) json.append(",\"botEnabled\":").append(id == null || bot.automatic(id));
+            json.append(",\"messages\":[");
             boolean comma = false;
             for (ChatDAO.Message message : history.messages()) {
                 if (comma) json.append(',');
@@ -116,8 +121,24 @@ public final class ChatServlet extends HttpServlet {
                 synchronized (session) {
                     Long last = (Long) session.getAttribute("supportLastSend");
                     if (last != null && System.currentTimeMillis() - last < 500) { error(res, 429, "Bạn gửi quá nhanh. Vui lòng thử lại sau một giây."); return; }
-                    chats.send(id, user == null ? null : user.getId(), guest(session), admin(req), key, body.strip());
+                    id = chats.send(id, user == null ? null : user.getId(), guest(session), admin(req), key, body.strip());
                     session.setAttribute("supportLastSend", System.currentTimeMillis());
+                }
+                // Slow network call stays outside the session lock and JDBC transaction.
+                if (!admin(req) && ShopBot.enabled()) {
+                    try { bot.respond(id,key); }
+                    catch (SQLException failure) { getServletContext().log("Shop bot database unavailable"); }
+                }
+            } else if ("mode".equals(req.getParameter("action")) && !admin(req) && ShopBot.enabled()) {
+                String mode=req.getParameter("mode");
+                if (!"human".equals(mode) && !"auto".equals(mode)) throw new IllegalArgumentException();
+                HttpSession session=req.getSession();
+                synchronized (session) {
+                    Long last=(Long)session.getAttribute("supportLastSend");
+                    if (last!=null && System.currentTimeMillis()-last<500) { error(res,429,"Vui lòng thử lại sau một giây."); return; }
+                    if (id==null) id=chats.send(null,user==null ? null : user.getId(),guest(session),false,UUID.randomUUID().toString(),"Yêu cầu gặp nhân viên.");
+                    bot.mode(id,"auto".equals(mode));
+                    session.setAttribute("supportLastSend",System.currentTimeMillis());
                 }
             } else throw new IllegalArgumentException();
             res.setContentType("application/json;charset=UTF-8");

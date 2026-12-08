@@ -12,3 +12,5 @@ if ($tests.Count -eq 0) { throw 'No tests found.' }
 if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 & java -cp "$output;$servletApi" controller.RegressionTests
 if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
+& java -cp "$output;$servletApi" model.ShopBotTests
+if ($LASTEXITCODE -ne 0) { throw 'Shop bot tests failed.' }

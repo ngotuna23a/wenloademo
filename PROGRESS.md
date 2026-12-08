@@ -13,3 +13,11 @@ Ngày 2026-12-08. Đã hoàn tất QA và Independent Review, cập nhật demo 
 Chi tiết và lịch sử kiểm thử tại [HANDOFF](docs/HANDOFF.md), [AUDIT_REPORT](docs/AUDIT_REPORT.md). Git identity local sử dụng ngotuna23a và email noreply của tài khoản mới.
 
 Public demo Railway trial đã triển khai tại https://tuna-shop-production.up.railway.app với database/volume riêng. Owner duyệt tối đa5USD trial. Đã QA public auth/cart/COD/ảnh/persistence và responsive7kích thước. Cấu hình và giới hạn tại deployment/README.md.
+
+## 08/12/2026 — Claude chatbot
+
+Đã triển khai trợ lý AI vào Chat CSKH public, giữ kiến trúc Java17 và không thêm dependency. Key chỉ ở Railway. Claude chọn ID, server dựng thông tin từ DB hiện tại. Có scope filter, canonical query, budget/category retrieval, giới hạn token/request, persistent daily/lifetime quota, idempotency và chuyển manager. Footer bổ sung thông tin xử lý dữ liệu AI.
+
+QA gồm Java regression48, bot unit43, JDBC concurrency/quota/retry/takeover, HTTP chat và56 HTTP commerce PASS. Browser7width cùng viewport390x450 PASS sau sửa compose bị clip. Review độc lập3vòng, không còn blocker đã xác minh. Public đã pass hai paid calls và replay/handoff. Test ghi dữ liệu trên disposableDB, ngoại lệ public smoke chỉ tạo hội thoại QA và chuyển nhân viên. Không tạo đơn hoặc đổi sản phẩm public trong đợt bot.
+
+Giới hạn còn lại là rule-based language routing, yêu cầu tên/model rõ khi câu hỏi mơ hồ, chưa có multi-turn context hoặc tra cứu đơn tự động. Hạn mức backend không áp dụng cho ứng dụng khác dùng cùng key. Bằng chứng/test vận hành tại HANDOFF và deployment/README.md.

@@ -9,6 +9,7 @@
     const status = root.querySelector('[data-support-status]');
     const form = root.querySelector('.support-compose');
     const older = root.querySelector('[data-support-older]');
+    const modeButton = root.querySelector('[data-support-mode]');
     let conversation = 0;
     const drafts = new Map();
     let messages = [];
@@ -89,9 +90,21 @@
             article.className = 'support-message';
             article.dataset.own = String(message.role === root.dataset.role);
             const text = document.createElement('p');
-            text.textContent = message.body;
+            if (message.role === 'BOT') {
+                let start = 0;
+                for (const match of message.body.matchAll(/\[SP:([1-9][0-9]{0,9})\]/g)) {
+                    text.append(document.createTextNode(message.body.slice(start, match.index)));
+                    const link = document.createElement('a');
+                    const url = new URL(root.dataset.endpoint, location.href);
+                    url.pathname = url.pathname.replace(/\/(support|admin\/chat)$/, '/products');
+                    url.search = ''; url.searchParams.set('id', match[1]);
+                    link.href = url.href; link.textContent = 'Xem chi tiết sản phẩm';
+                    text.append(link); start = match.index + match[0].length;
+                }
+                text.append(document.createTextNode(message.body.slice(start)));
+            } else text.textContent = message.body;
             const time = document.createElement('small');
-            time.textContent = `${message.role === 'ADMIN' ? 'TUNA SHOP' : 'Khách hàng'} · ${message.time.slice(0, 16)}`;
+            time.textContent = `${message.role === 'BOT' ? 'Trợ lý AI · TUNA SHOP' : message.role === 'ADMIN' ? 'TUNA SHOP' : 'Khách hàng'} · ${message.time.slice(0, 16)}`;
             article.append(text, time);
             fragment.append(article);
         }
@@ -152,6 +165,12 @@
             const data = await api(url);
             if (version !== generation) return;
             if (!admin) showUnread(data.unread);
+            if (modeButton && typeof data.botEnabled === 'boolean') {
+                modeButton.dataset.mode = data.botEnabled ? 'human' : 'auto';
+                modeButton.textContent = data.botEnabled ? 'Gặp nhân viên' : 'Bật trợ lý AI';
+                root.querySelector('[data-support-mode-label]').textContent = data.botEnabled
+                    ? 'Trợ lý AI · Sản phẩm & chính sách' : 'Đang trò chuyện với nhân viên';
+            }
             const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
             const previousHeight = log.scrollHeight;
             // A long background interval can produce more than one history page.
@@ -168,7 +187,7 @@
             }
             if (before || messages.length <= 50) older.hidden = !data.more;
             if (!before) await markRead();
-            status.textContent = '';
+            if (!sending) status.textContent = '';
         } catch (error) { if (version === generation) status.textContent = error.message; }
         finally { loading = false; }
     }
@@ -221,6 +240,8 @@
         const body = form.elements.body.value.trim();
         if (!body || sending) return;
         sending = true;
+        status.textContent = !admin && modeButton?.dataset.mode === 'human' ? 'Trợ lý đang tìm thông tin…' : 'Đang gửi…';
+        form.setAttribute('aria-busy', 'true');
         form.querySelector('button').disabled = true;
         form.elements.body.disabled = true;
         requestKey ||= crypto.randomUUID();
@@ -228,9 +249,17 @@
             await post({action: 'send', body, requestKey});
             form.reset(); requestKey = null;
             await load();
+            status.textContent = '';
             log.scrollTop = log.scrollHeight;
         } catch (error) { status.textContent = error.message; }
-        finally { sending = false; form.querySelector('button').disabled = false; form.elements.body.disabled = false; }
+        finally { sending = false; form.removeAttribute('aria-busy'); form.querySelector('button').disabled = false; form.elements.body.disabled = false; }
+    });
+    modeButton?.addEventListener('click', async () => {
+        if (modeButton.disabled) return;
+        modeButton.disabled = true;
+        try { await post({action: 'mode', mode: modeButton.dataset.mode}); await load(); }
+        catch (error) { status.textContent = error.message; }
+        finally { modeButton.disabled = false; }
     });
     form.elements.body.addEventListener('input', () => { requestKey = null; });
     if (!admin) checkUnread();

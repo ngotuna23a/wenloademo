@@ -375,3 +375,31 @@ Phát hiện migration014 dùng ALTER/INDEX IF NOT EXISTS không tương thích 
 Cloud HTTP/browser PASS HTTPS, Secure/HttpOnly cookie, auth/phân quyền, ảnh/gallery, filter/pagination, toast, cart, COD replay/cancel/restock. Upload ảnh được đối chiếu SHA256 và giữ qua restart cùng account/đơn. Browser test đã sửa xử lý contextPath rỗng để chạy được tại domain gốc, ma trận7chiều rộng PASS. Script test riêng và logs tạm ở build, không commit credential.
 
 Independent review hạ tầng không thấy lỗi chặn bản chạy. Góp ýP2 CRLF đã sửa bằng .gitattributes và P3 tài liệu đã cập nhật. LiveDemo, tài khoảndemo và thời hạn trial được ghi trong README. Docker engine local chưa chạy, image được build/kiểm thử thực trên Railway.
+
+## 08/12/2026 — Claude chatbot release
+
+Owner đã thêm key vào Railway và yêu cầu tiếp tục tích hợp. Key được kiểm tra bằng boolean presence, không đọc ra output hoặc lưu vào source. Migration017 đã chạy private database qua job migration-only, giữ snapshot chat trước nâng cấp. Public app đã deploy với SHOP_BOT_ENABLED=true, healthcheck PASS.
+
+Bot trả chính sách local; câu catalog dùng retrieval tối đa6 sản phẩm, có budget/category constraints và dữ liệu mới theo từng câu hỏi. Claude chỉ trả tối đa2 IDs trong JSON, response được kiểm tra chặt. Giá/tồn/spec được lấy lại từ DB sau API. Nội dung hiển thị dùng text node, chỉ server-created marker mới thành link nội bộ. Câu query gửi Claude được dựng lại từ catalog words/features và khoảng giá, không gửi nguyên lời khách, tài khoản, đơn hoặc history. Không có tools hay tác vụ ghi commerce.
+
+Quota reservation30/ngày toàn shop,10/hội thoại/ngày,500 lifetime lưu DB trước request. Same requestKey không charge lại. API failure cũng giữ reservation và không retry. Có2slot/instance, input400ký tự/10000bytes, output128tokens, response64KiB/deadline12s. Manager reply hoặc Gặp nhân viên dừng bot. Bot revision loại phản hồi in-flight cũ kể cả đã bật lại AI.
+
+Các vấn đề đã xác minh và sửa trong QA/review
+
+- P2 counter INSERT IGNORE nâng shared lock thành exclusive gây deadlock khi concurrency. Đổi upsert lấy exclusive lock ngay, burst sát trần chỉ cho đúng1call còn lại.
+- P2 retrieval bỏ lọt sản phẩm rẻ trướcLIMIT, mất family tai nghe và feature constraints. Đã thêm price/category constraints, score cả specs/description và canonical feature vocabulary.
+- P2 routing bao lâu trả nhầm policyshipping cho câu hỏi pin. Scope chặn rõ code/prompt injection/thơ/dịch và dữ liệu email/số điện thoại trước API.
+- P2 stream body có thể vượt timeout. Bounded subscriber và deadline toàn response đã thêm, có test slowbody thật trên loopback.
+- P2 compose mobile bị clip tại390x450 khi thêm controls. Compact welcome, min-height0 cho log và giữ compose, browser retest PASS.
+- P2 response stale khi manager tiếp quản hoặc tắt/bật lại bot. Revision trong transaction cùng conversation lock, JDBC race test PASS.
+
+Kết quả thực tế
+
+- 48 Java regression PASS,43 bot unit checks gồm JSON strict/unknownID/XSS marker/budget/size/HTTP429/oversize/slowbody, không gọi API trả phí trong unit.
+- JDBC disposable PASS new product discovery và giá cập nhật sau mock call, budget/category, concurrent duplicate, cooldown, perconversation/global/lifetime caps, unread, mode revision và manager takeover.
+- Chat legacy flagfalse smoke PASS. Bot HTTP PASS scope/policy/privacy/CSRF/ownership/replay/human/manager/unread. HTTP commerce56 PASS và restore fixtures.
+- Browser360/390/768/1024/1280/1440/1920 PASS, link sameorigin, text XSS, mode controls và390x450 composeInside. Đã xem ảnh sau sửa trong build/shop-bot-ui, là ignored evidence. Chưa test bàn phím thiết bị thật.
+- Independent Review do agent khác thực hiện3vòng, final no verified P1/P2 blocker, independent unit42 PASS trước khi bổ sung slowbody check43.
+- Public2paid Claude calls PASS cho JBLGo4 dưới1triệu và tai nghe chốngồnBluetooth. Replay giữ nguyên sốmessage, policy/scope trả local, handoff thành công. Assertion đầu dùng nhầm ID31 của DBtest, đã sửa test đối chiếu ID thực trong cloudcatalog và pass.
+
+Giới hạn được giữ rõ trong README. Bot chưa xử lý order lookup, hành động hủy/trả/hoàn hoặc multi-turn pronoun context. Rule-based filter có thể từ chối câu phù hợp/mơ hồ, không bảo đảm hiểu mọi cách diễn đạt. Facts backend được ground từ catalog nhưng chất lượng lựa chọn theo feature vẫn phụ thuộc dữ liệu và model. API quota không đồng nghĩa spending cap Anthropic, Railway vẫn trong trial đã được Owner duyệt.

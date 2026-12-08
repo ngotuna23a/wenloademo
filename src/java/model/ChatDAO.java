@@ -52,8 +52,8 @@ public final class ChatDAO extends ProductDAO {
                 }
             }
             long unread;
-            try (PreparedStatement p = c.prepareStatement("SELECT COUNT(*) FROM support_messages WHERE conversation_id=? AND sender_role=? AND id>?")) {
-                p.setLong(1, id); p.setString(2, admin ? "CUSTOMER" : "ADMIN"); p.setLong(3, seen);
+            try (PreparedStatement p = c.prepareStatement("SELECT COUNT(*) FROM support_messages WHERE conversation_id=? AND " + (admin ? "sender_role=?" : "sender_role<>?") + " AND id>?")) {
+                p.setLong(1, id); p.setString(2, "CUSTOMER"); p.setLong(3, seen);
                 try (ResultSet r = p.executeQuery()) { r.next(); unread = r.getLong(1); }
             }
             List<Message> messages = new ArrayList<>();
@@ -74,8 +74,8 @@ public final class ChatDAO extends ProductDAO {
         String seen = admin ? "admin_seen" : "customer_seen";
         try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(
                 "SELECT COUNT(*) FROM support_messages m JOIN support_conversations c ON c.id=m.conversation_id"
-                + " WHERE c.id=? AND m.sender_role=? AND m.id>c." + seen)) {
-            query.setLong(1, id); query.setString(2, admin ? "CUSTOMER" : "ADMIN");
+                + " WHERE c.id=? AND m.sender_role" + (admin ? "=?" : "<>?") + " AND m.id>c." + seen)) {
+            query.setLong(1, id); query.setString(2, "CUSTOMER");
             try (ResultSet rows = query.executeQuery()) { rows.next(); return rows.getLong(1); }
         }
     }
@@ -107,6 +107,11 @@ public final class ChatDAO extends ProductDAO {
                 }
                 try (PreparedStatement p = c.prepareStatement("UPDATE support_conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?")) {
                     p.setLong(1, id); p.executeUpdate();
+                }
+                if (admin && ShopBot.enabled()) {
+                    try (PreparedStatement p = c.prepareStatement("UPDATE support_conversations SET bot_disabled=TRUE,bot_revision=bot_revision+1 WHERE id=?")) {
+                        p.setLong(1,id); p.executeUpdate();
+                    }
                 }
                 c.commit();
                 return id;

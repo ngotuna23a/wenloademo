@@ -44,3 +44,16 @@ Hiện deployment được upload bằng CLI, chưa nối GitHub autodeploy. T�
 - Review độc lập đã rà Docker, bootstrap, migration và xử lý context path. Góp ý line endings đã xử lý bằng .gitattributes cho deployment/*.sh.
 
 Tài liệu tham khảo gồm [Dockerfile](https://docs.railway.com/builds/dockerfiles), [Variables](https://docs.railway.com/variables) và [trial](https://docs.railway.com/pricing/free-trial).
+
+## Vận hành Claude chatbot
+
+- Service tuna-shop giữ ANTHROPIC_API_KEY trong Railway Variables. SHOP_BOT_ENABLED mặc địnhfalse, public hiệntrue. Không ghi key vào.env, browser hoặc logs.
+- Migration017 mở rộng chat role BOT, thêm bot_disabled/bot_revision, jobs idempotency và usage counter. Trước migration, job giữ bản sao hai bảng chat trong support_conversations_before_bot_20261208 và support_messages_before_bot_20261208, cùng private database. Backup này là snapshot lúc nâng cấp, không phải backup liên tục.
+- Với database đã hoạt động, service database-init dùng SHOP_BOT_MIGRATION_ONLY=true và restart policyNEVER. Upload bằng railway up --service database-init --detach để chỉ áp017, không chạy seed/catalog. Log thành công SHOP_BOT_SCHEMA_READY. Không đặt cờ này cho database mới cần đầy đủ migrations.
+- Cập nhật app sau migration bằng railway up --service tuna-shop --detach. Migration additive, tắt bot bằng SHOP_BOT_ENABLED=false vẫn đọc được lịch sử BOT và giữ chat nhân viên.
+- Model cố định claude-haiku-5-5, max_tokens128 và thinking disabled. Deadline12s, không tools/redirect/retry. Limits30 calls/day toàn shop,10/conversation/day,500 lifetime dùng database lock và reservation trước call, kể cả call lỗi. Không reset counter qua giao diện khách. Muốn thay quota/model cần sửa code và kiểm thử lại, không đổi tùy tiện bằng request.
+- Manager reply tự tắt AI; người dùng có thể bật lại. Revision ngăn reply cũ xuất hiện sau khi chuyển qua lại nhân viên. API timeout/HTTP lỗi trả fallback và lưu log status/class, không ghi prompt, response hoặc secret.
+- Kiểm tra usage qua support_bot_usage, job qua support_bot_jobs trong private database. 1970-01-01 là counter lifetime. Quota là giới hạn request/token, không phải spending cap của tài khoản Anthropic. Các ứng dụng khác dùng cùng key nằm ngoài hạn mức của shop.
+- Đã xác nhận hai paid API calls trên public, gồm loa theo budget và tai nghe chống ồn, cùng kiểm tra replay không gọi trùng. Smoke ban đầu sai assumption ID31 của database test; đã đối chiếu ID thực của cloud qua catalog và pass, không thay dữ liệu sản phẩm để khớp test.
+
+Key và chi phí Claude độc lập với5USD credit Railway. Không nâng gói Railway hoặc thay hard spending limit trong đợt này.
