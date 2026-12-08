@@ -6,6 +6,24 @@
     const search = form.elements.search_keyword;
     let timer;
     let pending;
+    const headerSearch = document.querySelector('.header-search');
+    const toggle = form.querySelector('.filter-toggle');
+    toggle.hidden = false;
+    form.classList.add('collapsible');
+    toggle.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.textContent = expanded ? 'Thu gọn bộ lọc' : 'Mở bộ lọc';
+        form.classList.toggle('expanded', expanded);
+    });
+    headerSearch.addEventListener('submit', event => {
+        event.preventDefault();
+        search.value = headerSearch.elements.search_keyword.value;
+        apply(0, null, true);
+    });
+    if (new URL(location.href).searchParams.get('search_keyword') && !location.hash) {
+        requestAnimationFrame(() => catalog.scrollIntoView({block:'start'}));
+    }
 
     const scrollKey = url => 'catalog-scroll:' + url.pathname + url.search;
     catalog.closest('main').addEventListener('click', event => {
@@ -32,7 +50,7 @@
         }
     } catch (_) {}
 
-    function apply(delay = 0, suppliedUrl) {
+    function apply(delay = 0, suppliedUrl, scrollResults = false) {
         clearTimeout(timer);
         pending?.abort();
         results.removeAttribute('aria-busy');
@@ -75,7 +93,9 @@
                         else input.value = fresh.elements[input.name].value;
                     }
                 }
+                headerSearch.elements.search_keyword.value = search.value;
                 history.replaceState(null, '', url.pathname + url.search);
+                if (scrollResults) catalog.scrollIntoView({block:'start'});
             } catch (error) {
                 if (!controller.signal.aborted) location.assign(url);
             } finally {

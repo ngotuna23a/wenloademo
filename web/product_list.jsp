@@ -66,7 +66,7 @@
         <div class="section-heading"><div><p class="eyebrow">KHÁM PHÁ CỬA HÀNG</p><h2 id="catalog-title">Âm thanh dành cho bạn.</h2></div><p class="result-count" role="status"><%=catalog.total()%> sản phẩm</p></div>
         <div class="catalog-layout">
         <form class="catalog-filters" method="GET" action="products">
-            <div class="filter-title"><h3>Lọc sản phẩm</h3><a class="filter-reset" href="products#catalog">Đặt lại</a></div>
+            <div class="filter-title"><h3>Lọc sản phẩm</h3><button type="button" class="filter-toggle" aria-expanded="false" hidden>Mở bộ lọc</button><a class="filter-reset" href="products#catalog">Đặt lại</a></div>
             <div class="filter-field filter-search"><label for="catalog-search">Tìm kiếm</label><input id="catalog-search" type="search" name="search_keyword" maxlength="255" placeholder="Tên sản phẩm…" value="<%=Web.html(currentSearchKeyword)%>"></div>
             <div class="filter-field"><label for="category-filter">Danh mục</label><select id="category-filter" name="category_filter"><option value="">Tất cả danh mục</option><% for (String category : categories) { %><option value="<%=Web.html(category)%>" <%=category.equals(currentCategoryFilter) ? "selected" : ""%>><%=Web.html(category)%></option><% } %></select></div>
             <div class="filter-field"><label for="brand-filter">Thương hiệu</label><select id="brand-filter" name="brand_filter"><option value="">Tất cả thương hiệu</option><% for (String brand : brands) { %><option value="<%=Web.html(brand)%>" <%=brand.equals(currentBrandFilter) ? "selected" : ""%>><%=Web.html(brand)%></option><% } %></select></div>

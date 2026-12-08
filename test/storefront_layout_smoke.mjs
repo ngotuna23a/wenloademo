@@ -162,6 +162,28 @@ try {
         assert.ok(await evaluate(manager, '(() => { const r = document.querySelector(".account-options").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })()'), 'account menu exceeds viewport ' + width);
     }
     console.log('PASS account menu fits compact header on mobile and desktop');
+    await viewport(guest,390);
+    await navigate(guest,'/products');
+    assert.ok(await evaluate(guest,'document.querySelector(".filter-toggle").getAttribute("aria-expanded")==="false" && document.querySelector("#brand-filter").getClientRects().length===0'));
+    await evaluate(guest,'document.querySelector(".filter-toggle").click()');
+    assert.ok(await evaluate(guest,'document.querySelector("#brand-filter").getClientRects().length>0'));
+    await evaluate(guest,'document.querySelector(".filter-toggle").click();document.querySelector("#header-search").value="JBL";document.querySelector(".header-search").requestSubmit()');
+    await until(guest,'location.search.includes("JBL") && document.querySelector("#catalog-results").getAttribute("aria-busy")!== "true"');
+    assert.ok(await evaluate(guest,'document.querySelector(".product-item").getBoundingClientRect().top < innerHeight'));
+    await evaluate(guest,'document.querySelector(".filter-reset").click()');
+    await until(guest,'!new URL(location.href).searchParams.get("search_keyword")');
+    assert.equal(await evaluate(guest,'document.querySelector("#header-search").value'), '');
+    await navigate(guest,'/products?id=1');
+    const stock=await evaluate(guest,'Number(document.querySelector("#detail-quantity").max)');
+    await evaluate(guest,'document.querySelector("#detail-quantity").value='+stock+';document.querySelector("button[value=add]").click()');
+    await until(guest,'Number(document.querySelector(".cart-count").textContent)==='+stock);
+    await navigate(guest,'/products?action=cart');
+    assert.ok(await evaluate(guest,`document.querySelector('[data-cart-step="1"]').disabled`));
+    await evaluate(guest,`document.querySelector('[data-cart-step="-1"]').click()`);
+    await until(guest,'Number(document.querySelector(".cart-count").textContent)==='+String(stock-1));
+    const rejected=await evaluate(guest,`fetch('products',{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams({action:'update',id:'1',quantity:'${stock+1}',csrfToken:document.querySelector('#checkout-form [name=csrfToken]').value})}).then(async r=>({status:r.status,body:await r.json()}))`);
+    assert.equal(rejected.status,409); assert.equal(rejected.body.stock,stock);
+    console.log('PASS mobile filters search reset scroll and cart stock boundary with synchronized badge');
     console.log('STOREFRONT_LAYOUT_SMOKE_PASS');
 } finally {
     for (const browserContextId of contexts) await send('Target.disposeBrowserContext', { browserContextId });

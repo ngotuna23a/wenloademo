@@ -617,3 +617,11 @@ body { background: var(--paper); }
 .detail-specs-full dd { overflow-wrap: anywhere; }
 .detail-specs-full h2 { font-size: 23px; margin: 0 0 20px; }
 @media (max-width: 768px) { .detail-specs-full dl { grid-template-columns: minmax(0, 1fr); } }
+
+.filter-toggle { display: none; }
+.cart-row-actions [data-cart-stock] { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+@media (max-width: 760px) {
+    .catalog-filters.collapsible .filter-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #eef3df; color: #182235; font: inherit; font-weight: 650; }
+    .catalog-filters.collapsible:not(.expanded) > :not(.filter-title) { display: none; }
+    .catalog-filters.collapsible .filter-title { align-items: center; border-bottom: 0; padding-bottom: 0; flex-wrap: wrap; }
+}
