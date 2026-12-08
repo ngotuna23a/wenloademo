@@ -14,3 +14,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
 & java -cp "$output;$servletApi" model.ShopBotTests
 if ($LASTEXITCODE -ne 0) { throw 'Shop bot tests failed.' }
+& java -cp "$output;$servletApi" model.ColdConnectionTests
+if ($LASTEXITCODE -ne 0) { throw 'Cold connection tests failed.' }
+$previousServerless = $env:SHOP_SERVERLESS
+try {
+    $env:SHOP_SERVERLESS = 'true'
+    & java -cp "$output;$servletApi" controller.ServerlessTests
+    if ($LASTEXITCODE -ne 0) { throw 'Serverless tests failed.' }
+} finally { $env:SHOP_SERVERLESS = $previousServerless }

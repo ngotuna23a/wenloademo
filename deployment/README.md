@@ -57,3 +57,31 @@ Tài liệu tham khảo gồm [Dockerfile](https://docs.railway.com/builds/docke
 - Đã xác nhận hai paid API calls trên public, gồm loa theo budget và tai nghe chống ồn, cùng kiểm tra replay không gọi trùng. Smoke ban đầu sai assumption ID31 của database test; đã đối chiếu ID thực của cloud qua catalog và pass, không thay dữ liệu sản phẩm để khớp test.
 
 Key và chi phí Claude độc lập với5USD credit Railway. Không nâng gói Railway hoặc thay hard spending limit trong đợt này.
+
+## 09/12/2026 — Serverless và kiểm soát credit
+
+Cả tuna-shop và MySQL đã được cấu hình Serverless, một replica/service, trần500MB RAM và1vCPU/service. Đây là mức trần; mức tiêu thụ thực tế được đo qua metrics. Không thay volume hoặc nâng gói. Project dùng MySQL, không cóSQLite: giữ mysql-volume tại /var/lib/mysql và tuna-shop-volume tại /data, mỗi volume500MB.
+
+JVM dùng heap32–192MiB, metaspace tối đa128MiB, codecache48MiB, stack512KiB, SerialGC và ActiveProcessorCount1. Tomcat tối đa20worker,2spare. MySQL giữ InnoDB buffer64MiB, max_connections30, threadcache4 vàtablecache128. JDBC connect timeout15giây ở modeServerless để chờ database coldwake. Đo ban đầu sau deploy qua metrics thấy app khoảng0,200–0,214GB và MySQL khoảng0,237GB; đây là mẫu idle, không phải benchmark tải lớn.
+
+SHOP_SERVERLESS=true tắt scheduler kiểm tra đơn mỗi phút. OrderExpiryFilter xử lý tối đa một batch100đơn quá hạn khi có request, cách tối thiểu60giây và không chạy đồng thời. Trong lúc app ngủ không có tác vụ xử lý đơn; lần truy cập tiếp theo cập nhật đơn quá hạn. Kiểm tra thanh toán ở DAO vẫn từ chối xác nhận thanh toán quá hạn.
+
+Các poller chat, notification, inbox và dashboard chỉ chạy khi tab visible và có tương tác gần đây. Sau60giây không có pointer/key/wheel/touch hoặc khi tabẩn, polling dừng; thao tác thật/đổi sang tab sẽ cập nhật lại. Phản hồi polling, scroll/focus do render không tự gia hạn hoạt động. Không cài uptime-ping hoặc cronkeepalive. Request thật từ người xem/monitor bên ngoài vẫn có thể giữ app thức.
+
+Tomcat StandardManager lưu sessions.ser tại /data để giữ login/giỏguest/guestchat identity khi dừng graceful. File nằm ngoài webroot và thư mục /data/uploads. Session vẫn timeout30phút; cơ chế này không bảo đảm giữ session sau crash/OOM hoặc khi host cưỡng bức dừng không graceful. Tài khoản, giỏ đã lưu và đơn trong MySQL vẫn dùng volume database.
+
+Railway chỉ áp Serverless khi tạo container. APIserviceInstanceUpdate=true chưa đủ. Trong đợt này deploymentRedeploy/redeploy dùng lại manifestcũ; MySQL phải dùng mutationserviceInstanceDeploy để tạo deployment với cấu hình mới. App được upload/build mới bằng railwayup. Sau deploy đã đọc lại latestDeployment.meta.serviceManifest.deploy.sleepApplication=true cho cả2service cùng replica/limits; không dựa riêng vào cờ UI.
+
+Kiểm chứng đọc control-plane, không ping app/DB
+
+```powershell
+.\scripts\check-railway-serverless.ps1
+```
+
+Script yêu cầuRailwayCLI đã login và link đúngproject; mặc định environmentproduction. AppliedServerless phảiTrue, không chỉConfiguredServerless. StatusSUCCESS hoặcSLEEPING là trạng thái hợp lệ sau deployment. Không dùng script này như một lịch keepalive.
+
+HardUsageLimit Compute5USD bị backend từ chối với lỗi tối thiểu10USD hoặc0. Không đặt10USD vì vượt credit; không đặt0 vì không phải giới hạn chi tiêu0USD. Compute limit hiện chưa được thiết lập. Đã xác minh tài khoản vẫntrial, không cópaymentmethod, còn khoảng4,95USD tại baseline. Không đổi gói hoặc thêmthẻ. Mức5USD của RailwayAgent là limit khác, không phải Compute limit hay ClaudeAPI. Vẫn dùng cơ chế dừng khi hếtcredit/trial theo gói hiện tại.
+
+Serverless giảm compute khi idle; volume storage vẫn tiêu thụ credit. Giữ hai volume trial không đồng nghĩa cam kết duy trì miễn phí sautrial. Xem [Serverless](https://docs.railway.com/deployments/serverless) và [Cost control](https://docs.railway.com/pricing/cost-control). Không tự nâng gói để vượt giới hạn.
+
+Kiểm thử local gồm48Java regression,99botunit,10serverlesschecks,27commercechecks với --serverless, và browser idle/resume cho catalog/chat, managerdashboard/inbox/notification đềuPASS. Reviewer độc lập không có blocker đã xác minh. Kết quả thực nghiệm sleep/wake và persistence được bổ sung tại HANDOFF sau khi hết cửa sổ idle.

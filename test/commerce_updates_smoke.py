@@ -18,7 +18,8 @@ from fulfillment_smoke import NoRedirect
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--disposable-db', action='store_true', required=True)
-parser.parse_args()
+parser.add_argument('--serverless', action='store_true', help='Trigger expiry through bounded test requests, not a scheduler')
+args = parser.parse_args()
 base = 'http://127.0.0.1:18081/Webbanloa'
 mysql = [r'C:\xampp\mysql\bin\mysql.exe', '--no-defaults', '--protocol=TCP', '--host=127.0.0.1', '--port=13316',
          '--user=root', '--default-character-set=utf8mb4', '--batch', '--skip-column-names', 'webloa_redesign_verify']
@@ -141,10 +142,12 @@ try:
     before_expiry = inventory()
     deadline = time.monotonic() + 85
     while time.monotonic() < deadline:
+        if args.serverless:
+            request(buyer, '/orders')
         if sql("SELECT COUNT(*) FROM orders WHERE id IN(" + str(expired) + ',' + str(confirmed) + ") AND status='CANCELLED'") == '2':
             break
         time.sleep(2)
-    check('scheduler cancels pending and confirmed overdue bank orders', sql("SELECT COUNT(*) FROM orders WHERE id IN(" + str(expired) + ',' + str(confirmed) + ") AND status='CANCELLED'") == '2')
+    check('request cleanup cancels overdue bank orders' if args.serverless else 'scheduler cancels pending and confirmed overdue bank orders', sql("SELECT COUNT(*) FROM orders WHERE id IN(" + str(expired) + ',' + str(confirmed) + ") AND status='CANCELLED'") == '2')
     check('expiry restores only expired reservations and leaves COD and future orders', inventory() == (before_expiry[0] + 4, sold) and sql('SELECT status FROM orders WHERE id=' + str(legacy)) == 'PENDING' and sql('SELECT status FROM orders WHERE id=' + str(future)) == 'PENDING')
     check('expiry records one event and notification per order', sql("SELECT COUNT(*) FROM order_events WHERE order_id IN(" + str(expired) + ',' + str(confirmed) + ") AND status='CANCELLED'") == '2' and sql("SELECT COUNT(*) FROM order_notifications WHERE order_id IN(" + str(expired) + ',' + str(confirmed) + ") AND event_type='CANCELLED'") == '2')
     stock_before_retry = inventory()

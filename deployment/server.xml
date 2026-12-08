@@ -2,7 +2,7 @@
 <Server port="-1">
     <Service name="Catalina">
         <Connector port="__PORT__" protocol="HTTP/1.1" connectionTimeout="20000"
-                   URIEncoding="UTF-8" maxThreads="40" maxParameterCount="1000" />
+                   URIEncoding="UTF-8" maxThreads="20" minSpareThreads="2" maxParameterCount="1000" />
         <Engine name="Catalina" defaultHost="localhost">
             <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="false">
                 <Valve className="org.apache.catalina.valves.RemoteIpValve"

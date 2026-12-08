@@ -1,11 +1,12 @@
 (() => {
     const root = document.querySelector('[data-work-summary]');
     if (!root) return;
+    const active = () => window.shopActivity?.active() ?? !document.hidden;
     const feedback = document.querySelector('[data-work-feedback]');
     let timer, busy = false;
     async function refresh() {
         clearTimeout(timer);
-        if (document.hidden || busy) return;
+        if (!active() || busy) return;
         busy = true;
         try {
             const url = new URL(root.dataset.workSummary, location.href);
@@ -30,9 +31,10 @@
             feedback.textContent = 'Chưa cập nhật được tổng quan. Đang thử lại…';
         } finally {
             busy = false;
-            if (!document.hidden) timer = setTimeout(refresh, 10000);
+            if (active()) timer = setTimeout(refresh, 10000);
         }
     }
     document.addEventListener('visibilitychange', refresh);
+    document.addEventListener('shop-active', refresh);
     refresh();
 })();

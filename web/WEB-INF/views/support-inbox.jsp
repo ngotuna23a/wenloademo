@@ -4,7 +4,7 @@
    int chatPage=(Integer)request.getAttribute("chatPage"); %>
 <!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tin nhắn khách hàng · TUNA SHOP</title><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/shop.css"><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/support.css">
-<script src="<%=request.getContextPath()%>/scripts/support.js?v=shop-bot-2" defer></script></head><body>
+<script src="<%=request.getContextPath()%>/scripts/support.js?v=serverless-1" defer></script></head><body>
 <%@include file="header.jspf"%><main class="page-shell management-page"><%@include file="admin-nav.jspf"%>
 <div class="management-title"><h1>Tin nhắn khách hàng</h1><p class="muted">Chọn hội thoại để đọc và phản hồi khách hàng.</p></div>
 <div class="support-workspace">

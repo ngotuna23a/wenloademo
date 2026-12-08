@@ -15,6 +15,7 @@ public final class OrderMaintenance implements ServletContextListener {
     private ScheduledExecutorService worker;
 
     @Override public void contextInitialized(ServletContextEvent event) {
+        if (util.RuntimeMode.serverless()) return;
         worker = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "shop-unpaid-orders");
             thread.setDaemon(true);

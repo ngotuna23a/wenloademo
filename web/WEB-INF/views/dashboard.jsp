@@ -22,7 +22,7 @@
     <a href="<%=root%>/admin/orders?work=returns"><span>Yêu cầu trả hàng</span><strong data-work-count="returns" data-count="<%=overview.returns()%>"><%=overview.returns()%></strong></a>
     <a href="<%=root%>/admin/orders?work=refunds"><span>Chờ hoàn tiền</span><strong data-work-count="refunds" data-count="<%=overview.refunds()%>"><%=overview.refunds()%></strong></a>
     <a href="<%=root%>/admin/orders?work=receiving"><span>Chờ nhận hàng trả</span><strong data-work-count="receiving" data-count="<%=overview.receiving()%>"><%=overview.receiving()%></strong></a>
-</nav><p data-work-feedback class="muted" role="status"></p><script src="<%=root%>/scripts/manager-dashboard.js?v=2" defer></script>
+</nav><p data-work-feedback class="muted" role="status"></p><script src="<%=root%>/scripts/manager-dashboard.js?v=serverless-1" defer></script>
 <section class="management-panel"><h2>Doanh thu theo ngày đặt trong 7 ngày gần nhất</h2><p class="muted">Chỉ tính đơn đã hoàn tất.</p>
 <% if(overview.days().isEmpty()) { %><p class="dashboard-empty">Chưa có đơn hoàn tất trong khoảng này.</p>
 <% } else { long maximum=1; for(DashboardDAO.Day day:overview.days()) maximum=Math.max(maximum,day.revenue()); %>

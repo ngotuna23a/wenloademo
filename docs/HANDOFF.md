@@ -428,3 +428,32 @@ Link token[SHOP:products|cart|orders] chỉ render cho roleBOT, tạo URLcùngor
 QA99unit PASS; JDBC FAQmultiturn/ack/topicisolation/reset, quota không tăng và fingerprint đơn/tồn không đổi PASS trên disposableDB. HTTP thêm các câu trong screenshot và hướng dẫn trả/hủy/thanh toán PASS. Browser7width và390x450 PASS, có kiểm tra hrefGiỏ hàng/Đơn của tôi, XSS, tokenngoàiallowlist và tokenroleCUSTOMER không thành link. Java regression48 PASS. Independentreview97unit PASS, khôngblockerP1/P2; P3 nhầm phản hồi từ chối hủy sang trả hàng đã sửa và thêm2unitcheck thành99.
 
 Public đã deploy hotfix và pass toàn bộ chuỗi screenshot/FAQ trên hội thoại QA riêng, không dùng hội thoại của khách khác. Browser public desktop/mobile PASS formsend và linkdomainroot; guest bấmĐơn của tôi được đưa tới login?next=orders, không xem được dữ liệu đơn. Đã xem ảnh UI tại build/public-support-ui/return-guide-mobile.png. Toàn bộ publicFAQsmoke không gọi Claude hoặc tạo/sửa đơn.
+
+## 09/12/2026 — Railway Serverless, resource cap và sleep/wake
+
+Owner yêu cầu Serverless tựsleep/wake, khôngkeepalive, trầnusage phù hợpcredit,1replica, giữvolume vàkhôngnânggói. Project thực tế làMySQL8, khôngSQLite. Đã giữ nguyên mysql-volume/var/lib/mysql (2eeecebd-e80a-4928-ab30-75fad47e54c8) và tuna-shop-volume/data (d177536b-58dc-4048-bf67-649ea6d3e60e), mỗi500MB. KhôngmigrateDB hoặc tạo/xóa/resizevolume.
+
+Cả2service cấu hình vàmanifest container đều sleepApplication=true,1replica (kiểm cảmultiRegionConfig), CPU1 vàmemory500000000bytes. Runtime metrics xác nhận MEMORY_LIMIT_GB~0,49999872 vàCPU_LIMIT1. Mẫu idle đầu saudeploy đo app0,200–0,214GB, MySQL0,237GB; không suy ra benchmark tải. TuningJVM192mheap/128mmeta/48mcodecache/SerialGC/1CPU/512kstack, Tomcat20worker/2spare; MySQL64Mbuffer/30connections/cache4/128.
+
+SHOP_SERVERLESS=true tắtScheduledExecutor ởOrderMaintenance. OrderExpiryFilter xử lý theo request (batch tối đa100, mỗi60giây, mộtworkerđồngthời), không cótimer. Nghiệp vụ từ chối nhận thanh toán quá hạn vẫn ởDAO. Activitygate dừng4poller khi tabẩn hoặc60s khônginput thật; response/DOMfocus/scroll khônggia hạnactivity. Banner5giây chỉlocal, không thêmuptimeping. Khi tabactive trở lại, tính năng refresh tiếp.
+
+StandardManager lưu /data/sessions.ser khi dừnggraceful, ngoàiwebroot vàuploadpath. Giữcookie/session/login/cart/guestidentity qua graceful sleep, sessiontimeout30phút như cũ; khôngcam kết persistence khiOOM/crash/kill khônggraceful. Các sessionattributes kiểmtra đềuSerializable.
+
+RailwayAPI giai đoạnđầu có lỗi JSONBOM củaPowerShell và lỗi mạng tạm thời. Đã sửaencoding/đọclạikếtquả, không coi configthành công nếucommandlỗi. Đã phát hiện redeployMySQL dùng lại snapshotmanifest cũ dùcờservice=true. Tạo deploymentmới bằngserviceInstanceDeploy mới áptrue; app dùngrailwayup buildmới. scripts/check-railway-serverless.ps1 đọccontrol-plane để soConfigured/Applied, actualreplicacount vàresourcecap, khôngpingapp/DB.
+
+HardComputeLimit5USD bịtừchối vìminimum10USD hoặc0. Không đặt10vượtcredit, khôngđặt0nhưzero-spend vàkhôngnânggói. APIbaseline vẫntrial30ngày, nopaymentmethod, credit~4,95USD. Agentlimit5USD là ngân sách khác, khôngphảiCompute hoặcClaudeAPI. Giữ cơ chếstop khi hếtcredit/trial; volumestorage vẫn tínhcredit trongsleep.
+
+QA banđầu
+- 48Java regression,99botunit và10ServerlessJava checks PASS. TestSQLfailure có warning môphỏngcóchủđích, chain vẫn chạy.
+- COMMERCE_UPDATES_PASS27 trên disposableDB/--serverless: xácnhậncleanup bằngrequest, hoàn tồn/event/notification đúngmộtlần và restorefixtures.
+- SERVERLESS_BROWSER_PASS: Chrome thật/clockadvance, qua chu kỳ5/10s khôngrequest khiidle; syntheticfocus khôngrenew; trustedkeyresume cho catalog/chat, managerdashboard/inbox/notifications.
+- IndependentReviewread-only không thấyblocker; reviewer khôngpingpublic đểgiữidle. Ghi rõ coldrequest cóthểchậm vìMySQL+cleanup.
+
+Thực nghiệmpublic lần1
+- Khôngrequestpublic/DB trongidle; chỉđọccontrol-plane mỗi30giây trongthời gianverification.
+- Cảapp/MySQL chuyểnSLEEPING sau371,9giây (~6phút12giây).
+- PublicURL đánhthức lại, chuỗiHTTP[503,200], tổng8,34s. Guestcart/cookie vẫn giữ, hashảnhupload trênvolume trùngbaseline.
+- Log appđợt9c5f57bc xácnhậnSQLState08S01 tạiwake, khôngphải mấtdatabase. Đã thêmretry tối đa3lượt chỉmởconnection vớiSQLstate08, delay1s/2s ngaytrongrequest. KhôngretrySQL/authfail/transaction; khôngjobnền. COLD_CONNECTION_PASS6checks.
+- Appmới fbef6c81 triểnkhai retry; read-only10routeJSP/manager vàauthPASS dưới memorycap. Đang kiểm tra chu kỳidle/wake lần2 trước khi chốt kết quả requestđầu.
+
+Bằng chứngignored tại build/serverless-results/sleep-wake-initial.json và build/serverless-final/sleep-wake.json. Không lưu cookie/token/key vào artifact. Tài liệu thao tác deployment/README.md và script kiểm chứng đã cậpnhật.

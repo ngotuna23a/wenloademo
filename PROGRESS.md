@@ -27,3 +27,7 @@ Hotfix đã deploy public và pass hội thoại thực tế camping/pin/chống
 
 Đã bổ sung nhóm hướng dẫn CSKH đặt/hủy/trả/hoàn sau screenshotOwner. ShopSupport trả lời local, nhận j/ntn/k và FAQfollowup sauOk; linknội bộ mởGiỏ/Đơn/danh mục. Guard và quyền không thay đổi, không thao tác commerce. Unit99, regression48, JDBCkhôngchargeAPI/khôngsửađơn-tồn, HTTPFAQs và browser7width PASS. Reviewer khôngblocker; đã sửa P3cancelrefusaltext.
 PublicFAQ và browser thực desktop/mobile đã PASS cả câu trong screenshot, followups và link đơn được bảo vệ đăng nhập; không có paid API calls trong đợt FAQ.
+
+## 09/12/2026 — Railway Serverless
+
+Đã bậtServerless trong manifest container app/MySQL,1replica/service,500MB/1vCPU, giữvolume /data và /var/lib/mysql. ProjectMySQLkhôngSQLite, khôngmigrateDB hoặc nânggói. Hardlimit5USD bịtừchối minimum10USD, đãgiữnguyên trialkhôngpaymentmethod. Scheduler tắt ởSHOP_SERVERLESS, expirytheorequest; activitygate dừngpollingkhiidle/ẩn; sessiongiữtrênvolume khi gracefulsleep. QA48+99+10Java/27commerce/requestcleanup và browseridle-resumePASS; independentreview khôngblocker. Đang xác minh vòngsleep/wake thực qua control-plane, khôngpingapp trongidle.

@@ -8,11 +8,12 @@
 %>
 <link rel="stylesheet" href="<%=navRoot%>/styles/account.css?v=account-password-2">
 <link rel="stylesheet" href="<%=navRoot%>/styles/management.css?v=manager-5">
+<script src="<%=navRoot%>/scripts/activity.js?v=serverless-1" defer></script>
 <script src="<%=navRoot%>/scripts/management-filters.js" defer></script>
-<% if (navAccount != null && navAccount.isAdmin()) { %><link rel="stylesheet" href="<%=navRoot%>/styles/support.css?v=inbox-2"><script src="<%=navRoot%>/scripts/admin-support.js?v=1" defer></script><% } %>
-<% if (navAccount != null) { %><link rel="stylesheet" href="<%=navRoot%>/styles/notifications.css?v=1"><script src="<%=navRoot%>/scripts/notifications.js?v=2" defer></script><% } %>
+<% if (navAccount != null && navAccount.isAdmin()) { %><link rel="stylesheet" href="<%=navRoot%>/styles/support.css?v=inbox-2"><script src="<%=navRoot%>/scripts/admin-support.js?v=serverless-1" defer></script><% } %>
+<% if (navAccount != null) { %><link rel="stylesheet" href="<%=navRoot%>/styles/notifications.css?v=1"><script src="<%=navRoot%>/scripts/notifications.js?v=serverless-1" defer></script><% } %>
 <script src="<%=navRoot%>/scripts/password-toggle.js" defer></script>
-<header class="site-header<%=navAccount != null ? " has-notifications" : ""%>">
+<header data-serverless="<%=util.RuntimeMode.serverless()%>" class="site-header<%=navAccount != null ? " has-notifications" : ""%>">
     <div class="header-inner">
         <a class="brand" href="<%=navRoot%>/products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA <span class="brand-light">SHOP</span></span></a>
         <form class="header-search" action="<%=navRoot%>/products" method="GET" role="search">

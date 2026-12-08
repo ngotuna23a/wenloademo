@@ -1,6 +1,7 @@
 (() => {
     const root = document.querySelector('[data-notifications]');
     if (!root) return;
+    const active = () => window.shopActivity?.active() ?? !document.hidden;
     const count = root.querySelector('[data-notification-count]');
     const list = root.querySelector('[data-notification-list]');
     const status = root.querySelector('[data-notification-status]');
@@ -56,7 +57,7 @@
         list.replaceChildren(fragment);
     }
     async function load(force = false) {
-        if (stopped || document.hidden || loading && !force) return;
+        if (stopped || !active() || loading && !force) return;
         controller?.abort(); controller = new AbortController();
         const version = ++revision;
         loading = true;
@@ -105,8 +106,9 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && root.open) { root.open = false; summary.focus(); } });
     function schedule() {
         clearTimeout(timer);
-        if (!document.hidden && !stopped) timer = setTimeout(async () => { await load(); schedule(); }, 10000);
+        if (active() && !stopped) timer = setTimeout(async () => { await load(); schedule(); }, 10000);
     }
     document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); schedule(); });
+    document.addEventListener('shop-active', () => { load(true); schedule(); });
     load(); schedule();
 })();

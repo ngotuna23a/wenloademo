@@ -10,6 +10,7 @@
     const form = root.querySelector('.support-compose');
     const older = root.querySelector('[data-support-older]');
     const modeButton = root.querySelector('[data-support-mode]');
+    const active = () => window.shopActivity?.active() ?? !document.hidden;
     let conversation = 0;
     const drafts = new Map();
     let messages = [];
@@ -132,7 +133,7 @@
         queueLauncherPosition();
     }
     async function checkUnread() {
-        if (admin || document.hidden) return;
+        if (admin || !active()) return;
         unreadController?.abort();
         unreadController = new AbortController();
         const version = ++unreadRevision;
@@ -161,7 +162,7 @@
         finally { marking = false; }
     }
     async function load(before = 0) {
-        if (!open || document.hidden || loading || (admin && !conversation)) return;
+        if (!open || !active() || loading || (admin && !conversation)) return;
         loading = true;
         const version = generation;
         const url = endpoint(before);
@@ -197,7 +198,7 @@
     }
     function schedule() {
         clearTimeout(timer);
-        if (!document.hidden) timer = setTimeout(async () => { if (open) await load(); else await checkUnread(); schedule(); }, 5000);
+        if (active()) timer = setTimeout(async () => { if (open) await load(); else await checkUnread(); schedule(); }, 5000);
     }
     function show() {
         open = true;
@@ -221,6 +222,7 @@
     document.querySelectorAll('[data-open-support]').forEach(button => button.addEventListener('click', show));
     older.addEventListener('click', () => load(messages[0]?.id || 0));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (open) load(); else checkUnread(); } schedule(); });
+    document.addEventListener('shop-active', () => { if (open) load(); else checkUnread(); schedule(); });
     log.addEventListener('scroll', markRead, {passive: true});
     document.querySelector('[data-support-contacts]')?.addEventListener('click', event => {
         const button = event.target.closest('[data-support-contact]');

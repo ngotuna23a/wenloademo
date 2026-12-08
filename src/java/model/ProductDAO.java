@@ -50,11 +50,24 @@ public class ProductDAO {
         Properties settings = new Properties();
         settings.setProperty("user", user);
         settings.setProperty("password", password == null ? "" : password);
-        settings.setProperty("connectTimeout", "5000");
+        settings.setProperty("connectTimeout", util.RuntimeMode.serverless() ? "15000" : "5000");
         settings.setProperty("socketTimeout", "10000");
-        return DriverManager.getConnection(
-                url == null ? "jdbc:mysql://localhost:3306/webloa?useUnicode=true&characterEncoding=UTF-8" : url,
-                settings);
+        String jdbcUrl = url == null ? "jdbc:mysql://localhost:3306/webloa?useUnicode=true&characterEncoding=UTF-8" : url;
+        return connect(() -> DriverManager.getConnection(jdbcUrl, settings),util.RuntimeMode.serverless(),Thread::sleep);
+    }
+
+    @FunctionalInterface interface Connect { Connection run() throws SQLException; }
+    @FunctionalInterface interface Delay { void pause(long millis) throws InterruptedException; }
+    /** Retry only opening a cold connection, never statements or transactions. */
+    static Connection connect(Connect operation,boolean serverless,Delay delay) throws SQLException {
+        for(int attempt=0;;attempt++) {
+            try { return operation.run(); }
+            catch(SQLException failure) {
+                if(!serverless || attempt>=2 || failure.getSQLState()==null || !failure.getSQLState().startsWith("08")) throw failure;
+                try { delay.pause((attempt+1)*1000L); }
+                catch(InterruptedException interrupted) { Thread.currentThread().interrupt();throw failure; }
+            }
+        }
     }
 
     protected static final String CATALOG_SELECT = "SELECT products.*, content.description, content.specs, content.gallery"

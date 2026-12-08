@@ -1,6 +1,7 @@
 (() => {
     const link = document.querySelector('[data-admin-support]');
     if (!link) return;
+    const active = () => window.shopActivity?.active() ?? !document.hidden;
     const inbox = document.querySelector('[data-support-inbox]');
     const contacts = inbox?.querySelector('[data-support-contacts]');
     let busy = false;
@@ -11,7 +12,7 @@
     let filterTimer;
     const filterKey = () => location.search;
     async function refresh() {
-        if (document.hidden) return;
+        if (!active()) return;
         if (busy) { refreshAgain = true; return; }
         busy = true;
         try {
@@ -78,9 +79,10 @@
     }
     function schedule() {
         clearTimeout(timer);
-        if (!document.hidden) timer = setTimeout(async () => { await refresh(); schedule(); }, 5000);
+        if (active()) timer = setTimeout(async () => { await refresh(); schedule(); }, 5000);
     }
     document.addEventListener('visibilitychange', () => { refresh(); schedule(); });
+    document.addEventListener('shop-active', () => { refresh(); schedule(); });
     document.addEventListener('support-read', refresh);
     function apply(url) {
         history.pushState(null,'',url);

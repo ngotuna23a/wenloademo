@@ -206,3 +206,17 @@ Context tự hết hạn hoặc reset khi chuyển nhân viên/bật lại bot. 
 Bot trả lời local các câu như “Đặt hàng kiểu j”, “đặt ở đâu”, “mua ntn”, “trả/hoàn hàng”, “hủy được k”, thanh toán và theo dõi đơn. Có link cùng domain mở Giỏ hàng, Đơn của tôi hoặc danh mục. “Ok” được phản hồi xác nhận; câu ngắn như “ở đâu”, “bao lâu”, “làm như nào” tiếp nối chủ đề CSKH trước đó trong cùng giới hạn context.
 
 Hướng dẫn dựa trên luồng hiện tại: khách tự hủy khi Chờ xác nhận; gửi yêu cầu trả trong7ngày từ khi nhận; hoàn tiền được cửa hàng xác nhận riêng. Không hứa thời gian xử lý hoàn tiền/phí gửi trả khi shop chưa quy định. Bot không tra cứu đơn cá nhân hoặc thực hiện hủy/trả/hoàn thay khách. Các câu hướng dẫn này không gọi Claude hoặc trừ quotaAPI.
+
+## Railway Serverless
+
+Public bật Serverless cho app và MySQL, một replica/service, trần500MB RAM/1vCPU. Giữ volumeMySQL và ảnh, chưa sử dụngSQLite. Chế độ SHOP_SERVERLESS=true tắt jobnền kiểm tra đơn; xử lý đơn quá hạn khi córequest. Polling chat/thông báo/manager dừng sau60giây không tương tác hoặc tabẩn, tự cập nhật khi tương tác trở lại. Banner5giây vẫn chạy local như cũ.
+
+Có thể có coldstart khi truy cập sau thời gian không sử dụng. Session lưu trên volume khi Tomcat dừng graceful; dữ liệu database/ảnh giữ trên volume hiện có. Hosting vẫn tiêu thụcredit cho compute đang chạy và storage. Hardlimit5USD không được gói hiện tại chấp nhận (minimum10USD), không tự đặt cao hơn hoặc nânggói. Chi tiết và script kiểm chứng manifest ở [deployment/README.md](deployment/README.md).
+
+```powershell
+.\scripts\check-railway-serverless.ps1
+python -B test/commerce_updates_smoke.py --disposable-db --serverless
+node test/serverless_browser.mjs
+```
+
+Hai test cuối chỉ chạy trên bản sao18081/webloa_redesign_verify với SHOP_SERVERLESS=true. Test JavaServerless nằm trong scripts/test.ps1. Không dùng các script kiểm thử làm cron/keepalive trên public.
