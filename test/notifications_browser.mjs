@@ -176,6 +176,23 @@ try {
     await until(buyer,'document.querySelector("[data-support-unread]").hidden');
     assert.equal(await evaluate(buyer,'fetch("support?summary=1").then(r=>r.json()).then(data=>data.unread)'),0);
     console.log('PASS customer chat reply badge arrives while closed persists between pages and clears after reading');
+    sql(`INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(${order},1,'Preview speaker',1000,2)`);
+    await navigate(buyer,'/orders');
+    assert.ok(await evaluate(buyer,'document.querySelector(".order-preview").textContent.includes("Preview speaker")'));
+    const paymentKey=randomUUID();
+    sql(`INSERT INTO orders(customer_id,request_key,recipient,phone,address,status,total,payment_method,payment_status,payment_due_at) VALUES(${owner},'${paymentKey}','Bank buyer','0900000000','Test','PENDING',1000,'BANK_TRANSFER','UNPAID',NOW()+INTERVAL 1 DAY)`);
+    await navigate(buyer,'/orders');
+    assert.ok(await evaluate(buyer,'document.querySelector(".payment-waiting").textContent.includes("Hạn")'));
+    for(let index=0;index<21;index++) sql(`INSERT INTO order_notifications(customer_id,order_id,event_type,title,body) VALUES(${owner},${order},'PAGING_${index}','Paging fixture','Body')`);
+    await click(buyer,'.notification-menu summary');
+    await until(buyer,'!document.querySelector("[data-notification-more]").hidden');
+    await click(buyer,'[data-notification-more]');
+    await until(buyer,'document.querySelectorAll("[data-notification-list] a").length>20');
+    const olderLink=await evaluate(buyer,'document.querySelectorAll("[data-notification-list] a")[20].getAttribute("data-notification-id")');
+    await click(buyer,'[data-notification-id="'+olderLink+'"]');
+    await until(buyer,'location.pathname.endsWith("/orders")');
+    assert.equal(sql('SELECT read_at IS NOT NULL FROM order_notifications WHERE id='+olderLink),'1');
+    console.log('PASS customer order preview bank deadline and notification 21 read');
     console.log('NOTIFICATIONS_BROWSER_PASS');
 } finally {
     try {

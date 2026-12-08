@@ -31,7 +31,7 @@
                         <div class="notification-heading"><strong>Thông báo đơn hàng</strong><button type="button" data-notification-read-all disabled>Đánh dấu tất cả đã đọc</button></div>
                         <p class="notification-status" data-notification-status role="status" aria-live="polite">Đang tải thông báo…</p>
                         <ol class="notification-list" data-notification-list></ol>
-                        <% if(navAccount.isAdmin()) { %><button class="button button-secondary" type="button" data-notification-more hidden>Xem thêm</button><% } %>
+                        <button class="button button-secondary" type="button" data-notification-more hidden>Xem thêm</button>
                     </section>
                 </details>
             <% } %>

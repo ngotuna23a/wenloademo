@@ -446,3 +446,13 @@
 .payment-waiting { display: grid; gap: 5px; color: #8b500d; background: #fff4d9; border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-top: 8px; }
 .return-receiving { margin-block: 24px; }
 .return-receiving input[type=number] { min-height: 46px; width: 100%; border: 1px solid #cbd6e4; border-radius: 8px; padding: 10px 14px; }
+
+.order-preview { display: flex; align-items: center; gap: 12px; }
+.order-preview img { flex: 0 0 64px; border-radius: 10px; object-fit: contain; background: #f3f5f7; }
+.order-preview > div { min-width: 0; }
+.order-preview strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.order-preview small { display: block; }
+@media (max-width: 600px) {
+    .orders-page .order-list-row .order-preview { grid-column: 1 / -1; grid-row: 2; }
+    .orders-page .order-list-row:has(.order-preview) .order-total { grid-column: 1; grid-row: 3; }
+}

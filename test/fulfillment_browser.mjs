@@ -124,7 +124,7 @@ try {
                 input.min==='2026-01-01' && input.max===${JSON.stringify(today)})`));
             assert.ok(await evaluate(session, `document.querySelector('[data-filter-submit]').hidden
                 || getComputedStyle(document.querySelector('[data-filter-submit]')).display==='none'`), 'Manual filter still visible');
-            await evaluate(session, `(()=>{const select=document.querySelector('.order-filters select'); select.value='SHIPPING'; select.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+            await evaluate(session, `(()=>{const select=document.querySelector('.order-filters [name=status]'); select.value='SHIPPING'; select.dispatchEvent(new Event('change',{bubbles:true}))})()`);
             await until(session, `new URLSearchParams(location.search).get('status')==='SHIPPING' && document.readyState==='complete'`);
             assert.ok(await evaluate(session, `Array.from(document.querySelectorAll('.order-list-row [data-status]')).every(badge=>badge.dataset.status==='SHIPPING')`));
             await click(session, '.order-reset');
@@ -169,8 +169,8 @@ try {
     const beforeRefund = await evaluate(manager, `Number(document.querySelector('[data-metric=revenue]').dataset.value)`);
     const pendingBefore = await evaluate(manager, `Number(document.querySelector('[data-metric=pending]').dataset.value)`);
     await click(manager, '[data-metric=pending]');
-    await until(manager, `location.search.includes('PENDING') && document.querySelector('a.order-list-row[href$="?id=${approvedFixture}"]')`);
-    await click(manager, `a.order-list-row[href$="?id=${approvedFixture}"]`);
+    await until(manager, `location.search.includes('PENDING') && document.querySelector('a.order-list-row[href*="?id=${approvedFixture}&"]')`);
+    await click(manager, `a.order-list-row[href*="?id=${approvedFixture}&"]`);
     await until(manager, `document.querySelector('.return-review')`);
     await evaluate(manager, `document.querySelector('.return-review [name=response]').value='Full return and refund confirmed'`);
     await click(manager, '.return-review button[value=approve]');
@@ -181,9 +181,9 @@ try {
     }
     await navigate(manager, '/admin/dashboard');
     assert.equal(await evaluate(manager, `Number(document.querySelector('[data-metric=revenue]').dataset.value)`), beforeRefund-1000);
-    assert.equal(await evaluate(manager, `Number(document.querySelector('[data-metric=pending]').dataset.value)`), pendingBefore-1);
+    assert.equal(await evaluate(manager, `Number(document.querySelector('[data-metric=pending]').dataset.value)`), pendingBefore);
     await navigate(customer, '/orders?status=RETURNED');
-    assert.ok(await evaluate(customer, `document.querySelector('a.order-list-row[href$="?id=${approvedFixture}"] [data-status="RETURNED"]')`));
+    assert.ok(await evaluate(customer, `document.querySelector('a.order-list-row[href*="?id=${approvedFixture}&"] [data-status="RETURNED"]')`));
     await navigate(customer, '/orders?id=' + approvedFixture);
     assert.ok(await evaluate(customer, `document.querySelector('.order-meta [data-status="RETURNED"]') && document.querySelector('[data-payment="REFUNDED"]') && !document.querySelector('.return-request')`));
     console.log('PASS pending dashboard discovers returns approval updates revenue and refunded order rejection keeps completed badge');

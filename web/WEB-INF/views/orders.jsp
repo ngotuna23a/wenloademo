@@ -13,6 +13,7 @@
     PaymentSettings.Details bank = (PaymentSettings.Details) request.getAttribute("bankSettings");
     ReturnDAO.Request returnRequest = (ReturnDAO.Request) request.getAttribute("returnRequest");
     java.util.Map<Long,ReturnDAO.Request> returnRequests = (java.util.Map<Long,ReturnDAO.Request>)request.getAttribute("returnRequests");
+    java.util.Map<Long,model.OrderDAO.Preview> previews=(java.util.Map<Long,model.OrderDAO.Preview>)request.getAttribute("orderPreviews");
     Order.Page resultsPage = (Order.Page) request.getAttribute("page");
     String stateFilter = request.getParameter("status");
     String query = "status=" + Web.query(stateFilter) + "&from=" + Web.query(request.getParameter("from"))
@@ -51,9 +52,9 @@
             <% for (Order row : orders) { ReturnDAO.Request rowReturn = returnRequests == null ? null : returnRequests.get(row.id()); %>
             <a class="order-list-row" href="<%=ordersUrl%>?id=<%=row.id()%>&amp;back=<%=Web.query(Web.managerBack(request.getQueryString()))%>">
                 <div class="order-reference"><strong><%=row.code()%></strong><small><%=date.format(row.createdAt().toLocalDateTime())%></small></div>
-                <div class="order-recipient"><small>Người nhận</small><span><%=Web.html(row.recipient())%></span></div>
+                <% model.OrderDAO.Preview preview=previews==null ? null : previews.get(row.id()); if(preview!=null) { %><div class="order-recipient order-preview"><img src="<%=root%>/<%=Web.image(preview.image())%>" alt="" width="64" height="64"><div><strong><%=Web.html(preview.name())%></strong><small><%=preview.quantity()%> sản phẩm</small><span>Người nhận <%=Web.html(row.recipient())%></span></div></div><% } else { %><div class="order-recipient"><small>Người nhận</small><span><%=Web.html(row.recipient())%></span></div><% } %>
                 <div class="order-progress"><span class="order-status" data-status="<%=row.status()%>"><%=row.status().label%></span><% if (rowReturn != null && rowReturn.status() != ReturnDAO.Status.APPROVED) { %><span class="return-badge" data-return="<%=rowReturn.status()%>"><%=rowReturn.status().label%></span><% } %></div>
-                <div class="order-total"><small>Tổng thanh toán</small><strong><%=money.format(row.total())%></strong><% if(row.paymentStatus() == Order.PaymentStatus.REFUND_PENDING || row.paymentStatus() == Order.PaymentStatus.REFUNDED) { %><span class="payment-state" data-payment="<%=row.paymentStatus()%>"><%=row.paymentStatus().label%></span><% } %><% if(adminView && row.paymentMethod()==Order.PaymentMethod.BANK_TRANSFER && row.paymentStatus()==Order.PaymentStatus.UNPAID && (row.status()==Order.Status.PENDING || row.status()==Order.Status.CONFIRMED)) { %><span class="payment-waiting"><strong>Chờ chuyển khoản</strong><% if(row.paymentDueAt()!=null) { %><small>Hạn <%=date.format(row.paymentDueAt().toLocalDateTime())%></small><% } %></span><% } %></div>
+                <div class="order-total"><small>Tổng thanh toán</small><strong><%=money.format(row.total())%></strong><% if(row.paymentStatus() == Order.PaymentStatus.REFUND_PENDING || row.paymentStatus() == Order.PaymentStatus.REFUNDED) { %><span class="payment-state" data-payment="<%=row.paymentStatus()%>"><%=row.paymentStatus().label%></span><% } %><% if(row.paymentMethod()==Order.PaymentMethod.BANK_TRANSFER && row.paymentStatus()==Order.PaymentStatus.UNPAID && (row.status()==Order.Status.PENDING || row.status()==Order.Status.CONFIRMED)) { %><span class="payment-waiting"><strong>Chờ chuyển khoản</strong><% if(row.paymentDueAt()!=null) { %><small>Hạn <%=date.format(row.paymentDueAt().toLocalDateTime())%></small><% } %></span><% } %></div>
                 <span class="order-open">Xem chi tiết</span>
             </a>
             <% } %>

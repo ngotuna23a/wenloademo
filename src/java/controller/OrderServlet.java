@@ -87,6 +87,7 @@ public final class OrderServlet extends HttpServlet {
                 return;
             }
             req.setAttribute("orders", list);
+            if (id == null && !user.isAdmin()) req.setAttribute("orderPreviews", orders.previews(list));
             if (id == null) req.setAttribute("returnRequests", new ReturnDAO().findForOrders(list, customer));
             if (id != null) {
                 req.setAttribute("order", list.get(0));

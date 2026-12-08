@@ -32,7 +32,7 @@ public final class NotificationServlet extends HttpServlet {
             Account user = Access.current(request);
             long before = request.getParameter("before") == null ? 0 : Long.parseLong(request.getParameter("before"));
             if (before < 0) throw new IllegalArgumentException();
-            NotificationDAO.Feed feed = user.isAdmin() ? notifications.managerFeed(user.getId(), before) : notifications.feed(user.getId());
+            NotificationDAO.Feed feed = user.isAdmin() ? notifications.managerFeed(user.getId(), before) : notifications.feed(user.getId(), before);
             StringBuilder json = new StringBuilder("{\"unread\":" + feed.unread() + ",\"items\":[");
             boolean comma = false;
             for (NotificationDAO.Item item : feed.items()) {
