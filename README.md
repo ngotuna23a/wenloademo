@@ -8,6 +8,17 @@ Khuyến mãi khởi tạo một lần ở mức ngẫu nhiên 5–15% cho mỗi
 
 ![Giao diện catalog](docs/screenshots/catalog-desktop.png)
 
+## Live Demo
+
+**[Mở TUNA SHOP](https://tuna-shop-production.up.railway.app)**
+
+| Vai trò | Username | Password |
+| --- | --- | --- |
+| Khách hàng demo | customerdemo | customer123 |
+| Quản lý demo | managerdemo | manager123 |
+
+Bản public dùng database demo riêng, thông tin thanh toán và chính sách là mẫu. Hosting đang dùng5USD credit Railway trial trong30ngày, dịch vụ có thể dừng khi credit hoặc trial hết. Chi tiết cấu hình, kiểm thử và cập nhật tại [deployment](deployment/README.md).
+
 ## Chức năng đã hoàn thiện
 
 | Khu vực | Khả năng |

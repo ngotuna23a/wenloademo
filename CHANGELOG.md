@@ -72,3 +72,12 @@ PASS build Java17,38 regression,22 auth assertions, registration HTTP/database v
 - Chat tránh control, theo visualViewport và cập nhật sau thay đổi nội dung.
 - Bổ sung chính sách mẫu, tài liệu CV/demo và ảnh giao diện mới.
 - Hoàn tất Independent Review, regression/database/browser QA và cập nhật demo local18080 theo Owner phê duyệt.
+
+
+## 2026-12-08 — Public demo trên Railway trial
+
+- Đóng gói Java 17/Tomcat 9 bằng Docker, hỗ trợ PORT, HTTPS proxy và healthcheck.
+- Khởi tạo MySQL 8 qua job private network, tách database cloud và volume upload.
+- Sửa migration014 để chạy trên cả MySQL và MariaDB, test lại setup idempotent.
+- Kiểm tra public auth, phân quyền, COD replay/cancel/restock, ảnh upload sau restart/redeploy và responsive7chiều rộng.
+- Ghi Live Demo, tài khoản mẫu và giới hạn5USD/30ngày của trial trong README/deployment.

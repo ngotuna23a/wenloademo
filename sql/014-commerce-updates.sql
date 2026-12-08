@@ -1,7 +1,16 @@
 -- Apply with the application stopped. Legacy prices stay unknown.
-ALTER TABLE order_items ADD COLUMN IF NOT EXISTS original_price INT NULL;
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_due_at TIMESTAMP NULL DEFAULT NULL;
-CREATE INDEX IF NOT EXISTS order_payment_expiry ON orders(payment_method,payment_status,status,payment_due_at);
+SET @commerce_ddl = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='order_items' AND column_name='original_price'), 'SELECT 1', 'ALTER TABLE order_items ADD COLUMN original_price INT NULL');
+PREPARE commerce_statement FROM @commerce_ddl;
+EXECUTE commerce_statement;
+DEALLOCATE PREPARE commerce_statement;
+SET @commerce_ddl = IF(EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='orders' AND column_name='payment_due_at'), 'SELECT 1', 'ALTER TABLE orders ADD COLUMN payment_due_at TIMESTAMP NULL DEFAULT NULL');
+PREPARE commerce_statement FROM @commerce_ddl;
+EXECUTE commerce_statement;
+DEALLOCATE PREPARE commerce_statement;
+SET @commerce_ddl = IF(EXISTS(SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='orders' AND index_name='order_payment_expiry'), 'SELECT 1', 'CREATE INDEX order_payment_expiry ON orders(payment_method,payment_status,status,payment_due_at)');
+PREPARE commerce_statement FROM @commerce_ddl;
+EXECUTE commerce_statement;
+DEALLOCATE PREPARE commerce_statement;
 UPDATE orders SET payment_due_at=DATE_ADD(CURRENT_TIMESTAMP,INTERVAL 24 HOUR)
 WHERE payment_method='BANK_TRANSFER' AND payment_status='UNPAID'
 AND status IN ('PENDING','CONFIRMED') AND payment_due_at IS NULL;

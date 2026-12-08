@@ -11,3 +11,5 @@ Ngày 2026-12-08. Đã hoàn tất QA và Independent Review, cập nhật demo 
 - Tên/giá/số lượng trong đơn giữ snapshot, ảnh dùng catalog hiện tại. Chuyển khoản đối chiếu thủ công, ngân hàng và chính sách là mẫu demo. So sánh và đánh giá sản phẩm tiếp tục ở mức đề xuất.
 
 Chi tiết và lịch sử kiểm thử tại [HANDOFF](docs/HANDOFF.md), [AUDIT_REPORT](docs/AUDIT_REPORT.md). Git identity local sử dụng ngotuna23a và email noreply của tài khoản mới.
+
+Public demo Railway trial đã triển khai tại https://tuna-shop-production.up.railway.app với database/volume riêng. Owner duyệt tối đa5USD trial. Đã QA public auth/cart/COD/ảnh/persistence và responsive7kích thước. Cấu hình và giới hạn tại deployment/README.md.

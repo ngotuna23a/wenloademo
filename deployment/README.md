@@ -1,0 +1,46 @@
+# Deploy Railway — TUNA SHOP
+
+Link public [TUNA SHOP](https://tuna-shop-production.up.railway.app). Docker build Java 17 và chạy Tomcat 9. ROOT.war mở tại domain gốc, trang đầu chuyển tới /products. Build context dùng whitelist để giữ .env, Git, backup, log và dữ liệu local ngoài image.
+
+## Trạng thái ngày 2026-12-08
+
+Đã deploy service tuna-shop và MySQL 8 trên project tuna-shop-demo. 36 sản phẩm được khởi tạo từ seed/migrations của repository, cùng hai tài khoản demo public riêng. Database cloud tách khỏi demo local. Job database-init chạy một lần trong private network, đã kết thúc và không tự restart. MySQL không có TCP proxy public.
+
+Owner đã duyệt dùng tối đa 5 USD credit trial trong 30 ngày. Railway từ chối hardlimit4,5 USD/4 USD vì chỉ nhận tối thiểu10 USD hoặc0, soft alert tối thiểu5 USD hoặc0. Không đặt được hạn mức4,5 USD/3 USD. Sau đó Owner đã chấp nhận dựa vào cơ chế Railway dừng khi5 USD credit cạn hoặc trial hết. Không nâng gói trả phí. Link này cần kiểm tra khả năng duy trì sau trial.
+
+Quota trial đã đọc từ tài khoản gồm1 GB RAM/container,500 MB/volume và tối đa3 volume/project. MySQL dùng InnoDB buffer 128 MB. Runtime Java dùng MaxRAMPercentage60%. Đây là quota thời gian thử, cần đọc lại gói khi trial hết.
+
+## Cấu hình app
+
+| Biến | Giá trị |
+| --- | --- |
+| PORT | Railway cấp tự động, container mặc định8080, public domain target8080 |
+| DB_URL | jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useUnicode=true&characterEncoding=UTF-8 |
+| DB_USER | ${{MySQL.MYSQLUSER}} |
+| DB_PASSWORD | ${{MySQL.MYSQLPASSWORD}} |
+| SHOP_LOCAL_ACCOUNTS | false |
+| SHOP_UPLOAD_DIR | /data/uploads |
+
+Secret được giữ trong Railway Variables. Không đưa giá trị database password vào Git. App có volume tại /data, MySQL có volume tại /var/lib/mysql. Ảnh catalog nằm trong image, ảnh manager upload lưu ở volume riêng. Healthcheck /products, timeout 180 giây, retry tối đa3. Reverse proxy protocol header giúp cookie phiên có Secure khi truy cập HTTPS.
+
+## Khởi tạo database
+
+Service database-init dùng deployment/database.Dockerfile. Các biến DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD tham chiếu service MySQL qua private network. Script chỉ chấp nhận host .railway.internal, chạy migrations theo README gốc, bỏ tạo products khi bảng đã tồn tại. Hai hash demo account được cung cấp qua environment, không lưu trong file source. Restart policy NEVER.
+
+Migration014 đã đổi sang information_schema cùng PREPARE/EXECUTE để dùng được trên MySQL 8 và MariaDB. Chạy lại setup và migration trên database disposable local PASS. Không chạy lại job seed cho mỗi lần cập nhật giao diện.
+
+## Cập nhật ứng dụng
+
+Hiện deployment được upload bằng CLI, chưa nối GitHub autodeploy. Từ checkout đã liên kết đúng project, chạy `railway up --service tuna-shop --detach`. Theo dõi `railway service list --json` và `railway logs --service tuna-shop --deployment --lines 50`. Trước khi update database cần backup và kiểm tra migration trên bản sao.
+
+## Kiểm thử đã chạy
+
+- Build container Railway thành công. Docker engine local chưa chạy, không dùng kết quả build local để khẳng định container.
+- HTTPS200, cookie Secure/HttpOnly, catalog/gallery/filter/pagination/cart và toast2 giây PASS trên Chrome thật.
+- Login hai vai trò, customer bị chặn admin, manager dashboard PASS.
+- Upload WebP và đọc lại nội dung đúng SHA256. Database/tài khoản/đơn và ảnh upload giữ được sau restart MySQL/app.
+- Đặt một đơn COD demo, gửi lại requestKey trả cùng đơn, hủy và xác nhận số tồn khôi phục PASS. Đơn QA được giữ ở trạng thái đã hủy trong database demo.
+- CUSTOMER_REFINEMENT_PASS trên7 chiều rộng360/390/768/1024/1280/1440/1920, gồm chi tiết đơn và checkout ở domain gốc.
+- Review độc lập đã rà Docker, bootstrap, migration và xử lý context path. Góp ý line endings đã xử lý bằng .gitattributes cho deployment/*.sh.
+
+Tài liệu tham khảo gồm [Dockerfile](https://docs.railway.com/builds/dockerfiles), [Variables](https://docs.railway.com/variables) và [trial](https://docs.railway.com/pricing/free-trial).

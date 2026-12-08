@@ -124,7 +124,8 @@ try {
     const orderLink=await evaluate(s,'document.querySelector(".order-list-row")?.getAttribute("href")');
     if(orderLink) {
         const orderUrl=new URL(orderLink,base+'/');
-        await checkLayout(s,orderUrl.pathname.slice(new URL(base).pathname.length)+orderUrl.search);
+        const contextPath = new URL(base).pathname.replace(/\/$/, '');
+        await checkLayout(s,orderUrl.pathname.slice(contextPath.length)+orderUrl.search);
         assert.ok(await evaluate(s,'!!document.querySelector(".order-meta")'));
     }
     await evaluate(s, 'document.querySelector("[data-notifications] summary").click()');

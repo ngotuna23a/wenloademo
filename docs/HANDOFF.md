@@ -362,3 +362,16 @@ QA cuối gồm build Java17,48 Java regression, HTTP56, notification29, concurr
 Remote là https://github.com/ngotuna23a/wenloademo.git, nhánh main. Git local dùng user.name ngotuna23a và email noreply235090213 của tài khoản mới. Trước phát hành, remote không có commit mới ngoài các commit local đang chờ push.
 
 Giới hạn được giữ rõ cho người xem CV. Thanh toán chuyển khoản xác nhận thủ công, thông tin ngân hàng và chính sách là mẫu demo, ảnh lịch sử dùng catalog hiện tại. Responsive kiểm tra Chrome thật với viewport mô phỏng, bàn phím thiết bị thật chưa được kiểm tra. Runtime demo vẫn dùng Tomcat local hiện có. Phiên bản dành cho trình diễn trên máy hiện tại.
+
+
+## Public Railway trial deployment — 2026-12-08
+
+Owner xác nhận tạo project tuna-shop-demo, sau đó duyệt dùng toàn bộ5USD credit trial khi Railway không cho đặt hardlimit4,5USD/4USD. Softalert tối thiểu5USD, hardlimit tối thiểu10USD hoặc0. Không có hạn mức4,5USD được đặt thành công, không nâng gói trả phí. Dịch vụ dừng theo chính sách hết credit/trial của Railway.
+
+Đã build/deploy Tomcat9/Java17 tại https://tuna-shop-production.up.railway.app, database MySQL8 riêng và volume ảnh riêng. Init job dùng mạng nội bộ, không mở TCP proxy database public. Từng thử tạo proxy nhưng automatic approval review từ chối vì bề mặt DB Internet, đã chuyển sang job nội bộ thành công. Job kết thúc0 và policyNEVER.
+
+Phát hiện migration014 dùng ALTER/INDEX IF NOT EXISTS không tương thích MySQL8. Đã sửa theo information_schema/PREPARE, giữ hành vi rerunnable. Setup disposable local PASS. Cloud init đủ36sản phẩm và2tài khoảnpublic, không dùng dữ liệu đơn/tài khoản thật từ database local.
+
+Cloud HTTP/browser PASS HTTPS, Secure/HttpOnly cookie, auth/phân quyền, ảnh/gallery, filter/pagination, toast, cart, COD replay/cancel/restock. Upload ảnh được đối chiếu SHA256 và giữ qua restart cùng account/đơn. Browser test đã sửa xử lý contextPath rỗng để chạy được tại domain gốc, ma trận7chiều rộng PASS. Script test riêng và logs tạm ở build, không commit credential.
+
+Independent review hạ tầng không thấy lỗi chặn bản chạy. Góp ýP2 CRLF đã sửa bằng .gitattributes và P3 tài liệu đã cập nhật. LiveDemo, tài khoảndemo và thời hạn trial được ghi trong README. Docker engine local chưa chạy, image được build/kiểm thử thực trên Railway.

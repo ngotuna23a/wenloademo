@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!deployment/
+!deployment/**
+!src/
+!src/java/
+!src/java/**
+!web/
+!web/**
+!products.sql
+!sql/
+!sql/**
+!db/
+!db/orders.sql
+!db/005-order-history.sql
+!scripts/
+!scripts/accounts.sql
