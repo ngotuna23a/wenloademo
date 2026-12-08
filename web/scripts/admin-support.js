@@ -62,7 +62,9 @@
             }
             if (!data.items.length) {
                 const empty = document.createElement('p'); empty.className = 'support-empty';
-                empty.textContent = 'Chưa có tin nhắn khách hàng.'; fragment.append(empty);
+                const params = new URLSearchParams(location.search);
+                empty.textContent = params.get('q') ? 'Không tìm thấy hội thoại phù hợp.'
+                    : params.get('unread') === '1' ? 'Bạn đã đọc hết tin nhắn.' : 'Chưa có tin nhắn khách hàng.'; fragment.append(empty);
             }
             contacts.replaceChildren(fragment);
             if (focused) contacts.querySelector(`[data-support-contact="${focused}"]`)?.focus({preventScroll: true});

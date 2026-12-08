@@ -184,11 +184,30 @@ try {
     const secondPage=await evaluate(manager,'[...document.querySelectorAll(".inventory-list li a")].map(a=>new URL(a.href).searchParams.get("id"))');
     assert.ok(secondPage.length>0 && secondPage.length<=20 && secondPage.every(id=>!firstPage.includes(id)));
     console.log('PASS stock boundaries sorting live price preview and legacy specifications round-trip');
+    await navigate(manager,'/admin/dashboard');
+    const beforeRevenue=await evaluate(manager,'Number(document.querySelector("[data-metric=revenue]").dataset.value)');
+    sql('UPDATE orders SET total=total+1000 WHERE id='+orderIds[1]);
+    await until(manager,'Number(document.querySelector("[data-metric=revenue]").dataset.value)==='+String(beforeRevenue+1000));
+    sql('UPDATE orders SET total=total-1000 WHERE id='+orderIds[1]);
+    for(let i=0;i<21;i++) sql(`INSERT INTO manager_notifications(order_id,event_type,title,body) VALUES(${orderIds[0]},'PAGING_${i}','Paging fixture','Older notification')`);
+    await click(manager,'.notification-menu summary');
+    await until(manager,'!document.querySelector("[data-notification-more]").hidden');
+    await click(manager,'[data-notification-more]');
+    await until(manager,'document.querySelectorAll("[data-notification-list] a").length>20');
+    assert.equal(await evaluate(manager,'document.querySelectorAll(".management-nav [data-admin-unread]").length'),0);
+    console.log('PASS live revenue refresh notification pagination and single chat badge');
+
     const actor=sql("SELECT id FROM accounts WHERE username='managerdemo'");
     const reason=Buffer.from('Hủy đơn TS-'+orderIds[0],'utf8').toString('hex');
     sql(`INSERT INTO inventory_movements(product_id,actor_id,delta,reason) VALUES(${products[0]},${actor},1,CONVERT(0x${reason} USING utf8mb4))`);
     await navigate(manager,'/admin/stock?q='+fixture);
-    assert.ok(await evaluate(manager,`!!document.querySelector('a[href$="/admin/orders?id=${orderIds[0]}"]')`));
+    assert.ok(await evaluate(manager,`!!document.querySelector('a[href*="/admin/orders?id=${orderIds[0]}"]')`));
+    await click(manager,'.ledger-list a[href*="/admin/orders?id="]');
+    await until(manager,'document.querySelector(".breadcrumb a")?.href.includes("/admin/stock?")');
+    await click(manager,'.breadcrumb a');
+    await until(manager,'location.pathname.endsWith("/admin/stock")');
+    assert.equal(await evaluate(manager,'new URL(location.href).searchParams.get("q")'),fixture);
+
     for(const route of ['/admin/dashboard','/admin/stock?q='+fixture,'/admin/products?q='+fixture,'/admin/chat']) {
         await navigate(manager,route);
         for(const width of [360,390,768,1280]) {
@@ -198,7 +217,7 @@ try {
     }
     await navigate(manager,'/admin/chat');
     await evaluate(manager,`const f=document.querySelector('[data-inbox-filters]');f.elements.q.value='NoSuchCustomer123';f.elements.q.dispatchEvent(new Event('input',{bubbles:true}));`);
-    await until(manager,'document.querySelector("[data-support-contacts]").textContent.includes("Chưa có")');
+    await until(manager,'document.querySelector("[data-support-contacts]").textContent.includes("Không tìm thấy")');
     assert.equal(await evaluate(manager,'document.querySelectorAll("[data-support-contact]").length'),0);
     const data=await evaluate(manager,`fetch('chat?inbox=1&unread=1').then(r=>r.json())`);
     assert.ok(data.items.every(item=>item.unread>0));

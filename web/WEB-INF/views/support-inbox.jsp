@@ -12,7 +12,7 @@
 <section class="support-inbox" aria-label="Danh sách hội thoại" data-support-inbox data-page="<%=chatPage%>"><p class="support-live" data-inbox-status role="status">Tự động cập nhật tin nhắn</p><div data-support-contacts>
 <% for (ChatDAO.Conversation conversation : conversations) { %>
 <button type="button" class="support-contact" data-support-contact="<%=conversation.id()%>"><span><strong><%=Web.html(conversation.name())%></strong><% if(conversation.unread()>0) { %><b class="support-count"><%=conversation.unread()%> chưa đọc</b><% } %></span><p><%=Web.html(conversation.preview())%></p><small><%=Web.html(conversation.time())%></small></button>
-<% } if(conversations.isEmpty()) { %><p class="support-empty">Chưa có tin nhắn khách hàng.</p><% } %>
+<% } if(conversations.isEmpty()) { %><p class="support-empty"><%=request.getParameter("q") != null && !request.getParameter("q").isBlank() ? "Không tìm thấy hội thoại phù hợp." : "1".equals(request.getParameter("unread")) ? "Bạn đã đọc hết tin nhắn." : "Chưa có tin nhắn khách hàng."%></p><% } %>
 </div><nav class="support-pages" aria-label="Trang hội thoại"><% if(chatPage>1) { %><a class="button" href="?page=<%=chatPage-1%>">Trước</a><% } %><span>Trang <%=chatPage%></span><a class="button" data-inbox-next href="?page=<%=chatPage+1%>" <%=Boolean.TRUE.equals(request.getAttribute("chatMore")) ? "" : "hidden"%>>Tiếp</a></nav></section>
 <section class="support-panel support-admin" data-support data-endpoint="<%=request.getContextPath()%>/admin/chat?format=json" data-role="ADMIN" data-csrf="<%=Web.html(util.Access.csrf(session))%>" aria-label="Chi tiết hội thoại">
 <header class="support-heading"><strong data-support-title>Chọn một hội thoại</strong></header>

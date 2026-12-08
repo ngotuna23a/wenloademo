@@ -26,12 +26,12 @@
 <body><%@include file="header.jspf"%>
 <main class="page-shell order-page orders-page<%=adminView ? " manager-orders" : " customer-orders"%>">
     <% if (adminView) { %><%@include file="admin-nav.jspf"%><% } %>
-    <% if (order != null) { %><nav class="breadcrumb"><a class="button button-secondary" href="<%=ordersUrl%>?<%=Web.html(Web.managerBack(request.getParameter("back")))%>">Danh sách đơn hàng</a></nav><% } %>
+    <% String stockBack=Web.stockBack(request.getParameter("back")); if (order != null) { %><nav class="breadcrumb"><a class="button button-secondary" href="<%=stockBack == null ? ordersUrl+"?"+Web.html(Web.managerBack(request.getParameter("back"))) : request.getContextPath()+"/admin/stock?"+Web.html(stockBack)%>"><%=stockBack == null ? "Danh sách đơn hàng" : "Quay lại lịch sử tồn kho"%></a></nav><% } %>
     <h1><%=title%></h1>
     <% if (request.getAttribute("orderNotice") != null) { %><p role="status" class="notice notice-success"><%=Web.html((String)request.getAttribute("orderNotice"))%></p><% } %>
     <% if (request.getAttribute("orderError") != null) { %><p role="alert" class="notice notice-error"><%=Web.html((String) request.getAttribute("orderError"))%></p><% } %>
     <% if (order == null) { %>
-        <% if (adminView) { %><form class="order-search" method="get" action="<%=ordersUrl%>"><label for="order-code">Tìm theo mã đơn</label><div><input id="order-code" name="id" placeholder="Ví dụ TS-125" required><button class="button button-dark">Tìm đơn</button></div></form><% } %>
+        <% if (adminView) { %><form class="order-search" method="get" action="<%=ordersUrl%>"><label for="order-code">Tìm theo mã đơn</label><div><input id="order-code" name="id" value="<%=Web.html(request.getParameter("id"))%>" placeholder="Ví dụ TS-125" required><button class="button button-dark">Tìm đơn</button></div></form><% } %>
         <form class="order-filters" method="get" action="<%=ordersUrl%>" data-auto-filter>
             <% if(adminView) { %><label>Công việc<select name="work">
             <% String[] workValues={"","new","returns","refunds","receiving","unpaid"}; String[] workLabels={"Tất cả","Chờ xác nhận","Duyệt trả hàng","Chờ hoàn tiền","Chờ nhận hàng trả","Chờ chuyển khoản"}; for(int wi=0;wi<workValues.length;wi++) { %><option value="<%=workValues[wi]%>" <%=workValues[wi].equals(request.getAttribute("work")) ? "selected" : ""%>><%=workLabels[wi]%></option><% } %></select></label><% } %>

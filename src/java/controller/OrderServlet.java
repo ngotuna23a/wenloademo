@@ -44,7 +44,17 @@ public final class OrderServlet extends HttpServlet {
             Account user = Access.current(req);
             req.setAttribute("dateMin", Order.MIN_FILTER_DATE);
             req.setAttribute("dateMax", Order.today());
-            Long id = orderId(req.getParameter("id"));
+            Long id;
+            try { id = orderId(req.getParameter("id")); }
+            catch (IllegalArgumentException invalid) {
+                if (!user.isAdmin()) throw invalid;
+                req.setAttribute("orders", java.util.List.of());
+                req.setAttribute("orderError", "Nhập mã đơn dạng TS-125 hoặc 125.");
+                req.setAttribute("work", "");
+                res.setStatus(400);
+                req.getRequestDispatcher("/WEB-INF/views/orders.jsp").forward(req, res);
+                return;
+            }
             Integer customer = user.isAdmin() ? null : user.getId();
             String pendingReturn = req.getParameter("return_pending");
             if (pendingReturn != null && (!user.isAdmin() || !"1".equals(pendingReturn)))

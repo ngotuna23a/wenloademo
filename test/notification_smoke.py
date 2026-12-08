@@ -157,6 +157,18 @@ try:
     for _ in range(2):
         assert subprocess.run(mysql, input=Path('sql/015-manager-notifications.sql').read_bytes(), capture_output=True).returncode == 0
     check('manager migration reruns preserve notifications and read state', before_manager == sql('SELECT COUNT(*) FROM manager_notifications') and not next(item for item in manager_feed()['items'] if item['id']==manager_item['id'])['unread'])
+    for index in range(21):
+        sql(f"INSERT INTO manager_notifications(order_id,event_type,title,body) VALUES({order},'PAGE_{index}','Paging fixture','Page body')")
+    first_page = manager_feed()
+    code, body = request(manager, '/admin/notifications?before='+str(first_page['items'][-1]['id']))
+    older = json.loads(body)
+    check('manager can load notification 21 without duplicate IDs', code==200 and len(first_page['items'])==20 and bool(older['items'])
+          and not set(i['id'] for i in first_page['items']) & set(i['id'] for i in older['items']))
+    oldest = older['items'][0]['id']
+    assert request(manager, '/admin/notifications', dict(action='read',id=oldest,csrfToken=manager_token))[0]==200
+    refreshed = json.loads(request(manager, '/admin/notifications?before='+str(first_page['items'][-1]['id']))[1])
+    check('older notification can be marked read independently', not next(i for i in refreshed['items'] if i['id']==oldest)['unread'])
+    check('invalid order search retains editable input', 'id="order-code"' in request(manager, '/admin/orders?id=TS-ABC')[1])
     print('RESULT ' + str(passed) + ' PASS, 0 FAIL')
 finally:
     if owners:
