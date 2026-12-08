@@ -71,6 +71,23 @@ public class ProductDAO {
         return product;
     }
 
+    public java.util.Map<Integer,String> images(List<Integer> ids) throws SQLException {
+        java.util.Map<Integer,String> images = new java.util.HashMap<>();
+        if (ids.isEmpty()) return images;
+        String marks = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
+        try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(
+                CATALOG_SELECT + " WHERE products.id IN (" + marks + ")")) {
+            for (int i = 0; i < ids.size(); i++) query.setInt(i + 1, ids.get(i));
+            try (ResultSet rows = query.executeQuery()) {
+                while (rows.next()) {
+                    Product product = readProduct(rows);
+                    images.put(product.getId(), product.getImageUrl());
+                }
+            }
+        }
+        return images;
+    }
+
     public List<Product> getProducts(String brand, String category, String search, String sort)
             throws SQLException {
         CatalogFilter filter = new CatalogFilter(brand, category, search, sort, null, null, false);
@@ -126,6 +143,7 @@ public class ProductDAO {
     }
     private List<Product> filtered(Connection db, CatalogFilter filter, int page) throws SQLException {
         String sort = "newest".equals(filter.sort()) ? "id DESC"
+                : filter.sort() == null || "featured".equals(filter.sort()) ? "sales_count DESC, id ASC"
                 : SALE_PRICE + " " + ("asc".equals(filter.sort()) ? "ASC" : "DESC") + ", id ASC";
         String sql = CATALOG_SELECT + filter.conditions() + " ORDER BY " + sort + (page > 0 ? " LIMIT ? OFFSET ?" : "");
         List<Product> items = new ArrayList<>();
@@ -160,7 +178,7 @@ public class ProductDAO {
 
     public List<Product> getTopSellingProducts(int limit) throws SQLException {
         if (limit < 1 || limit > 100) throw new IllegalArgumentException("Invalid limit");
-        String sql = CATALOG_SELECT + " WHERE active = TRUE ORDER BY sales_count DESC, id ASC LIMIT ?";
+        String sql = CATALOG_SELECT + " WHERE active = TRUE AND sales_count > 0 ORDER BY sales_count DESC, id ASC LIMIT ?";
         List<Product> products = new ArrayList<>();
         try (Connection connection = openConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, limit);

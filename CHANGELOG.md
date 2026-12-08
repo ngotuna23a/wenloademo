@@ -63,3 +63,12 @@
 Đã gỡ chọn vai ở giao diện và backend. Login bằng username/password, tài khoản cũ tiếp tục đăng nhập email. Đăng ký tạo CUSTOMER, có xác nhận mật khẩu, validation, CSRF, unique username/email và PBKDF2 salt riêng. Có link qua lại login/register giữ bước checkout. Hai tài khoản local managerdemo/manager123 và customerdemo/customer123, giữ ID và lịch sử đơn của seed cũ. Database hiện có chạy sql/002-account-usernames.sql rồi scripts/local-accounts.sql.
 
 PASS build Java17,38 regression,22 auth assertions, registration HTTP/database validation/duplicates/hash/permissions/logout và Chrome E2E nhập credentials cả hai vai. Tài khoản đăng ký bình thường local_only=false. Cập nhật seed trên DB local webloa và bản chạy18080. Kết quả lịch sử picker bên trên mô tả phiên bản trước.
+
+
+## 2026-12-08 — Chốt Customer Portal refinement
+
+- Thống nhất TUNA SHOP, search header kết hợp filter, default nổi bật và phân trang ổn định.
+- Tinh gọn card, sửa ảnh đơn cũ/fallback, thumbnail checkout/detail, số loại/số lượng và nút hiện mật khẩu.
+- Chat tránh control, theo visualViewport và cập nhật sau thay đổi nội dung.
+- Bổ sung chính sách mẫu, tài liệu CV/demo và ảnh giao diện mới.
+- Hoàn tất Independent Review, regression/database/browser QA và cập nhật demo local18080 theo Owner phê duyệt.

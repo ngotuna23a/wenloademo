@@ -21,14 +21,17 @@ if (checkoutForm) {
 
     function updateSummary() {
         const selected = selectedInputs.filter(input => input.checked);
-        let total = 0, originalTotal = 0;
+        let total = 0, originalTotal = 0, units = 0;
         selected.forEach(input => {
             const row = input.closest('[data-item-id]');
             const quantity = Number(row.querySelector('input[type="number"]').value);
+            units += quantity;
             total += Number(row.dataset.price) * quantity;
             originalTotal += Number(row.dataset.originalPrice) * quantity;
         });
-        document.getElementById('selected-count').textContent = String(selected.length);
+        document.getElementById('selected-count').textContent = `${selected.length} loại · ${units} sản phẩm`;
+        const allUnits = selectedInputs.reduce((sum, input) => sum + Number(input.closest('[data-item-id]').querySelector('input[type=number]').value), 0);
+        document.querySelector('.cart-page .result-count').textContent = `${selectedInputs.length} loại · ${allUnits} sản phẩm`;
         document.getElementById('total-amount').textContent = currency.format(total);
         document.getElementById('original-amount').textContent = currency.format(originalTotal);
         document.getElementById('saved-amount').textContent = currency.format(originalTotal - total);

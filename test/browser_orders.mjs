@@ -47,7 +47,6 @@ export async function testOrderJourney({base, evaluate, until, navigate, viewpor
     await evaluate('document.querySelector("#order-code").value=' + JSON.stringify('TS-' + detail.slice(4)));
     await click('.order-search button');
     await until('document.querySelector(".order-state-form") !== null');
-    await evaluate('document.querySelector("#next-status").value="CONFIRMED"');
     await click('.order-state-form button');
     await until('document.querySelector(".order-status").innerText === "Đã xác nhận"');
     await logout();
@@ -55,15 +54,15 @@ export async function testOrderJourney({base, evaluate, until, navigate, viewpor
     await click('.account-dropdown summary');
     await click('.account-options a[href$="/orders"]');
     await page('/orders');
-    await click('a[href$="' + detail + '"]');
+    await click('a.order-list-row[href*="' + detail + '&"]');
     await until('document.querySelector(".order-meta .order-status")?.innerText === "Đã xác nhận"');
     assert.ok((await evaluate('document.querySelector("main h1").innerText')).includes('TS-' + detail.slice(4)));
     // Cancel this fixture so repeat runs return the reserved stock.
     await logout();
     await login('admin', '/admin');
     await navigate('/admin/orders' + detail);
-    await evaluate('document.querySelector("#next-status").value="CANCELLED"');
-    await click('.order-state-form button');
+    await click('.manager-cancel summary');
+    await click('.manager-cancel button[type=submit]');
     await until('document.querySelector(".order-meta .order-status")?.innerText === "Đã hủy"');
     await navigate('/admin/dashboard');
     await viewport(1280);

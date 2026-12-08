@@ -350,7 +350,23 @@ body { background: var(--paper); }
 .product-item h3 { margin: 9px 0; font-size: 15px; line-height: 1.45; min-height: 44px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .product-item h3 a:hover, .top-product-item a:hover { color: #1e4671; }
 .card-description { font-size: 11px; color: #737d8c; line-height: 1.7; min-height: 38px; margin-bottom: 15px; }
-.card-bottom { margin-top: auto; padding-top: 13px; border-top-color: #edf0f4; }
+.card-bottom { margin-top: auto; padding-top: 13px; border-top-color: #edf0f4; flex-wrap: wrap; gap: 12px; }
+.card-cta { color: #27496c; background: #edf2f8; border-radius: 7px; padding: 10px 12px; font-size: 12px; font-weight: 700; }
+.stock-label { color: #356347; }
+.stock-label.stock-low { color: #915600; }
+.stock-label.stock-empty { color: #b32929; }
+.popular-section.catalog-popular { padding: 22px; background: #fff; border: 1px solid var(--line); }
+.catalog-popular h2 { font-size: 22px; }
+.purchase-assurance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 24px 0; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.purchase-assurance h2 { font-size: 16px; margin: 0 0 8px; }
+.purchase-assurance p { font-size: 14px; line-height: 1.6; margin: 0; color: var(--muted); }
+.footer-policies { width: calc(100% - 64px); max-width: 1440px; margin: 24px auto 0; padding: 20px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; border-top: 1px solid #ffffff30; }
+.footer-policies summary { min-height: 44px; cursor: pointer; padding: 12px 0; font-weight: 600; }
+.footer-policies p { font-size: 14px; line-height: 1.7; color: #c4cedc; }
+@media (max-width: 760px) {
+    .purchase-assurance, .footer-policies { grid-template-columns: 1fr; gap: 12px; }
+    .footer-policies { width: calc(100% - 28px); }
+}
 .price { font-size: 16px; color: var(--ink); font-weight: 700; letter-spacing: -.025em; }
 .product-item h3 a::after, .top-product-item h3 a::after { border-radius: 12px; }
 .product-item:focus-within, .top-product-item:focus-within { outline-color: #4a6893; }

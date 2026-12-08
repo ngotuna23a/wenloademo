@@ -8,6 +8,19 @@ Khuyến mãi khởi tạo một lần ở mức ngẫu nhiên 5–15% cho mỗi
 
 ![Giao diện catalog](docs/screenshots/catalog-desktop.png)
 
+## Chức năng đã hoàn thiện
+
+| Khu vực | Khả năng |
+| --- | --- |
+| Cửa hàng | Tìm kiếm kết hợp bộ lọc, sắp Nổi bật/giá/mới nhất, phân trang, gallery và thông số |
+| Mua hàng | Giỏ theo tài khoản, mua ngay, COD/chuyển khoản, tổng giá gốc và tiết kiệm, dự kiến giao |
+| Sau bán | Hủy đơn, xác nhận nhận hàng, yêu cầu trả trong 7 ngày, hoàn tiền và nhận hàng trả riêng |
+| Quản lý | Dashboard 7 ngày, sản phẩm/gallery, tồn kho và lịch sử, xử lý đơn, notification và inbox |
+
+JDBC transaction khóa sản phẩm theo thứ tự ID để kiểm tra giá/tồn và đặt hàng. requestKey chống tạo đơn trùng khi gửi lại. Duyệt trả hàng cập nhật doanh thu, còn nhập lại kho diễn ra khi manager xác nhận nhận hàng trả và số lượng còn bán được. Tên, giá và số lượng trong đơn được lưu tại lúc mua, thumbnail dùng ảnh hiện tại của catalog.
+
+Giao diện có trạng thái tải/lỗi/trống, badge đơn và chat chưa đọc, ảnh dự phòng và nút hiện mật khẩu. Bản desktop/mobile đã có kiểm thử browser tại 360/390/768/1024/1280/1440/1920px. Chuyển khoản được đối chiếu thủ công với thông tin nhận tiền mẫu, bảo hành và bảo mật dùng nội dung mẫu đã được Owner duyệt cho demo.
+
 ## Chạy trên Windows
 
 Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. Tomcat 10+ dùng `jakarta.servlet`. Repository đã có Connector/J 8.3.0 trong `web/WEB-INF/lib`. [Apache Tomcat compatibility](https://tomcat.apache.org/whichversion.html).
@@ -135,3 +148,15 @@ Trang quản lý có nhóm việc riêng cho đơn mới, yêu cầu trả hàng
 Luồng thanh toán hỗ trợ COD và chuyển khoản được quản lý đối chiếu thủ công. Trước khi mở public, cần chuẩn bị môi trường có TLS, cookie Secure, backup và monitoring. Runtime local hiện có Tomcat 8.5.96 đã hết hỗ trợ. `build/` và `nbproject/private/` đã được track từ commit gốc, cần rà lại trước khi công khai repo. [Tomcat 8.5 lifecycle](https://tomcat.apache.org/tomcat-85-eol).
 
 Các kết quả test theo từng đợt và giới hạn kiểm tra được ghi trong [handoff](docs/HANDOFF.md), [audit report](docs/AUDIT_REPORT.md), [improvement plan](docs/IMPROVEMENT_PLAN.md) và [changelog](CHANGELOG.md).
+
+
+Kiểm thử Customer Portal refinement ngày 2026-12-08 dùng instance disposable 18081 và database webloa_redesign_verify. Chạy tuần tự khi có fixture ghi dữ liệu.
+
+```powershell
+python -B test/checkout_concurrency_smoke.py --disposable-db
+node test/customer_refinement_browser.mjs
+```
+
+Browser test cần Chrome DevTools loopback 19222, xuất ma trận route/width vào build/refinement-results/responsive.json và ảnh vào docs/screenshots/customer-refinement/after. Baseline 390/1280 ở thư mục before. Kết quả và giới hạn kiểm tra được ghi trong [HANDOFF](docs/HANDOFF.md).
+
+Kiểm tra regression ảnh đơn hàng, thumbnail, password toggle và chat tránh control bằng `node test/customer_orders_ux.mjs` với cùng instance disposable18081 và Chrome CDP19222. Script tạo một fixture đơn nhiều loại, cleanup trong finally và lưu ảnh Before/After tại docs/screenshots/customer-orders-fix.

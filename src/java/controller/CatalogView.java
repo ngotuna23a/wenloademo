@@ -15,7 +15,7 @@ final class CatalogView {
             throws IOException, SQLException, ServletException {
         String brand = text(req,"brand_filter"), category = text(req,"category_filter");
         String search = text(req,"search_keyword"), sort = text(req,"sort_order");
-        if (sort != null && !List.of("asc","desc","newest").contains(sort)) throw new IllegalArgumentException();
+        if (sort != null && !List.of("featured","asc","desc","newest").contains(sort)) throw new IllegalArgumentException();
         Integer min = number(req,"min_price",0), max = number(req,"max_price",0);
         if (min != null && max != null && min > max) throw new IllegalArgumentException();
         String stock = text(req,"in_stock");

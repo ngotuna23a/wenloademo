@@ -230,9 +230,9 @@ def main():
         reason = "<script>window.returnXss=1</script> Product is damaged"
         check("eligible customer creates one return request", return_request(accepted, reason=reason)[0] == 302)
         pending_list = request(manager, "/admin/orders?return_pending=1")[2]
-        check("manager discovers requested returns in the order list", '?id=' + str(accepted) + '"' in pending_list)
-        check("manager pending orders include return requests", '?id=' + str(accepted) + '"' in request(manager, "/admin/orders?status=PENDING")[2])
-        check("customer pending purchases stay separate from returns", '?id=' + str(accepted) + '"' not in request(customer, "/orders?status=PENDING")[2])
+        check("manager discovers requested returns in the order list", '?id=' + str(accepted) + '&amp;back=' in pending_list)
+        check("manager pending orders include return requests", '?id=' + str(accepted) + '&amp;back=' in request(manager, "/admin/orders?work=returns")[2])
+        check("customer pending purchases stay separate from returns", '?id=' + str(accepted) + '&amp;back=' not in request(customer, "/orders?status=PENDING")[2])
         def metrics():
             document = request(manager, "/admin/dashboard")[2]
             return {key: int(value) for key, value in re.findall(r'data-metric="([^"]+)" data-value="(\d+)"', document)}
@@ -258,14 +258,14 @@ def main():
               and sql("SELECT status FROM order_returns WHERE order_id=" + str(accepted)) == "APPROVED")
         check("approved return atomically changes order and payment status", sql("SELECT status,payment_status FROM orders WHERE id=" + str(accepted)) == "RETURNED\tREFUNDED")
         check("approved return is excluded from completed revenue", revenue() == before_revenue - 1000 and metrics()["revenue"] == before_revenue - 1000)
-        check("approved return leaves completed and review filters", '?id=' + str(accepted) + '"' not in request(manager, "/admin/orders?status=COMPLETED")[2]
-              and '?id=' + str(accepted) + '"' not in request(manager, "/admin/orders?status=PENDING")[2])
-        check("returned filter and customer detail expose the refund", '?id=' + str(accepted) + '"' in request(customer, "/orders?status=RETURNED")[2]
+        check("approved return leaves completed and review filters", '?id=' + str(accepted) + '&amp;back=' not in request(manager, "/admin/orders?status=COMPLETED")[2]
+              and '?id=' + str(accepted) + '&amp;back=' not in request(manager, "/admin/orders?work=returns")[2])
+        check("returned filter and customer detail expose the refund", '?id=' + str(accepted) + '&amp;back=' in request(customer, "/orders?status=RETURNED")[2]
               and 'data-status="RETURNED"' in request(customer, "/orders?id=" + str(accepted))[2]
               and 'data-payment="REFUNDED"' in request(customer, "/orders?id=" + str(accepted))[2])
         check("refund records one timeline event and preserves receipt", sql("SELECT COUNT(*) FROM order_events WHERE status='RETURNED' AND order_id=" + str(accepted)) == "1"
               and sql("SELECT received_at FROM orders WHERE id=" + str(accepted)) == before_received)
-        check("decided return leaves the pending manager queue", '?id=' + str(accepted) + '"' not in request(manager, "/admin/orders?return_pending=1")[2])
+        check("decided return leaves the pending manager queue", '?id=' + str(accepted) + '&amp;back=' not in request(manager, "/admin/orders?return_pending=1")[2])
         saved = sql("SELECT status,response,decided_at,decided_by FROM order_returns WHERE order_id=" + str(accepted))
         check("approval retry preserves first response and timestamp", request(manager, "/admin/returns", dict(approve, response="Retry"))[0] == 302
               and sql("SELECT status,response,decided_at,decided_by FROM order_returns WHERE order_id=" + str(accepted)) == saved)
@@ -283,7 +283,7 @@ def main():
               and reply in request(customer, "/orders?id=" + str(rejected))[2])
         check("rejection preserves completed order payment and revenue", sql("SELECT status,payment_status,total,received_at FROM orders WHERE id=" + str(rejected)) == rejected_before
               and revenue() == rejected_revenue and metrics()["revenue"] == rejected_revenue)
-        check("rejected return stays completed with a distinguishing badge", '?id=' + str(rejected) + '"' in request(customer, "/orders?status=COMPLETED")[2]
+        check("rejected return stays completed with a distinguishing badge", '?id=' + str(rejected) + '&amp;back=' in request(customer, "/orders?status=COMPLETED")[2]
               and 'data-return="REJECTED"' in request(customer, "/orders?id=" + str(rejected))[2])
         assert return_request(concurrent)[0] == 302
         with ThreadPoolExecutor(max_workers=2) as pool:

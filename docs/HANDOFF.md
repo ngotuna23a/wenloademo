@@ -254,3 +254,111 @@ Migration 016-return-receiving.sql bổ sung phiếu nhận hàng trả và số
 Dashboard có thêm nhóm Chờ nhận hàng trả, tính trong Đơn cần xử lý, tự cập nhật số đếm mỗi 10 giây khi tab hiển thị qua truy vấn summary riêng. Duyệt trả tạo thông báo manager chờ nhận hàng. Danh sách đơn có bộ lọc Chờ chuyển khoản và nhãn hạn thanh toán ngay trên dòng đơn. Hủy chỉnh sửa sản phẩm giữ bộ lọc/trang. Xung đột chỉnh sửa giữ nội dung nhập, cập nhật version và tồn kho mới để manager đối chiếu và lưu lại.
 
 PASS 48 Java regression, build WAR, 26 notification checks, dashboard đối soát, setup database mới và migration chạy lại. return_receiving_smoke.py PASS nhập một phần hàng còn bán được, validation, CSRF, rollback khi lỗi giữa transaction, 4 submit đồng thời, bản nháp sau xung đột tồn, bộ lọc chờ thanh toán, bảo vệ đơn cũ. Chrome PASS nhận hàng trả qua form, dashboard tự giảm số chờ sau nhận, cùng luồng manager trước đó trên 390/1280 và kiểm tra các trang ở 360/390/768/1280. Demo 18080 được sao lưu ở build/demo-before-016-20261208.sql trước migration và triển khai. Chưa commit/push.
+
+
+## Customer Portal refinement và QA — 2026-12-08
+
+Trạng thái Final Owner Review Gate. Thay đổi ở workspace và instance test loopback 18081. Database webloa_redesign_verify trên port 13316. Instance được khởi động bằng build/deploy-support.ps1 với database test mặc định. Demo chính 18080 và database webloa không được triển khai hoặc ghi dữ liệu trong đợt này. Chưa commit/push.
+
+### Phát hiện và xử lý
+
+| Mức độ | Phát hiện | Kết quả |
+| --- | --- | --- |
+| P2 | Hai ô tìm kiếm cùng màn hình | Giữ ô header, dùng hidden field để bộ lọc tiếp tục gửi từ khóa |
+| P2 | Chọn danh mục làm mất tìm kiếm và bộ lọc | Giữ điều kiện hiện tại, reset page khi đổi điều kiện, đồng bộ header kể cả native form, hỗ trợ Back/Forward |
+| P2 | Mặc định giá giảm dần và nhiều nhãn nhiễu | Mặc định Nổi bật theo sales_count DESC, id ASC. Giữ tùy chọn giá và mới nhất. Catalog ẩn Đã bán 0, hiện trạng thái stock 0/1–9/10+ |
+| P3 | Thiếu CTA rõ trên card và tên thương hiệu lệch | Thêm Xem chi tiết trên vùng click của card, thống nhất TUNA SHOP. Mô tả đã clamp 2 dòng nên giữ quy tắc hiện có |
+| P3 | Khối cuối catalog lặp ý tưởng banner | Dùng khối Bán chạy gọn, chỉ lấy sản phẩm sales_count > 0, tự ẩn khi chưa có dữ liệu |
+| P2 | Thiếu hướng dẫn sau bán tại detail/footer | Thêm ETA 3–5 ngày và yêu cầu trả hàng trong 7 ngày có shop duyệt. Bảo hành hướng khách liên hệ để xác nhận từng sản phẩm |
+| P3 | Test cũ dùng selector và kỳ vọng nghiệp vụ cũ | Cập nhật selector header, nút chuyển trạng thái/hủy, link có back và queue work. HTTP checkout kiểm tra bán tăng ở bước hoàn tất, dùng lỗi constraint để kiểm tra rollback |
+
+Product Detail giữ gallery, specs, số tồn cụ thể, quantity và mua ngay/thêm giỏ. Banner giữ nguyên scripts/hero.js với chu kỳ 5 giây và hành vi hover/focus/tab ẩn. Cart, Checkout, Profile, Orders, Notifications và Chat đã được rà qua test HTTP/browser. Các màn hình này giữ bố cục hiện có khi chưa phát hiện lỗi tái hiện.
+
+Lưu ý dữ liệu bán hàng đã đối chiếu lại với code hiện tại. OrderDAO tăng sales_count khi COMPLETED và ReturnDAO giảm khi duyệt trả. Đây là dữ liệu hiện có, có thể bao gồm dữ liệu khởi tạo trước đây. Không thêm lượt bán mẫu trong đợt này.
+
+### Kết quả test
+
+- Java regression 48 PASS, 0 FAIL. Build WAR bằng Java 17 PASS.
+- HTTP/database regression 56 PASS, purchase 18 PASS, promotions 13 PASS, fulfillment 77 PASS, notifications 29 PASS, commerce updates 27 PASS.
+- Account, registration, profile, support chat và return receiving PASS. Receiving gồm rollback và 4 submit đồng thời chỉ cộng kho một lần.
+- checkout_concurrency_smoke.py PASS hai session tranh sản phẩm cuối và cùng requestKey submit đồng thời. Đối soát số đơn, stock và cleanup fixture trong finally.
+- BROWSER_SMOKE_PASS cho gallery, full-card click, filter/pagination, toast 2 giây, cart quantity, native/AJAX add, COD, manager xác nhận và khách thấy trạng thái.
+- HERO_STOREFRONT_SMOKE_PASS kiểm tra tự chuyển, hover/focus/tab ẩn, danh mục và empty results giữ banner.
+- NOTIFICATIONS_BROWSER_PASS kiểm tra trạng thái đơn, badge chat phản hồi, chưa đọc qua trang và đọc tin. COMMERCE_BROWSER_PASS kiểm tra inbox và xác nhận hoàn tiền qua form.
+- customer_refinement_browser.mjs PASS ma trận 7 chiều rộng 360/390/768/1024/1280/1440/1920. Có catalog, detail, login, register, profile, orders, order detail khi có fixture, cart, checkout, notification và chat panel. Kiểm tra tràn ngang, field bị cắt và lưu kết quả từng route/width ở build/refinement-results/responsive.json.
+- Kiểm tra riêng native header search khi tắt JS giữ brand/price/sort. AJAX thất bại chuyển sang navigation thông thường. Search/category/history và empty state PASS.
+- git diff --check PASS. Cảnh báo LF/CRLF của Git không làm thất bại check.
+
+Log thô ở build/refinement-results, là thư mục ignored. Một lần redirect toàn bộ stderr của PowerShell làm dừng Java test tại warning cố ý trong test lỗi DB. Đã chạy lại không redirect và nhận 48 PASS. Các lần thất bại do assertion cũ đã được sửa và retest, không tính là PASS trước khi chạy lại.
+
+### Review và bằng chứng
+
+Ảnh Before/After cùng route products và products?id=1 tại 390/1280 nằm trong docs/screenshots/customer-refinement/before và after. Đã xem ảnh full-page để chỉnh footer và loại khối bán chạy rỗng. Catalog trước/sau có thứ tự khác vì thay default sort theo phạm vi duyệt. Database test có fixture từ các đợt trước, ảnh dùng để đánh giá bố cục.
+
+Đã thực hiện một lượt review riêng theo checklist và một vòng Fix/Retest. Review mã nguồn và ảnh do cùng agent thực hiện. Chưa có reviewer độc lập thứ hai nên chưa xác nhận hoàn thành Independent Review theo nghĩa người/agent khác.
+
+### Owner cần xác nhận
+
+- Chính sách bảo mật chưa được đăng vì chưa có nội dung xác nhận về mục đích dùng dữ liệu, thời gian lưu, chia sẻ và cách yêu cầu xử lý dữ liệu.
+- Bảo hành hiện là hướng dẫn liên hệ. Cần thời hạn, điều kiện, đơn vị tiếp nhận và phạm vi từng sản phẩm trước khi đăng thành chính sách.
+- Giao hàng và trả hàng chỉ mô tả chức năng đã có. Điều kiện phí vận chuyển, hàng lỗi, phí trả, đổi mới và thời hạn xử lý cần Owner xác nhận nếu muốn công bố thêm.
+- Thông tin ngân hàng vẫn là demo theo lựa chọn trước của Owner. Kiểm thử chuyển khoản là xác nhận thủ công, chưa kiểm chứng giao dịch tiền thực.
+
+### Hai tính năng nâng cấp
+
+So sánh sản phẩm có giá trị cho các mẫu cùng danh mục. Đề xuất tối đa 3 sản phẩm, chuẩn hóa key và đơn vị specs, hiển thị Chưa có dữ liệu với trường thiếu. Trước khi implement cần Owner duyệt phạm vi danh mục, danh sách trường và vị trí thao tác. Chi phí trung bình vì specs hiện là các cặp text khác nhau giữa loại hàng.
+
+Đánh giá từ người đã mua giúp bổ sung thông tin trải nghiệm. Đề xuất gắn với order_item đã nhận, một đánh giá mỗi lượt mua, chốt cách xử lý đơn đã trả, quyền chỉnh sửa và moderation. Chi phí cao hơn vì cần schema, quyền truy cập, xử lý spam và giao diện duyệt. Hai tính năng đang ở mức đề xuất.
+
+Bước tiếp theo là Owner review UI trên instance 18081 và xác nhận nội dung chính sách. Cần reviewer độc lập trước khi xác nhận hoàn tất cổng Independent Review.
+
+
+## Chính sách mẫu cho demo — 2026-12-08
+
+Owner đã duyệt dùng chính sách mẫu về bảo hành và bảo mật vì dự án đang demo. Mục này thay thế các ghi chú chờ xác nhận hai chính sách trong đợt refinement trước.
+
+Đã thêm nội dung mẫu tại footer dùng chung. Chọn thời hạn bảo hành mẫu 12 tháng kể từ khi nhận cho lỗi kỹ thuật, có hướng dẫn liên hệ theo mã đơn và phạm vi loại trừ. Detail dùng cùng thời hạn và ghi rõ đây là chính sách mẫu. Mục bảo mật mô tả các nhóm dữ liệu tài khoản/đơn/chat, mục đích sử dụng, cookie phiên, quyền theo tài khoản, yêu cầu xem/sửa/xóa và việc reset dữ liệu demo. Bốn mục footer xếp bốn cột desktop và một cột mobile. Vận chuyển 3–5 ngày, trả hàng 7 ngày và thông tin liên hệ tiếp tục dùng nội dung hiện có.
+
+Nội dung được tự soạn cho TUNA SHOP, tham khảo cách tổ chức chủ đề của [chính sách bảo hành CellphoneS](https://cellphones.com.vn/chinh-sach-bao-hanh) và [chính sách bảo mật CellphoneS](https://cellphones.com.vn/chinh-sach-bao-mat). Mốc 12 tháng là lựa chọn mẫu cho demo, không phải dữ liệu bảo hành đã xác minh của từng hãng.
+
+Build WAR Java 17 PASS. POLICY_UI_PASS trên Chrome thật tại 360/390/768/1024/1280/1440/1920, mở cả bốn mục để kiểm tra tràn ngang và đối chiếu bảo hành ở detail. Đã xem ảnh mobile. Ảnh kiểm tra nằm ở build/refinement-results/policies. Chỉ cập nhật instance test 18081, chưa commit/push hoặc triển khai demo chính. Reviewer độc lập vẫn là phần chưa hoàn thành của cổng review trước.
+
+
+## Ảnh đơn hàng và thao tác Customer Portal — 2026-12-08
+
+Đã thực hiện plan tiếp theo sau review UI/UX. Thay đổi ở workspace và instance test 18081, database disposable webloa_redesign_verify. Demo chính chưa được cập nhật, chưa commit/push.
+
+- P2 ảnh đơn cũ bị vỡ. OrderDAO preview dùng cùng Product/readProduct/getImageUrl với catalog, bao gồm gallery và quy tắc đường dẫn ảnh seed cũ. Đã thêm fallback khi tải ảnh lỗi. ProductDAO.images truy vấn theo nhóm ID để phục vụ thumbnail checkout và chi tiết đơn, giữ cả sản phẩm đã ngừng bán. Không sửa dữ liệu sản phẩm để che lỗi đường dẫn.
+- P2 chat che các nút và vùng thanh toán. Mở rộng vùng tránh va chạm cho button, field, order-open và payment-choice trên cả desktop/mobile. Chat theo visualViewport và chiều cao panel khi viewport bị thu nhỏ. Khi không còn khoảng trống an toàn, launcher tạm ẩn và cập nhật lại khi cuộn/focus/resize.
+- P3 đơn nhiều loại gây hiểu nhầm. Preview ghi số loại và tổng số lượng, thêm dòng và … loại sản phẩm khác. Chi tiết đơn và checkout có ảnh từng dòng với ảnh dự phòng.
+- P3 số đếm giỏ không rõ nghĩa. Header giữ tổng số lượng, tiêu đề giỏ và tóm tắt ghi số loại cùng tổng số lượng. Tóm tắt tính theo các dòng được chọn và cập nhật khi đổi quantity.
+- P3 thiếu hiện/ẩn mật khẩu. Thêm control ở đăng nhập, đăng ký và ba ô đổi mật khẩu, giữ nội dung, autocomplete và validation. Nút có aria-label và aria-pressed.
+
+### Kết quả kiểm thử
+
+Build Java17 WAR PASS. 48 Java regression PASS. Purchase 18 PASS, fulfillment COD/bank/returns 77 PASS và profile HTTP/database PASS. BROWSER_SMOKE_PASS gồm filter/pagination/gallery, toast, cart quantity/select-all. NOTIFICATIONS_BROWSER_PASS gồm trạng thái đơn, badge chat, đánh dấu đọc và preview đơn.
+
+Test mới test/customer_orders_ux.mjs chỉ chạy trên port18081/database disposable. PASS ảnh đơn cũ tải được, đơn hai loại/năm sản phẩm, ảnh lỗi chuyển placeholder, hiện/ẩn password giữ giá trị, selection summary, thumbnail detail/checkout. PASS 7 chiều rộng 360/390/768/1024/1280/1440/1920 cho orders, detail, profile, cart và checkout, cuộn qua các control để đo không giao với launcher. PASS panel nhập chat trong viewport cao450px.
+
+Đã xem ảnh mobile/desktop sau sửa. Ảnh Before/After nằm ở docs/screenshots/customer-orders-fix. Các ảnh After có fixture đơn hai loại và fixture được cleanup sau test. Review toàn trang trên build/customer-review kiểm tra tràn ngang ở84 tổ hợp, checkout bổ sung7 tổ hợp. Thêm script mới vào hướng dẫn kiểm thử README.
+
+### Giới hạn bàn giao
+
+Thumbnail của đơn hiện lấy ảnh hiện tại trong catalog. Tên, giá và số lượng giữ snapshot của đơn. Chưa có snapshot ảnh tại thời điểm mua. Kiểm tra bàn phím dùng mô phỏng viewport thu nhỏ trong Chrome, chưa kiểm tra bàn phím trên thiết bị mobile thật.
+
+Dừng tại Owner Review Gate với bản test http://127.0.0.1:18081/Webbanloa/products. Demo18080 vẫn dùng bản trước nên cần review ở18081 để thấy các sửa đổi.
+
+
+## Chốt phiên bản CV/demo — 2026-12-08
+
+Owner đã cho phép Independent Review, cập nhật demo local và commit/push sau QA. Mục này thay thế trạng thái Owner Review Gate của các đợt trước.
+
+Reviewer độc lập đã rà toàn bộ diff và bằng chứng test. Kết quả không có lỗi P1/P2 chặn demo. Hai góp ý P3 về accessible description của số giỏ và nhãn hiện mật khẩu theo từng trường đã được sửa, reviewer retest và xác nhận 0 phát hiện còn mở.
+
+QA cuối gồm build Java17,48 Java regression, HTTP56, notification29, concurrency checkout cùng requestKey và tranh sản phẩm cuối, return receiving rollback/concurrent retry PASS. CUSTOMER_ORDERS_UX_PASS, CUSTOMER_REFINEMENT_PASS77 viewport checks và NOTIFICATIONS_BROWSER_PASS trên bản build cuối. Đã sửa predicate chờ tải notification trong test về chuỗi UTF-8 đúng, bổ sung cập nhật vị trí chat khi nội dung DOM thay đổi.
+
+Đã sao lưu WAR/database demo tại build/release-backup-20261208, triển khai dist/Webbanloa.war lên demo18080. Không áp dụng migration mới trong đợt này. DEMO_RELEASE_SMOKE_PASS read-only cho catalog, AirPodsPro id9, DenonHome250 id14, login/register, ảnh, footer4 mục, mobile390 và desktop1280. Đã cập nhật ảnh catalog desktop/mobile từ demo chính. Database ghi test chỉ dùng webloa_redesign_verify.
+
+Remote là https://github.com/ngotuna23a/wenloademo.git, nhánh main. Git local dùng user.name ngotuna23a và email noreply235090213 của tài khoản mới. Trước phát hành, remote không có commit mới ngoài các commit local đang chờ push.
+
+Giới hạn được giữ rõ cho người xem CV. Thanh toán chuyển khoản xác nhận thủ công, thông tin ngân hàng và chính sách là mẫu demo, ảnh lịch sử dùng catalog hiện tại. Responsive kiểm tra Chrome thật với viewport mô phỏng, bàn phím thiết bị thật chưa được kiểm tra. Runtime demo vẫn dùng Tomcat local hiện có. Phiên bản dành cho trình diễn trên máy hiện tại.

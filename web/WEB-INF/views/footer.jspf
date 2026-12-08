@@ -2,7 +2,7 @@
 <footer class="site-footer">
     <div class="footer-inner">
         <div class="footer-brand">
-            <span class="brand"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></span>
+            <span class="brand"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA <span class="brand-light">SHOP</span></span></span>
             <p>Âm thanh cho mọi khoảnh khắc.</p>
         </div>
         <section class="footer-contact" aria-labelledby="footer-contact-title">
@@ -13,6 +13,12 @@
                 <div><dt>Địa chỉ</dt><dd>Quang Trung, Hà Đông, Hà Nội</dd></div>
             </dl>
         </section>
+    </div>
+    <div class="footer-policies" aria-label="Thông tin mua hàng">
+        <details><summary>Vận chuyển</summary><p>Dự kiến giao trong 3–5 ngày từ khi đặt hàng. Khoảng ngày dự kiến được hiển thị khi thanh toán và trong đơn hàng.</p></details>
+        <details><summary>Đổi trả</summary><p>Bạn có thể gửi yêu cầu trả hàng trong 7 ngày kể từ khi nhận, kèm lý do. Cửa hàng xem xét yêu cầu và phản hồi trong đơn hàng.</p></details>
+        <details><summary>Bảo hành</summary><p>Chính sách mẫu cho bản demo. Thời hạn bảo hành là 12 tháng kể từ ngày nhận hàng, áp dụng cho lỗi kỹ thuật của sản phẩm khi sử dụng đúng hướng dẫn.</p><p>Cung cấp mã đơn hàng và mô tả lỗi qua Chat CSKH, hotline 1999000 hoặc email tunashop688@gmail.com. Cửa hàng tiếp nhận, kiểm tra và thông báo phương án xử lý.</p><p>Hư hỏng do rơi vỡ, chất lỏng, sử dụng sai hướng dẫn, tự ý sửa chữa và hao mòn trong quá trình sử dụng nằm ngoài phạm vi bảo hành.</p></details>
+        <details><summary>Bảo mật thông tin</summary><p>Chính sách mẫu cho bản demo. TUNA SHOP sử dụng tên, email, số điện thoại, địa chỉ giao hàng, thông tin đơn hàng và nội dung chat để quản lý tài khoản, xử lý mua hàng và hỗ trợ khách hàng.</p><p>Cookie phiên phục vụ đăng nhập và giỏ hàng. Quyền truy cập dữ liệu được giới hạn theo tài khoản khách hàng và tài khoản quản lý.</p><p>Bạn có thể cập nhật thông tin tại Hồ sơ của tôi hoặc gửi yêu cầu xem, sửa, xóa dữ liệu đến tunashop688@gmail.com. Dữ liệu được lưu trong thời gian vận hành bản demo và có thể được xóa khi đặt lại môi trường.</p></details>
     </div>
 </footer>
 <%@include file="support-chat.jspf"%>

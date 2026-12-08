@@ -190,9 +190,9 @@ try {
     await evaluate(guest, `
         window.heroOriginal = document.querySelector('[data-hero]');
         document.querySelectorAll('[data-hero-index]')[1].click();
-        const input = document.querySelector('#catalog-search');
+        const input = document.querySelector('#header-search');
         input.value = 'nothing_matches_hero_review';
-        input.dispatchEvent(new Event('input', {bubbles: true}));
+        document.querySelector('.header-search').requestSubmit();
     `);
     await until(guest, 'location.search.includes("nothing_matches_hero_review") && document.querySelector("#catalog-results .empty-state") !== null');
     assert.ok(await evaluate(guest, 'document.querySelector("[data-hero]") === window.heroOriginal'));

@@ -214,21 +214,24 @@ public class OrderDAO extends ProductDAO {
         }
     }
 
-    public record Preview(String name, String image, long quantity) {}
+    public record Preview(String name, String image, long quantity, int kinds) {}
     public java.util.Map<Long,Preview> previews(List<Order> orders) throws SQLException {
         java.util.Map<Long,Preview> result = new java.util.LinkedHashMap<>();
         if (orders.isEmpty()) return result;
         String marks = String.join(",", java.util.Collections.nCopies(orders.size(), "?"));
         try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(
-                "SELECT i.order_id,i.product_name,i.quantity,p.image_url FROM order_items i LEFT JOIN products p ON p.id=i.product_id"
+                "SELECT products.*,content.description,content.specs,content.gallery,i.order_id,i.product_name,i.quantity AS ordered_quantity"
+                + " FROM order_items i LEFT JOIN products ON products.id=i.product_id"
+                + " LEFT JOIN product_content content ON content.product_id=products.id"
                 + " WHERE i.order_id IN (" + marks + ") ORDER BY i.order_id,i.product_id")) {
             for (int index=0;index<orders.size();index++) query.setLong(index+1, orders.get(index).id());
             try (ResultSet rows = query.executeQuery()) {
                 while (rows.next()) {
-                    long id=rows.getLong(1);
+                    long id=rows.getLong("order_id");
                     Preview previous=result.get(id);
-                    result.put(id, previous == null ? new Preview(rows.getString(2),rows.getString(4),rows.getLong(3))
-                            : new Preview(previous.name(),previous.image(),previous.quantity()+rows.getLong(3)));
+                    String image = rows.getObject("id") == null ? null : readProduct(rows).getImageUrl();
+                    result.put(id, previous == null ? new Preview(rows.getString("product_name"), image, rows.getLong("ordered_quantity"), 1)
+                            : new Preview(previous.name(), previous.image(), previous.quantity()+rows.getLong("ordered_quantity"), previous.kinds()+1));
                 }
             }
         }

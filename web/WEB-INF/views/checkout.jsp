@@ -17,7 +17,7 @@
 %>
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css?v=savings-1"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=savings-1"><script src="<%=root%>/scripts/checkout.js" defer></script></head>
+<title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css?v=savings-1"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=customer-images-1"><script src="<%=root%>/scripts/checkout.js" defer></script></head>
 <body><%@include file="header.jspf"%>
 <main class="page-shell order-page checkout-page">
     <nav class="breadcrumb"><a href="<%=root%>/<%=draft.buyNow() ? "products?id=" + draft.lines().get(0).id() : "products?action=cart"%>"><%=draft.buyNow() ? "Quay lại sản phẩm" : "Quay lại giỏ hàng"%></a></nav>
@@ -50,7 +50,7 @@
         <aside class="order-panel order-recap">
             <h2>Sản phẩm đã chọn</h2>
             <% for (Order.Line item : draft.lines()) { %>
-            <div class="order-row"><span><%=Web.html(item.name())%><small>Số lượng <%=item.quantity()%></small></span><strong><%=money.format(item.subtotal())%></strong></div>
+            <div class="order-row order-product-row"><img class="order-product-image" src="<%=root%>/<%=Web.image(((java.util.Map<Integer,String>)request.getAttribute("orderImages")).get(item.id()))%>" alt="" width="56" height="56" onerror="this.onerror=null;this.src='<%=root%>/images/placeholder.svg';"><span><%=Web.html(item.name())%><small>Số lượng <%=item.quantity()%></small></span><strong><%=money.format(item.subtotal())%></strong></div>
             <% } %>
             <div class="order-row"><span>Tổng giá gốc</span><strong data-checkout-original><%=money.format(draft.originalTotal())%></strong></div>
             <div class="order-row order-savings"><span>Tiết kiệm</span><strong data-checkout-savings><%=money.format(draft.savings())%></strong></div>

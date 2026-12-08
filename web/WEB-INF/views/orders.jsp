@@ -23,7 +23,7 @@
 %>
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%=title%> — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=manager-receiving-1"></head>
+<title><%=title%> — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=customer-images-1"></head>
 <body><%@include file="header.jspf"%>
 <main class="page-shell order-page orders-page<%=adminView ? " manager-orders" : " customer-orders"%>">
     <% if (adminView) { %><%@include file="admin-nav.jspf"%><% } %>
@@ -52,7 +52,7 @@
             <% for (Order row : orders) { ReturnDAO.Request rowReturn = returnRequests == null ? null : returnRequests.get(row.id()); %>
             <a class="order-list-row" href="<%=ordersUrl%>?id=<%=row.id()%>&amp;back=<%=Web.query(Web.managerBack(request.getQueryString()))%>">
                 <div class="order-reference"><strong><%=row.code()%></strong><small><%=date.format(row.createdAt().toLocalDateTime())%></small></div>
-                <% model.OrderDAO.Preview preview=previews==null ? null : previews.get(row.id()); if(preview!=null) { %><div class="order-recipient order-preview"><img src="<%=root%>/<%=Web.image(preview.image())%>" alt="" width="64" height="64"><div><strong><%=Web.html(preview.name())%></strong><small><%=preview.quantity()%> sản phẩm</small><span>Người nhận <%=Web.html(row.recipient())%></span></div></div><% } else { %><div class="order-recipient"><small>Người nhận</small><span><%=Web.html(row.recipient())%></span></div><% } %>
+                <% model.OrderDAO.Preview preview=previews==null ? null : previews.get(row.id()); if(preview!=null) { %><div class="order-recipient order-preview"><img src="<%=root%>/<%=Web.image(preview.image())%>" alt="" width="64" height="64" onerror="this.onerror=null;this.src='<%=root%>/images/placeholder.svg';"><div><strong><%=Web.html(preview.name())%></strong><% if (preview.kinds() > 1) { %><small>và <%=preview.kinds()-1%> loại sản phẩm khác</small><% } %><small><%=preview.kinds()%> loại · <%=preview.quantity()%> sản phẩm</small><span>Người nhận <%=Web.html(row.recipient())%></span></div></div><% } else { %><div class="order-recipient"><small>Người nhận</small><span><%=Web.html(row.recipient())%></span></div><% } %>
                 <div class="order-progress"><span class="order-status" data-status="<%=row.status()%>"><%=row.status().label%></span><% if (rowReturn != null && rowReturn.status() != ReturnDAO.Status.APPROVED) { %><span class="return-badge" data-return="<%=rowReturn.status()%>"><%=rowReturn.status().label%></span><% } %></div>
                 <div class="order-total"><small>Tổng thanh toán</small><strong><%=money.format(row.total())%></strong><% if(row.paymentStatus() == Order.PaymentStatus.REFUND_PENDING || row.paymentStatus() == Order.PaymentStatus.REFUNDED) { %><span class="payment-state" data-payment="<%=row.paymentStatus()%>"><%=row.paymentStatus().label%></span><% } %><% if(row.paymentMethod()==Order.PaymentMethod.BANK_TRANSFER && row.paymentStatus()==Order.PaymentStatus.UNPAID && (row.status()==Order.Status.PENDING || row.status()==Order.Status.CONFIRMED)) { %><span class="payment-waiting"><strong>Chờ chuyển khoản</strong><% if(row.paymentDueAt()!=null) { %><small>Hạn <%=date.format(row.paymentDueAt().toLocalDateTime())%></small><% } %></span><% } %></div>
                 <span class="order-open">Xem chi tiết</span>
@@ -72,7 +72,7 @@
     <div class="delivery-layout">
         <section class="order-panel"><h2>Sản phẩm đã đặt</h2>
         <% for (Order.Line line : order.items()) { %>
-            <div class="order-row"><span><%=Web.html(line.name())%><small><%=money.format(line.price())%> × <%=line.quantity()%></small></span><strong><%=money.format(line.subtotal())%></strong></div>
+            <div class="order-row order-product-row"><img class="order-product-image" src="<%=root%>/<%=Web.image(((java.util.Map<Integer,String>)request.getAttribute("orderImages")).get(line.id()))%>" alt="" width="56" height="56" onerror="this.onerror=null;this.src='<%=root%>/images/placeholder.svg';"><span><%=Web.html(line.name())%><small><%=money.format(line.price())%> × <%=line.quantity()%></small></span><strong><%=money.format(line.subtotal())%></strong></div>
         <% } %>
             <% if (order.hasOriginalPrices()) { %>
             <div class="order-row"><span>Tổng giá gốc</span><strong><%=money.format(order.originalTotal())%></strong></div>

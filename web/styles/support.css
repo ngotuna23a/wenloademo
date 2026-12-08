@@ -50,7 +50,7 @@
     right: 0;
     bottom: 60px;
     width: 360px;
-    height: min(560px,calc(100dvh - 120px));
+    height: min(560px,calc(var(--support-height, 100dvh) - 120px));
 }
 
 .support-heading {
@@ -371,7 +371,7 @@
     }
     .support-widget .support-panel {
         width: min(360px,calc(100vw - 24px));
-        height: min(520px,calc(100dvh - 100px));
+        height: min(520px,calc(var(--support-height, 100dvh) - 100px));
         bottom: 60px;
     }
     .support-workspace {

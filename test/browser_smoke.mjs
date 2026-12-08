@@ -108,8 +108,8 @@ try {
     const brandCount = await evaluate('document.querySelectorAll(".product-item").length');
     assert.ok(brandCount > 0);
     assert.ok(await evaluate('Array.from(document.querySelectorAll(".product-meta")).every(meta => meta.textContent.includes("JBL"))'));
-    await evaluate("const search = document.querySelector('#catalog-search'); search.focus(); search.value = 'Flip'; search.dispatchEvent(new Event('input', {bubbles:true}))");
-    await until("document.querySelectorAll('.product-item').length === 1 && document.activeElement.id === 'catalog-search'");
+    await evaluate("const search = document.querySelector('#header-search'); search.focus(); search.value = 'Flip'; document.querySelector('.header-search').requestSubmit()");
+    await until("document.querySelectorAll('.product-item').length === 1 && document.activeElement.id === 'header-search'");
     await evaluate("document.querySelector('.filter-chip').click()");
     await until('document.querySelectorAll(".product-item").length === ' + brandCount);
     assert.equal(await evaluate(`(() => {

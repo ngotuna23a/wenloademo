@@ -1,5 +1,5 @@
 <%@page pageEncoding="UTF-8"%>
-<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css?v=unread-1">
+<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css?v=avoid-actions-2">
 <% if (util.Access.current(request) == null || !util.Access.current(request).isAdmin()) { %>
 <aside class="support-widget" data-support data-endpoint="<%=util.Web.html(request.getContextPath())%>/support" data-role="CUSTOMER" data-csrf="<%=util.Web.html(util.Access.csrf(session))%>">
     <button class="support-launch" type="button" aria-expanded="false" aria-controls="support-panel">Chat CSKH<span class="support-unread" data-support-unread hidden aria-hidden="true">0</span></button>
@@ -13,5 +13,5 @@
         <% if (util.Access.current(request) == null) { %><p class="support-session-note">Lịch sử khách vãng lai được mở lại trong phiên trình duyệt này.</p><% } %>
     </section>
 </aside>
-<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=unread-1" defer></script>
+<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=avoid-actions-2" defer></script>
 <% } %>

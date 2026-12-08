@@ -456,3 +456,11 @@
     .orders-page .order-list-row .order-preview { grid-column: 1 / -1; grid-row: 2; }
     .orders-page .order-list-row:has(.order-preview) .order-total { grid-column: 1; grid-row: 3; }
 }
+.order-row.order-product-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.order-product-image { width: 56px; height: 56px; object-fit: contain; background: #f3f5f7; border-radius: 8px; }
+.order-product-row > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .order-row.order-product-row { grid-template-columns: 48px minmax(0, 1fr); }
+    .order-product-row > strong { grid-column: 2; }
+    .order-product-image { width: 48px; height: 48px; }
+}

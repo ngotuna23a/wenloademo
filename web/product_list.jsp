@@ -30,8 +30,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Khám phá loa và tai nghe tại TUNA SHOP. Chọn theo thương hiệu, nhu cầu và mức giá của bạn.">
     <title>Loa &amp; tai nghe — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css?v=storefront-4">
-    <script src="scripts/catalog.js?v=storefront-3" defer></script>
+    <link rel="stylesheet" href="styles/shop.css?v=refinement-1">
+    <script src="scripts/catalog.js?v=refinement-1" defer></script>
     <script src="scripts/shop.js" defer></script>
     <script src="scripts/hero.js?v=autoplay-2" defer></script>
 </head>
@@ -39,7 +39,7 @@
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell">
     <section class="hero<%=heroProducts.isEmpty() ? " hero-text-only" : ""%>" data-hero aria-label="Sản phẩm nổi bật">
-        <div class="hero-copy"><p class="eyebrow">TUNA AUDIO STORE</p><h1>Chọn loa hay.<br>Nghe theo cách bạn.</h1><p>Loa và tai nghe cho góc riêng, những chuyến đi và mọi cuộc vui.</p><a class="button button-dark" href="#catalog">Tìm âm thanh của bạn </a></div>
+        <div class="hero-copy"><p class="eyebrow">TUNA SHOP</p><h1>Chọn loa hay.<br>Nghe theo cách bạn.</h1><p>Loa và tai nghe cho góc riêng, những chuyến đi và mọi cuộc vui.</p><a class="button button-dark" href="#catalog">Tìm âm thanh của bạn </a></div>
         <% if (!heroProducts.isEmpty()) { %><div class="hero-stage">
         <% for (int index = 0; index < heroProducts.size(); index++) { Product hero = heroProducts.get(index); %>
             <a class="hero-visual" data-hero-slide href="products?id=<%=hero.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>" aria-label="Xem <%=Web.html(hero.getName())%>" <%=index == 0 ? "" : "hidden"%>><div class="hero-orbit"></div><img src="<%=Web.image(hero.getImageUrl())%>" alt="<%=Web.html(hero.getName())%>" width="480" height="300" <%=index == 0 ? "fetchpriority=\"high\"" : "loading=\"lazy\""%> onerror="this.onerror=null;this.src='images/placeholder.svg';"><span class="hero-caption"><%=Web.html(hero.getBrand())%><span><%=Web.html(hero.getName())%></span></span></a>
@@ -56,7 +56,7 @@
            categoryImages.put("loa wi-fi", "images/catalog-era100-1.webp");
            categoryImages.put("tai nghe", "images/product-12.webp");
            for (String category : categories) { %>
-        <a href="products?category_filter=<%=Web.query(category)%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>>
+        <a href="<%=Web.html(filterUrl.replaceFirst("([?&]category_filter=)[^&]*", "$1" + java.util.regex.Matcher.quoteReplacement(Web.query(category))))%>#catalog" <%=category.equals(currentCategoryFilter) ? "aria-current=\"true\"" : ""%>>
             <span class="category-image"><img src="<%=Web.image(categoryImages.getOrDefault(category.trim().toLowerCase(Locale.ROOT), "images/placeholder.svg"))%>" alt="" width="64" height="64" loading="lazy"></span>
             <span><%=Web.html(category)%></span>
         </a>
@@ -67,10 +67,10 @@
         <div class="catalog-layout">
         <form class="catalog-filters" method="GET" action="products">
             <div class="filter-title"><h3>Lọc sản phẩm</h3><button type="button" class="filter-toggle" aria-expanded="false" hidden>Mở bộ lọc</button><a class="filter-reset" href="products#catalog">Đặt lại</a></div>
-            <div class="filter-field filter-search"><label for="catalog-search">Tìm kiếm</label><input id="catalog-search" type="search" name="search_keyword" maxlength="255" placeholder="Tên sản phẩm…" value="<%=Web.html(currentSearchKeyword)%>"></div>
+            <input type="hidden" name="search_keyword" value="<%=Web.html(currentSearchKeyword)%>">
             <div class="filter-field"><label for="category-filter">Danh mục</label><select id="category-filter" name="category_filter"><option value="">Tất cả danh mục</option><% for (String category : categories) { %><option value="<%=Web.html(category)%>" <%=category.equals(currentCategoryFilter) ? "selected" : ""%>><%=Web.html(category)%></option><% } %></select></div>
             <div class="filter-field"><label for="brand-filter">Thương hiệu</label><select id="brand-filter" name="brand_filter"><option value="">Tất cả thương hiệu</option><% for (String brand : brands) { %><option value="<%=Web.html(brand)%>" <%=brand.equals(currentBrandFilter) ? "selected" : ""%>><%=Web.html(brand)%></option><% } %></select></div>
-            <div class="filter-field"><label for="sort-filter">Sắp xếp</label><select id="sort-filter" name="sort_order"><option value="desc" <%=currentSortOrder == null || "desc".equals(currentSortOrder) ? "selected" : ""%>>Giá cao đến thấp</option><option value="asc" <%= "asc".equals(currentSortOrder) ? "selected" : ""%>>Giá thấp đến cao</option><option value="newest" <%="newest".equals(currentSortOrder) ? "selected" : ""%>>Mới nhất</option></select></div>
+            <div class="filter-field"><label for="sort-filter">Sắp xếp</label><select id="sort-filter" name="sort_order"><option value="featured" <%=currentSortOrder == null || "featured".equals(currentSortOrder) ? "selected" : ""%>>Nổi bật</option><option value="desc" <%="desc".equals(currentSortOrder) ? "selected" : ""%>>Giá cao đến thấp</option><option value="asc" <%= "asc".equals(currentSortOrder) ? "selected" : ""%>>Giá thấp đến cao</option><option value="newest" <%="newest".equals(currentSortOrder) ? "selected" : ""%>>Mới nhất</option></select></div>
             <div class="price-filters">
                 <div class="filter-field"><label for="min-price">Giá từ (₫)</label><input id="min-price" type="number" name="min_price" min="0" max="2147483647" inputmode="numeric" placeholder="Thấp nhất" value="<%=minPrice == null ? "" : minPrice%>"></div>
                 <div class="filter-field"><label for="max-price">Đến (₫)</label><input id="max-price" type="number" name="max_price" min="0" max="2147483647" inputmode="numeric" placeholder="Cao nhất" value="<%=maxPrice == null ? "" : maxPrice%>"></div>
@@ -87,7 +87,7 @@
             <% for (Product product : productList) { %>
             <article class="product-item">
                 <div class="product-image"><img src="<%=Web.image(product.getImageUrl())%>" alt="" loading="lazy" decoding="async" width="400" height="300" onerror="this.onerror=null;this.src='images/placeholder.svg';"></div>
-                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><span><%=units.format(product.getStock())%> sản phẩm trong kho</span><span class="product-sales">Đã bán <%=units.format(product.getSalesCount())%></span></p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div></div></div>
+                <div class="product-card-copy"><p class="product-meta"><%=Web.html(product.getBrand())%><span><%=Web.html(product.getCategory())%></span></p><h3><a href="products?id=<%=product.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(product.getName())%></a></h3><p class="card-description"><%=Web.html(product.getSummary())%></p><p class="catalog-stock"><span class="stock-label <%=product.getStock() == 0 ? "stock-empty" : product.getStock() < 10 ? "stock-low" : ""%>"><%=product.getStock() == 0 ? "Hết hàng" : product.getStock() < 10 ? "Sắp hết hàng" : "Còn hàng"%></span><% if (product.getSalesCount() > 0) { %><span class="product-sales">Đã bán <%=units.format(product.getSalesCount())%></span><% } %></p><div class="card-bottom"><div><% if (product.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(product.getOriginalPrice())%></del><span class="discount-badge">−<%=product.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(product.getPrice())%></p></div><span class="card-cta" aria-hidden="true">Xem chi tiết</span></div></div>
             </article>
             <% } %>
         </div>
@@ -106,7 +106,7 @@
         </div>
     </section>
     <% if (topSelling != null && !topSelling.isEmpty()) { %>
-    <section class="popular-section" aria-labelledby="popular-title"><div class="section-heading"><div><p class="eyebrow">ĐƯỢC QUAN TÂM</p><h2 id="popular-title">Những lựa chọn nổi bật.</h2></div></div><div class="popular-grid"><% for (Product topItem : topSelling) { %><article class="top-product-item"><img src="<%=Web.image(topItem.getImageUrl())%>" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/placeholder.svg';"><div><p class="eyebrow"><%=Web.html(topItem.getBrand())%></p><h3><a href="products?id=<%=topItem.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(topItem.getName())%></a></h3><% if (topItem.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(topItem.getOriginalPrice())%></del><span class="discount-badge">−<%=topItem.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(topItem.getPrice())%></p></div></article><% } %></div></section>
+    <section class="popular-section catalog-popular" aria-labelledby="popular-title"><div class="section-heading"><div><h2 id="popular-title">Sản phẩm bán chạy</h2></div></div><div class="popular-grid"><% for (Product topItem : topSelling) { %><article class="top-product-item"><img src="<%=Web.image(topItem.getImageUrl())%>" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/placeholder.svg';"><div><p class="eyebrow"><%=Web.html(topItem.getBrand())%></p><h3><a href="products?id=<%=topItem.getId()%>&amp;return_to=<%=Web.query(catalogReturn)%>"><%=Web.html(topItem.getName())%></a></h3><% if (topItem.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(topItem.getOriginalPrice())%></del><span class="discount-badge">−<%=topItem.getDiscountPercent()%>%</span></div><% } %><p class="price"><%=money.format(topItem.getPrice())%></p></div></article><% } %></div></section>
     <% } %>
 </main>
 <%@include file="WEB-INF/views/footer.jspf"%>

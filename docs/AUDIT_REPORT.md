@@ -168,3 +168,25 @@ Rà storefront/account/cart/admin/error pages và xử lý độ rời rạc c�
 Catalog thêm21model/63WebP từ nguồn chính thức, không hardcodeID. Migration006 có unique catalog_key và chỉ init dữ liệu khi insert mới, đã thử duplicate rerun và manager edits preservation. Tất cả36records paginate đúng theo DB,21newdetail có3gallery/specs đầy đủ và63imageHTTP200. Giá/tồn mẫu ghi rõ trong tài liệu. Runtimepublic/ảnh thương mại chưa được xác minh.
 
 PASS38Java regression,52HTTP/DB và ChromeE2E360/390/768/1280, gồm gallery/fullcard/filter/page/customer-manager/COD/upload/profile/error403. Root đã inspect ảnh chụp desktop/mobile trước triển khai18080.
+
+
+## Customer Portal refinement và QA — 2026-12-08
+
+Đã xử lý các vấn đề P2 về search trùng, điều kiện lọc bị mất khi chọn danh mục, default sort và nhãn tồn kho. Các cải tiến P3 gồm CTA card, thương hiệu, thông tin mua hàng và footer. Test cũ được cập nhật theo nghiệp vụ và selector hiện tại.
+
+Build Java 17 và 48 Java regression PASS. HTTP/database, luồng COD/chuyển khoản, thông báo/chat, concurrency và browser responsive tại 7 chiều rộng đã được kiểm tra. Kết quả, bằng chứng ảnh và giới hạn review nằm trong [HANDOFF](HANDOFF.md), mục Customer Portal refinement và QA ngày 2026-12-08.
+
+Trạng thái Final Owner Review Gate. Cần Owner xác nhận chính sách bảo mật/bảo hành và reviewer độc lập thứ hai. Workspace chưa commit/push, chỉ cập nhật instance test 18081 trong đợt này.
+
+
+Owner đã duyệt chính sách mẫu demo ngày 2026-12-08. Đã thêm bảo hành 12 tháng, bảo mật và đồng bộ detail/footer. Build và Chrome responsive đủ 7 chiều rộng PASS. Chi tiết tại mục Chính sách mẫu cho demo trong HANDOFF.md.
+
+
+## Retest ảnh đơn hàng và Customer Portal — 2026-12-08
+
+Đã sửa lỗi ảnh đơn cũ và chat che control. Bổ sung thumbnail detail/checkout, preview đơn nhiều loại, số đếm giỏ và hiện/ẩn mật khẩu. Build, 48 Java regression, 18 purchase, 77 fulfillment, profile HTTP/database cùng browser smoke, notifications và test customer_orders_ux PASS. Giới hạn ảnh lịch sử và bàn phím thiết bị thật được ghi tại HANDOFF.md.
+
+
+## Final review và local release — 2026-12-08
+
+Independent reviewer đã xác nhận0 phát hiện còn mở sau sửa2 góp ý P3 accessibility. QA cuối và read-only smoke demo18080 PASS. Mục Chốt phiên bản CV/demo trong HANDOFF.md ghi bằng chứng, backup và giới hạn. Các trạng thái pending review trước đó là lịch sử của đợt triển khai.

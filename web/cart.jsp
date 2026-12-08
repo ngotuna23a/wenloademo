@@ -7,8 +7,9 @@
     }
     List<Product> cart = (List<Product>) request.getAttribute("cart");
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
-    long total = 0, originalTotal = 0;
+    long total = 0, originalTotal = 0, cartUnits = 0;
     for (Product item : cart) {
+        cartUnits += item.getQuantity();
         total += (long) item.getPrice() * item.getQuantity();
         originalTotal += (long) item.getOriginalPrice() * item.getQuantity();
     }
@@ -20,13 +21,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Giỏ hàng — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css?v=savings-1">
-    <script src="scripts/shop.js?v=savings-1" defer></script>
+    <link rel="stylesheet" href="styles/shop.css?v=customer-counts-1">
+    <script src="scripts/shop.js?v=customer-counts-1" defer></script>
 </head>
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
 <main class="page-shell cart-page">
-    <div class="section-heading"><div><p class="eyebrow">LỰA CHỌN CỦA BẠN</p><h1>Giỏ hàng</h1></div><p class="result-count"><%=cart.size()%> sản phẩm</p></div>
+    <div class="section-heading"><div><p class="eyebrow">LỰA CHỌN CỦA BẠN</p><h1>Giỏ hàng</h1></div><p class="result-count"><%=cart.size()%> loại · <%=cartUnits%> sản phẩm</p></div>
     <% if (request.getAttribute("cartError") != null) { %><p class="notice notice-error" role="alert"><%=Web.html((String)request.getAttribute("cartError"))%></p><% } %>
     <% if (request.getAttribute("reorderNotice") != null) { %><p class="notice notice-success" role="status"><%=Web.html((String)request.getAttribute("reorderNotice"))%></p><% } %>
     <% if (cart.isEmpty()) { %>
@@ -48,7 +49,7 @@
             </article>
             <% } %>
         </section>
-        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-row summary-original"><span>Tổng giá gốc</span><strong id="original-amount"><%=money.format(originalTotal)%></strong></div><div class="summary-row summary-savings"><span>Tiết kiệm</span><strong id="saved-amount"><%=money.format(originalTotal - total)%></strong></div><div class="summary-total"><span>Tổng thanh toán</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Đặt hàng</button><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
+        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%> loại · <%=cartUnits%> sản phẩm</strong></div><div class="summary-row summary-original"><span>Tổng giá gốc</span><strong id="original-amount"><%=money.format(originalTotal)%></strong></div><div class="summary-row summary-savings"><span>Tiết kiệm</span><strong id="saved-amount"><%=money.format(originalTotal - total)%></strong></div><div class="summary-total"><span>Tổng thanh toán</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Đặt hàng</button><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
     </form>
     <% for (Product item : cart) { %><form method="POST" action="products" id="remove-<%=item.getId()%>"><input type="hidden" name="csrfToken" value="<%=csrf%>"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<%=item.getId()%>"></form><% } %>
     <% } %>

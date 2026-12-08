@@ -50,7 +50,7 @@
         }
     } catch (_) {}
 
-    function apply(delay = 0, suppliedUrl, scrollResults = false) {
+    function apply(delay = 0, suppliedUrl, scrollResults = false, updateHistory = true) {
         clearTimeout(timer);
         pending?.abort();
         results.removeAttribute('aria-busy');
@@ -84,6 +84,7 @@
                     const existing = document.querySelector(selector);
                     const next = page.querySelector(selector);
                     if (existing && !next) existing.remove();
+                    if (existing && next) existing.replaceWith(next);
                     if (!existing && next) catalog[selector === '.hero' ? 'before' : 'after'](next);
                 }
                 if (suppliedUrl) {
@@ -94,7 +95,16 @@
                     }
                 }
                 headerSearch.elements.search_keyword.value = search.value;
-                history.replaceState(null, '', url.pathname + url.search);
+                for (const input of headerSearch.querySelectorAll('input[type=hidden]')) input.remove();
+                for (const [name, value] of new FormData(form)) {
+                    if (name === 'search_keyword' || !value.trim()) continue;
+                    const input = document.createElement('input');
+                    input.type = 'hidden'; input.name = name; input.value = value;
+                    headerSearch.append(input);
+                }
+                if (updateHistory && url.pathname + url.search !== location.pathname + location.search) {
+                    history.pushState(null, '', url.pathname + url.search);
+                }
                 if (scrollResults) catalog.scrollIntoView({block:'start'});
             } catch (error) {
                 if (!controller.signal.aborted) location.assign(url);
@@ -106,14 +116,13 @@
     form.addEventListener('submit', event => { event.preventDefault(); apply(); });
     form.addEventListener('change', event => { if (event.target.matches('select, [type=checkbox]')) apply(); });
     form.addEventListener('input', event => { if (event.target.type === 'number') apply(400); });
-    search.addEventListener('input', event => { if (!event.isComposing) apply(300); });
-    search.addEventListener('compositionend', () => apply(300));
+    window.addEventListener('popstate', () => apply(0, new URL(location.href), false, false));
     results.addEventListener('click', event => {
         const chip = event.target.closest('.active-filters a, .catalog-pager a');
         if (!chip || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         apply(0, new URL(chip.href));
         if (chip.closest('.catalog-pager')) catalog.scrollIntoView({block:'start'});
-        else search.focus({preventScroll: true});
+        else headerSearch.elements.search_keyword.focus({preventScroll: true});
     });
 })();

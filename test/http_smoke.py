@@ -170,11 +170,18 @@ def main():
     try:
         sql("UPDATE products SET stock=20 WHERE id IN (1,2,3)")
         status, _, body = request()
-        expected_catalog = [int(value) for value in sql("SELECT id FROM products WHERE active=1 ORDER BY FLOOR(price*(100-discount_percent)/100) DESC,id ASC").splitlines()]
+        expected_catalog = [int(value) for value in sql("SELECT id FROM products WHERE active=1 ORDER BY sales_count DESC,id ASC").splitlines()]
         check("catalog responds with UTF-8 seeded content", status == 200 and "Loa" in body and Catalog(body).products == expected_catalog[:12])
         for page in range(2, (len(expected_catalog) + 11) // 12 + 1):
             status, _, page_body = request({"page": str(page)})
             check("catalog page " + str(page), status == 200 and Catalog(page_body).products == expected_catalog[(page-1)*12:page*12])
+        for available, label in [(0, "Hết hàng"), (9, "Sắp hết hàng"), (10, "Còn hàng")]:
+            sql("UPDATE products SET stock=" + str(available) + " WHERE id=1")
+            status, _, stock_catalog = request({"search_keyword": "Aura Studio"})
+            check("catalog stock label at " + str(available), status == 200
+                  and re.search(r'class="stock-label[^"]*">' + label, stock_catalog) is not None
+                  and "sản phẩm trong kho" not in stock_catalog)
+        sql("UPDATE products SET stock=20 WHERE id=1")
         status, _, detail = request({"id": "1"})
         check("detail renders seeded product", status == 200 and "Aura Studio 4" in detail)
         token_match = re.search(r'name="csrfToken" value="([^"]+)"', detail)
@@ -229,7 +236,7 @@ def main():
         status, headers, _ = request(confirm, post=True, path="/checkout")
         order_id = int(urllib.parse.parse_qs(urllib.parse.urlparse(headers.get("Location", "")).query)["id"][0])
         order_code = "TS-" + str(order_id)
-        check("transaction commits selected quantity and stock just once", status == 302 and sales(1) == before + 7 and stock(1) == 13)
+        check("transaction commits selected quantity and stock just once", status == 302 and sales(1) == before and stock(1) == 13)
         status, _, receipt = request(dict(id=order_id), path="/orders")
         retained = cart_body()
         check("confirmation clears only purchased items", status == 200 and order_code in receipt and "Aura Studio 4" in receipt
@@ -239,7 +246,7 @@ def main():
               + " AND product_id=1")) == (original_price + 1000) * (100 - discount) // 100)
         assert post("remove", id="2")[0] == 302
         status, headers, _ = request(confirm, post=True, path="/checkout")
-        check("replayed confirm returns same order without extra sale", status == 302 and headers["Location"].endswith("?id=" + str(order_id)) and stock(1) == 13 and sales(1) == before + 7)
+        check("replayed confirm returns same order without extra sale", status == 302 and headers["Location"].endswith("?id=" + str(order_id)) and stock(1) == 13 and sales(1) == before)
         other = browser()
         login(other, "other", "CUSTOMER", "orders")
         check("other customer cannot read buyer order", request(dict(id=order_id), path="/orders", client=other)[0] == 404)
@@ -277,11 +284,13 @@ def main():
                 raise AssertionError("Cannot arrange transaction fixtures")
         before_first = sales(2)
         sql("UPDATE products SET sales_count=2147483647 WHERE id=3")
+        sql("CREATE TRIGGER refinement_checkout_failure BEFORE UPDATE ON products FOR EACH ROW SET NEW.stock=IF(NEW.id=3,NULL,NEW.stock)")
         status, _, _ = post("checkout", selected_items=["2", "3"], quantity_2="4", quantity_3="5")
         assert status == 302
         confirm["requestKey"] = field(request(path="/checkout")[2], "requestKey")
         status, _, error = request(confirm, post=True, path="/checkout")
-        check("second item overflow rolls back order and inventory", status == 503 and sales(2) == before_first and sales(3) == 2147483647 and stock(2) == 20 and stock(3) == 20
+        sql("DROP TRIGGER refinement_checkout_failure")
+        check("second item failure rolls back order and inventory", status == 503 and sales(2) == before_first and sales(3) == 2147483647 and stock(2) == 20 and stock(3) == 20
               and sql("SELECT COUNT(*) FROM orders WHERE request_key='" + confirm["requestKey"] + "'") == "0")
         retained = cart_body()
         check("failed transaction preserves reviewed quantities in persisted cart", all(re.search(r'name="quantity_' + str(i) + r'"[^>]*value="' + str(q) + r'"', retained) is not None for i, q in [(2,4),(3,5)]))
@@ -299,7 +308,7 @@ def main():
         def safe_image(body):
             return image_attack not in body and re.search(r'src="(?:[^"]*/)?images/(?:product-4[^"]*|placeholder\.svg)"', body)
         check("stored HTML and unsafe image URL escaped in detail", status == 200 and stored not in stored_detail and html.escape(stored) in stored_detail and safe_image(stored_detail))
-        status, _, stored_list = request()
+        status, _, stored_list = request({"search_keyword": stored})
         check("stored HTML and unsafe image URL escaped in catalog", status == 200 and stored not in stored_list and html.escape(stored) in stored_list and safe_image(stored_list))
         status, _, _ = post("add", id="4", quantity="1")
         stored_cart = cart_body()
@@ -315,6 +324,7 @@ def main():
         check("invalid product ID returns 400", status == 400)
         print("RESULT: " + str(passed) + " PASS, 0 FAIL (HTTP + real disposable MariaDB)")
     finally:
+        sql("DROP TRIGGER IF EXISTS refinement_checkout_failure")
         sql("UPDATE products SET price=" + str(original_price) + " WHERE id=1")
         for row in original_sales.splitlines():
             product_id, count, available = row.split("\t")

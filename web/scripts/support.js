@@ -27,10 +27,19 @@
         positionFrame = 0;
         if (admin) return;
         root.style.bottom = '';
-        if (open || window.innerWidth > 650) return;
+        root.style.visibility = '';
+        root.style.setProperty('--support-height', `${window.visualViewport?.height || window.innerHeight}px`);
+        if (open) {
+            const viewport = window.visualViewport;
+            if (viewport) root.style.bottom = `${Math.max(12, window.innerHeight - viewport.height - viewport.offsetTop + 12)}px`;
+            return;
+        }
         const launcher = launch.getBoundingClientRect();
-        let top = window.innerHeight - 12 - launcher.height;
-        const actions = [...document.querySelectorAll('.buy-buttons, .checkout-button, .order-recap button[type="submit"], .catalog-filters .filter-title')]
+        const viewport = window.visualViewport;
+        const viewportTop = viewport?.offsetTop || 0;
+        const viewportBottom = viewportTop + (viewport?.height || window.innerHeight);
+        let top = viewportBottom - 12 - launcher.height;
+        const actions = [...document.querySelectorAll('main button, main input, main textarea, main select, main .button, .order-open, .payment-choice, .catalog-filters .filter-title')]
             .map(button => button.getBoundingClientRect())
             .filter(rect => rect.bottom > 0 && rect.top < window.innerHeight
                 && rect.left < launcher.right && rect.right > launcher.left)
@@ -40,7 +49,11 @@
                 top = action.top - launcher.height - 8;
             }
         }
-        root.style.bottom = `${Math.max(12, window.innerHeight - Math.max(12, top) - launcher.height)}px`;
+        if (top < viewportTop + 12) {
+            root.style.visibility = 'hidden';
+        } else {
+            root.style.bottom = `${Math.max(12, window.innerHeight - top - launcher.height)}px`;
+        }
     }
     function queueLauncherPosition() {
         if (!positionFrame) positionFrame = requestAnimationFrame(positionLauncher);
@@ -48,6 +61,11 @@
     if (!admin) {
         window.addEventListener('scroll', queueLauncherPosition, {passive: true});
         window.addEventListener('resize', queueLauncherPosition);
+        window.visualViewport?.addEventListener('resize', queueLauncherPosition);
+        window.visualViewport?.addEventListener('scroll', queueLauncherPosition);
+        document.addEventListener('focusin', queueLauncherPosition);
+        document.addEventListener('focusout', queueLauncherPosition);
+        new MutationObserver(queueLauncherPosition).observe(document.body, {childList: true, subtree: true});
         queueLauncherPosition();
     }
     const endpoint = (before = 0) => {

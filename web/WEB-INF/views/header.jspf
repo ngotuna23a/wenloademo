@@ -6,23 +6,33 @@
     long navUnits = request.getAttribute("cartCount") instanceof Number
             ? ((Number) request.getAttribute("cartCount")).longValue() : Access.cartCount(session);
 %>
-<link rel="stylesheet" href="<%=navRoot%>/styles/account.css?v=account-menu-1">
+<link rel="stylesheet" href="<%=navRoot%>/styles/account.css?v=account-password-2">
 <link rel="stylesheet" href="<%=navRoot%>/styles/management.css?v=manager-5">
 <script src="<%=navRoot%>/scripts/management-filters.js" defer></script>
 <% if (navAccount != null && navAccount.isAdmin()) { %><link rel="stylesheet" href="<%=navRoot%>/styles/support.css?v=inbox-2"><script src="<%=navRoot%>/scripts/admin-support.js?v=1" defer></script><% } %>
 <% if (navAccount != null) { %><link rel="stylesheet" href="<%=navRoot%>/styles/notifications.css?v=1"><script src="<%=navRoot%>/scripts/notifications.js?v=2" defer></script><% } %>
+<script src="<%=navRoot%>/scripts/password-toggle.js" defer></script>
 <header class="site-header<%=navAccount != null ? " has-notifications" : ""%>">
     <div class="header-inner">
-        <a class="brand" href="<%=navRoot%>/products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></a>
+        <a class="brand" href="<%=navRoot%>/products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA <span class="brand-light">SHOP</span></span></a>
         <form class="header-search" action="<%=navRoot%>/products" method="GET" role="search">
             <label class="sr-only" for="header-search">Tìm sản phẩm</label>
             <input id="header-search" name="search_keyword" type="search" maxlength="255" placeholder="Tìm loa, tai nghe…" value="<%=Web.html((String) request.getAttribute("currentSearchKeyword"))%>">
+            <% if (request.getAttribute("catalogPage") != null) {
+                String[][] headerFilters = {{"brand_filter", "currentBrandFilter"}, {"category_filter", "currentCategoryFilter"},
+                    {"sort_order", "currentSortOrder"}, {"min_price", "minPrice"}, {"max_price", "maxPrice"}};
+                for (String[] field : headerFilters) {
+                    Object value = request.getAttribute(field[1]);
+                    if (value != null) { %><input type="hidden" name="<%=field[0]%>" value="<%=Web.html(value.toString())%>"><% }
+                }
+                if (Boolean.TRUE.equals(request.getAttribute("inStock"))) { %><input type="hidden" name="in_stock" value="1"><% }
+            } %>
             <button type="submit" aria-label="Tìm sản phẩm">Tìm</button>
         </form>
         <nav class="account-nav" aria-label="Tài khoản và giỏ hàng">
             <% if (navAccount != null && navAccount.isAdmin()) { %><a class="header-chat" href="<%=navRoot%>/admin/chat" data-admin-support data-endpoint="<%=navRoot%>/admin/chat">Tin nhắn <span class="admin-unread" data-admin-unread hidden>0</span></a><% } %>
             <% if (navAccount == null || !navAccount.isAdmin()) { %>
-                <a class="header-cart" href="<%=navRoot%>/products?action=cart">Giỏ hàng <span class="cart-count"><%=navUnits%></span></a>
+                <a class="header-cart" href="<%=navRoot%>/products?action=cart" aria-label="Giỏ hàng, tổng số lượng sản phẩm" aria-describedby="header-cart-count">Giỏ hàng <span class="cart-count" id="header-cart-count"><%=navUnits%></span></a>
             <% } %>
             <% if (navAccount != null) { %>
                 <details class="notification-menu" data-notifications data-endpoint="<%=navRoot%><%=navAccount.isAdmin() ? "/admin" : ""%>/notifications" data-orders="<%=navRoot%><%=navAccount.isAdmin() ? "/admin" : ""%>/orders" data-csrf="<%=Web.html(Access.csrf(session))%>">

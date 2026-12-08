@@ -21,7 +21,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><%=Web.html(product.getName())%> — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css?v=detail-2">
+    <link rel="stylesheet" href="styles/shop.css?v=refinement-1">
     <link rel="stylesheet" href="styles/gallery.css">
     <script src="scripts/shop.js?v=promotions-1" defer></script>
     <script src="scripts/gallery.js" defer></script>
@@ -75,6 +75,11 @@
                 <% } else { %><button class="button button-dark" type="submit" disabled>Hết hàng</button><% } %>
             </form>
         </div>
+    </section>
+    <section class="purchase-assurance" aria-label="Thông tin mua hàng">
+        <div><h2>Giao hàng</h2><p>Dự kiến 3–5 ngày từ khi đặt hàng. Xem khoảng ngày cụ thể khi thanh toán.</p></div>
+        <div><h2>Đổi trả</h2><p>Gửi yêu cầu trả hàng trong 7 ngày kể từ khi nhận. Cửa hàng xem xét lý do và phản hồi trong đơn hàng.</p></div>
+        <div><h2>Bảo hành</h2><p>12 tháng cho lỗi kỹ thuật theo chính sách mẫu của bản demo. Xem điều kiện tại mục Bảo hành cuối trang hoặc liên hệ 1999000.</p></div>
     </section>
     <section class="product-description" aria-labelledby="description-title">
         <h2 id="description-title">Mô tả sản phẩm</h2>

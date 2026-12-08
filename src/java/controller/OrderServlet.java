@@ -91,6 +91,7 @@ public final class OrderServlet extends HttpServlet {
             if (id == null) req.setAttribute("returnRequests", new ReturnDAO().findForOrders(list, customer));
             if (id != null) {
                 req.setAttribute("order", list.get(0));
+                req.setAttribute("orderImages", orders.images(list.get(0).items().stream().map(Order.Line::id).toList()));
                 req.setAttribute("events", orders.timeline(id, customer));
                 req.setAttribute("bankSettings", payments.read());
                 req.setAttribute("refundConfirmation", orders.refund(id));
@@ -243,6 +244,7 @@ public final class OrderServlet extends HttpServlet {
         req.setAttribute("estimatedTo", Order.today().plusDays(5));
         req.setAttribute("paymentHours", OrderDAO.paymentHours());
         try {
+            req.setAttribute("orderImages", orders.images(draft.lines().stream().map(Order.Line::id).toList()));
             req.setAttribute("deliveryProfile", profiles.find(Access.current(req).getId()));
             req.setAttribute("bankSettings", payments.read());
         } catch (SQLException failure) {

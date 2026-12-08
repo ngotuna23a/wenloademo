@@ -100,7 +100,7 @@ try:
     check('payment notification and audit are idempotent', sql("SELECT COUNT(*) FROM order_notifications WHERE order_id=" + str(paid) + " AND event_type='PAYMENT_CONFIRMED'") == '1')
     assert state(paid, 'CANCELLED') == 302
     check('paid cancellation restores stock and waits for refund', inventory() == (stock, sold) and sql('SELECT payment_status FROM orders WHERE id=' + str(paid)) == 'REFUND_PENDING')
-    check('refund pending order stays discoverable in manager work queue', '?id=' + str(paid) + '"' in request(manager, '/admin/orders?status=PENDING')[1])
+    check('refund pending order stays discoverable in manager work queue', '?id=' + str(paid) + '&amp;back=' in request(manager, '/admin/orders?work=refunds')[1])
     refund = dict(action='refund', id=paid, note='Bank reference 123 <script>alert(1)</script>', csrfToken=manager_token)
     check('refund requires manager', request(buyer, '/admin/orders', dict(refund, csrfToken=token))[0] == 403)
     check('refund requires CSRF', request(manager, '/admin/orders', dict(refund, csrfToken='bad'))[0] == 403)
