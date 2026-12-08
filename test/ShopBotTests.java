@@ -23,6 +23,7 @@ public final class ShopBotTests {
         check(ShopBot.local("Bảo hành thế nào?")!=null);
         check(ShopBot.local("Tư vấn loa JBL") == null);
         check(ShopBot.local("Loa JBL Go 4 pin nghe được bao lâu?") == null);
+        check(ShopBot.local("shop ơi")!=null);
         check(ShopBot.human("Tôi muốn gặp nhân viên"));
         check(ShopBot.budget("loa dưới 1 triệu",true)==1000000);
         check(ShopBot.budget("loa dưới 1 triệu?",true)==1000000);
@@ -38,6 +39,38 @@ public final class ShopBotTests {
         check(!ShopBot.relevant("Hôm nay ăn gì",List.of(p)));
         check(!ShopBot.catalogQuery("Tôi tên Nguyễn Văn An ở Quang Trung muốn Beoplay H95",List.of(p)).contains("nguyen"));
         check(ShopBot.catalogQuery("tai nghe chống ồn không dây",List.of(p)).contains("chong on khong day"));
+        Product speaker=new Product(31,"Loa JBL Go 4","JBL","Loa Bluetooth",990000,"","",0);
+        speaker.applyContent("Loa di động.","Thời lượng pin: 7 giờ\nChống nước: IP67",null);
+        var initial=BotConversation.resolve("Tư vấn loa dưới 2 triệu",null,List.of());
+        var camp=BotConversation.resolve("tôi dùng cho mục đích đi camping",initial,List.of(speaker));
+        check(camp.purpose().equals("outdoor") && camp.family().equals("speaker") && camp.max()==2000000);
+        check(BotConversation.query(camp,List.of(speaker)).contains("Use case: outdoor"));
+        check(BotConversation.query(camp,List.of(speaker)).length()<=400);
+        var pin=BotConversation.resolve("pin dùng được bao lâu?",camp,List.of(speaker));
+        check(pin.focus().equals(List.of(31)));
+        Product second=new Product(32,"Loa JBL Flip 6","JBL","Loa Bluetooth",3000000,"","",0);
+        check(BotConversation.resolve("JBL Go 4 pin bao lâu?",camp,List.of(speaker,second)).focus().equals(List.of(31)));
+        check(BotConversation.resolve("nó có chống nước không?",camp,List.of(speaker)).focus().equals(List.of(31)));
+        check(BotConversation.reply(List.of(speaker),pin).contains("7 giờ"));
+        var cheaper=BotConversation.resolve("rẻ hơn được không?",camp,List.of(speaker));
+        check(cheaper.max()==989999 && cheaper.exclude().equals(List.of(31)));
+        var amount=BotConversation.resolve("tầm 1 triệu thôi",camp,List.of(speaker));
+        check(amount.max()==1000000 && amount.purpose().equals("outdoor"));
+        check(BotConversation.resolve("còn mẫu khác không",camp,List.of(speaker)).exclude().equals(List.of(31)));
+        check(BotConversation.resolve("mình cần dùng đi du lịch",null,List.of()).purpose().equals("travel"));
+        check(BotConversation.resolve("dùng cho máy tính",null,List.of()).purpose().equals("desk"));
+        check(BotConversation.resolve("mình muốn tập gym",null,List.of()).family().equals("headphone"));
+        check(BotConversation.resolve("tôi muốn tai nghe Sony",camp,List.of(speaker)).focus().isEmpty());
+        check(!BotConversation.resolve("hôm nay ăn gì",camp,List.of(speaker)).contextual());
+        check(BotConversation.resolve("pin dùng bao lâu",null,List.of()).focus().isEmpty());
+        check(!BotConversation.query(BotConversation.resolve("Tôi tên Nguyễn Văn An ở Quang Trung đi camping",null,List.of()),List.of(speaker)).contains("nguyen"));
+        List<Product> longProducts=new ArrayList<>();
+        for(int id:List.of(1001,1002)) {
+            Product item=new Product(id,"S".repeat(255),"Brand","Loa Bluetooth",Integer.MAX_VALUE,"","",0);item.setStock(Integer.MAX_VALUE);
+            item.applyContent("D".repeat(2000),"A".repeat(80)+": "+"V".repeat(300)+"\n"+"B".repeat(80)+": "+"V".repeat(300)+"\n"+"C".repeat(80)+": "+"V".repeat(300)+"\n"+"E".repeat(80)+": "+"V".repeat(300),null);longProducts.add(item);
+        }
+        String longReply=BotConversation.reply(longProducts,BotConversation.resolve("mẫu này đi camping pin còn bao nhiêu",camp,longProducts));
+        check(longReply.length()<=2000 && longReply.contains("[SP:1001]") && longReply.contains("[SP:1002]"));
         String answer=ShopBot.answer(List.of(p));
         check(answer.contains("900.000 đ") && answer.contains("Sắp hết hàng") && answer.contains("[SP:123]"));
         check(!ShopBot.clip("[SP:999]",100).contains("[SP:"));

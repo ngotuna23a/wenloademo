@@ -59,7 +59,7 @@ public final class BotDAO extends ProductDAO {
                     String today=LocalDate.now(ZoneOffset.UTC).toString();
                     int daily=counter(c,today);
                     long count; boolean recent;
-                    try(PreparedStatement p=c.prepareStatement("SELECT COUNT(*),COALESCE(MAX(created_at>CURRENT_TIMESTAMP-INTERVAL 5 SECOND OR (finished=FALSE AND created_at>CURRENT_TIMESTAMP-INTERVAL 30 SECOND)),FALSE) FROM support_bot_jobs WHERE conversation_id=? AND api_reserved=TRUE AND created_at>=?")) {
+                    try(PreparedStatement p=c.prepareStatement("SELECT COUNT(*),COALESCE(MAX(finished=FALSE AND created_at>CURRENT_TIMESTAMP-INTERVAL 30 SECOND),FALSE) FROM support_bot_jobs WHERE conversation_id=? AND api_reserved=TRUE AND created_at>=?")) {
                         p.setLong(1,id); p.setString(2,today);
                         try(ResultSet r=p.executeQuery()) { r.next(); count=r.getLong(1); recent=r.getBoolean(2); }
                     }
@@ -99,26 +99,68 @@ public final class BotDAO extends ProductDAO {
         }
     }
     public List<Product> candidates(String question) throws SQLException {
-        List<String> terms=ShopBot.terms(question);
-        if(terms.isEmpty()) terms=List.of(ShopBot.normalize(question).contains("tai nghe") ? "tai nghe" : "loa");
-        Integer min=ShopBot.budget(question,false), max=ShopBot.budget(question,true);
-        String normalized=" "+ShopBot.normalize(question)+" ";
-        boolean headphones=normalized.contains(" tai nghe "), speakers=normalized.contains(" loa ");
+        return candidates(BotConversation.resolve(question,null,List.of()));
+    }
+    public List<Product> candidates(BotConversation.Search search) throws SQLException {
+        List<String> terms=ShopBot.terms(search.text());
+        if(terms.isEmpty()) terms=List.of(search.family().equals("headphone") ? "tai nghe" : "loa");
+        Integer min=search.min(),max=search.max();
+        boolean headphones=search.family().equals("headphone"),speakers=search.family().equals("speaker");
+        boolean portable=speakers && Set.of("outdoor","travel").contains(search.purpose());
         String expression=String.join("+",Collections.nCopies(terms.size(),"(LOWER(CONCAT(products.name,' ',products.brand,' ',products.category,' ',COALESCE(content.specs,''),' ',COALESCE(content.description,''))) LIKE ?)"));
         String sql=CATALOG_SELECT.replace(" FROM products",", ("+expression+") AS bot_score FROM products")
                 +" WHERE products.active=TRUE"+(headphones && !speakers ? " AND products.category='Tai Nghe'" : speakers && !headphones ? " AND products.category<>'Tai Nghe'" : "")
+                +(portable ? " AND products.category='Loa Bluetooth'" : "")
+                +(!search.purpose().isEmpty() ? " AND products.stock>0" : "")
+                +(search.exclude().isEmpty() ? "" : " AND products.id NOT IN ("+String.join(",",Collections.nCopies(search.exclude().size(),"?"))+")")
                 +(min==null ? "" : " AND FLOOR(products.price*(100-products.discount_percent)/100)>=?")
                 +(max==null ? "" : " AND FLOOR(products.price*(100-products.discount_percent)/100)<=?")
                 +" HAVING bot_score>0 ORDER BY bot_score DESC,products.sales_count DESC,products.id DESC LIMIT 6";
         try(Connection c=openConnection();PreparedStatement p=c.prepareStatement(sql)) {
             for(int i=0;i<terms.size();i++) p.setString(i+1,"%"+terms.get(i)+"%");
+            // Excluded IDs occur before price placeholders in the WHERE clause.
             int next=terms.size()+1;
+            for(int id:search.exclude()) p.setInt(next++,id);
             if(min!=null) p.setInt(next++,min);
             if(max!=null) p.setInt(next,max);
             List<Product> found=new ArrayList<>();
             try(ResultSet r=p.executeQuery()) { while(r.next()) found.add(readProduct(r)); }
             return found;
         }
+    }
+    private record Context(BotConversation.Search search,List<Product> products) { }
+    private Context context(long conversation,long before) throws SQLException {
+        List<ChatDAO.Message> messages=new ArrayList<>();
+        try(Connection c=openConnection();PreparedStatement p=c.prepareStatement("SELECT id,sender_role,body FROM support_messages WHERE conversation_id=? AND id<? AND created_at>=CURRENT_TIMESTAMP-INTERVAL 30 MINUTE ORDER BY id DESC LIMIT 20")) {
+            p.setLong(1,conversation);p.setLong(2,before);
+            try(ResultSet r=p.executeQuery()) { while(r.next()) messages.add(new ChatDAO.Message(r.getLong(1),r.getString(2),r.getString(3),"")); }
+        }
+        Collections.reverse(messages);
+        BotConversation.Search state=null,pending=null;
+        List<Product> selected=List.of();
+        for(ChatDAO.Message m:messages) {
+            if(m.role().equals("ADMIN") || m.role().equals("BOT") && (m.body().equals(ShopBot.HUMAN) || m.body().startsWith("Đã bật trợ lý AI."))) {
+                state=null;pending=null;selected=List.of();
+            } else if(m.role().equals("CUSTOMER") && ShopBot.local(m.body())==null && !ShopBot.human(m.body())) {
+                pending=BotConversation.resolve(m.body(),state,selected);
+                if(pending.contextual() || !pending.family().isEmpty()) state=pending;
+            } else if(m.role().equals("BOT")) {
+                List<Product> products=new ArrayList<>();
+                var matches=java.util.regex.Pattern.compile("\\[SP:([1-9][0-9]{0,9})\\]").matcher(m.body());
+                while(matches.find() && products.size()<2) {
+                    try {
+                        Product product=getProductById(Integer.parseInt(matches.group(1)));
+                        if(product!=null && products.stream().noneMatch(p->p.getId()==product.getId())) products.add(product);
+                    } catch(NumberFormatException invalid) { /* Ignore invalid/old markers. */ }
+                }
+                if(!products.isEmpty()) {
+                    selected=products;
+                    state=BotConversation.confirmed(pending!=null ? pending : state!=null ? state : BotConversation.resolve("",null,List.of()),selected);
+                }
+                pending=null;
+            }
+        }
+        return new Context(state,selected);
     }
     public void respond(long id,String key) throws SQLException {
         respond(id,key,(payload,allowed)->new ClaudeClient().choose(payload,allowed));
@@ -128,9 +170,9 @@ public final class BotDAO extends ProductDAO {
     }
     // Package-private injection used by disposable tests, never configured through HTTP/env.
     void respond(long id,String key,Selector selector) throws SQLException {
-        String body;
-        try(Connection c=openConnection();PreparedStatement p=c.prepareStatement("SELECT body FROM support_messages WHERE conversation_id=? AND request_key=? AND sender_role='CUSTOMER'")) {
-            p.setLong(1,id); p.setString(2,key); try(ResultSet r=p.executeQuery()) { if(!r.next()) return; body=r.getString(1); }
+        String body;long messageId;
+        try(Connection c=openConnection();PreparedStatement p=c.prepareStatement("SELECT body,id FROM support_messages WHERE conversation_id=? AND request_key=? AND sender_role='CUSTOMER'")) {
+            p.setLong(1,id); p.setString(2,key); try(ResultSet r=p.executeQuery()) { if(!r.next()) return; body=r.getString(1);messageId=r.getLong(2); }
         }
         if(!automatic(id)) return;
         if(ShopBot.human(body)) {
@@ -138,8 +180,12 @@ public final class BotDAO extends ProductDAO {
             return;
         }
         String local=ShopBot.local(body);
-        List<Product> candidates=local==null ? candidates(body) : List.of();
-        if(local==null && !ShopBot.relevant(body,candidates)) local=ShopBot.FALLBACK;
+        Context context=local==null ? context(id,messageId) : new Context(null,List.of());
+        BotConversation.Search search=BotConversation.resolve(body,context.search(),context.products());
+        List<Product> candidates=local==null ? search.focus().isEmpty() ? candidates(search) : context.products().stream().filter(p->search.focus().contains(p.getId())).toList() : List.of();
+        if(local==null && !search.focus().isEmpty()) local=BotConversation.reply(candidates,search);
+        if(local==null && !(search.contextual() || ShopBot.relevant(search.text(),candidates))) local=BotConversation.CLARIFY;
+        if(local==null && candidates.isEmpty()) local=BotConversation.reply(List.of(),search);
         boolean slot=local==null && SLOTS.tryAcquire();
         try {
             Claim claim=claim(id,key,local==null && slot);
@@ -149,16 +195,17 @@ public final class BotDAO extends ProductDAO {
             else if(reply==null && !slot) reply=ShopBot.FALLBACK;
             else if(claim==Claim.API) {
                 try {
-                    String payload=ClaudeClient.payload(ShopBot.catalogQuery(body,candidates),candidates);
+                    String payload=ClaudeClient.payload(BotConversation.query(search,candidates),candidates);
                     Set<Integer> allowed=new HashSet<>(); candidates.forEach(p->allowed.add(p.getId()));
                     List<Product> fresh=new ArrayList<>();
                     for(int productId : selector.choose(payload,allowed)) {
                         if(!allowed.contains(productId) || fresh.size()>=2) throw new IllegalArgumentException("Untrusted product ID");
                         Product p=getProductById(productId); // Active catalog only, live prices and stock.
-                        Integer min=ShopBot.budget(body,false),max=ShopBot.budget(body,true);
-                        if(p!=null && (min==null || p.getPrice()>=min) && (max==null || p.getPrice()<=max)) fresh.add(p);
+                        Integer min=search.min(),max=search.max();
+                        if(p!=null && (min==null || p.getPrice()>=min) && (max==null || p.getPrice()<=max)
+                                && (search.purpose().isEmpty() || p.getStock()>0)) fresh.add(p);
                     }
-                    reply=ShopBot.answer(fresh,body);
+                    reply=BotConversation.reply(fresh,search);
                 } catch(InterruptedException e) { Thread.currentThread().interrupt(); reply=ShopBot.FALLBACK; }
                 catch(java.io.IOException | RuntimeException e) {
                     // Never log request, key, response body or customer data.

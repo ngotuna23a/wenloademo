@@ -39,13 +39,13 @@ public final class ShopBot {
             return "TUNA SHOP · Hotline 1999000 · tunashop688@gmail.com · Quang Trung, Hà Đông, Hà Nội.";
         if (has(q, "bao mat|du lieu ca nhan"))
             return "Xem Chính sách bảo mật ở cuối trang. Trợ lý chỉ gửi câu hỏi về sản phẩm và dữ liệu danh mục cần thiết tới Claude, không gửi hồ sơ hoặc nội dung đơn hàng. Không gửi thông tin cá nhân trong chat.";
-        if (q.matches("(xin chao|chao|hello|hi|cam on|thanks)( shop| ban)?"))
+        if (q.matches("(xin chao|chao|hello|hi|alo|shop oi|ban oi|cam on|thanks)( shop| ban)?"))
             return "Chào bạn! Mình là trợ lý AI của TUNA SHOP. Bạn muốn tìm loa, tai nghe hay xem chính sách cửa hàng? Bạn luôn có thể chọn Gặp nhân viên.";
         // Unknown model/brand names are verified against the live catalog before any API call.
         return null;
     }
     public static List<String> terms(String text) {
-        Set<String> ignored = Set.of("toi","minh","ban","shop","giup","cho","co","nao","la","va","cua","mot","chiec","can","muon","tim","tu","van","ve","san","pham","gia","bao","nhieu","thong","so","mo","ta","con","hang","khong","duoi","tren","trieu","dong","ngan","mua","tot","nhat","voi","tam","nghe","tai","de","nhung","gi","duoc");
+        Set<String> ignored = Set.of("toi","minh","ban","shop","giup","cho","co","nao","la","va","cua","mot","chiec","can","muon","tim","tu","van","ve","san","pham","gia","bao","nhieu","thong","so","mo","ta","con","hang","khong","duoi","tren","trieu","dong","ngan","mua","tot","nhat","voi","tam","nghe","tai","de","nhung","gi","duoc","dung","muc","dich","di","a","nhe","the","vay","cai");
         return Arrays.stream(normalize(text).split(" ")).filter(s -> !ignored.contains(s) && s.length()>1 && !s.matches("[0-9]+(tr|k)?"))
                 .distinct().limit(8).toList();
     }
@@ -105,10 +105,19 @@ public final class ShopBot {
             if (p.getDiscountPercent()>0) out.append(" · Giảm ").append(p.getDiscountPercent()).append('%');
             out.append(" · ").append(p.getStock()==0 ? "Hết hàng" : p.getStock()<10 ? "Sắp hết hàng" : "Còn hàng").append('\n')
                     .append(clip(p.getSummary(),140)).append('\n');
+            String normalized=normalize(question);
+            if(has(normalized,"con bao nhieu|ton kho|so luong con")) out.append("Tồn kho: ").append(p.getStock()).append(" sản phẩm\n");
             int count=0;
             var specs=new ArrayList<>(p.getSpecifications().entrySet());
             Set<String> wanted=new HashSet<>(Arrays.asList(normalize(question).split(" ")));
+            if(has(normalized,"pin|sac|bao lau")) wanted.addAll(List.of("pin","sac","luong","gian"));
             specs.sort(Comparator.comparingLong((Map.Entry<String,String> spec)->Arrays.stream(normalize(spec.getKey()).split(" ")).filter(wanted::contains).count()).reversed());
+            String attribute=has(normalized,"pin|sac|bao lau") ? "pin và sạc" : has(normalized,"chong nuoc") ? "khả năng chống nước" : "";
+            if(!attribute.isEmpty()) {
+                String keys=normalize(String.join(" ",p.getSpecifications().keySet()));
+                boolean known=attribute.equals("pin và sạc") ? has(keys,"pin|sac|thoi luong|thoi gian su dung") : has(keys,"chong nuoc|khang nuoc|ip67|ip68|ipx7|ipx4");
+                if(!known) out.append("Danh mục chưa ghi rõ ").append(attribute).append(" của mẫu này; cần cửa hàng xác nhận thêm.\n");
+            }
             for (var spec : specs) {
                 if (++count>4) break;
                 out.append(clip(spec.getKey(),30)).append(": ").append(clip(spec.getValue(),65)).append('\n');

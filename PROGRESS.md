@@ -21,3 +21,6 @@ Public demo Railway trial đã triển khai tại https://tuna-shop-production.u
 QA gồm Java regression48, bot unit43, JDBC concurrency/quota/retry/takeover, HTTP chat và56 HTTP commerce PASS. Browser7width cùng viewport390x450 PASS sau sửa compose bị clip. Review độc lập3vòng, không còn blocker đã xác minh. Public đã pass hai paid calls và replay/handoff. Test ghi dữ liệu trên disposableDB, ngoại lệ public smoke chỉ tạo hội thoại QA và chuyển nhân viên. Không tạo đơn hoặc đổi sản phẩm public trong đợt bot.
 
 Giới hạn còn lại là rule-based language routing, yêu cầu tên/model rõ khi câu hỏi mơ hồ, chưa có multi-turn context hoặc tra cứu đơn tự động. Hạn mức backend không áp dụng cho ứng dụng khác dùng cùng key. Bằng chứng/test vận hành tại HANDOFF và deployment/README.md.
+
+Sửa tiếp chatbot sau phản hồi Owner về câu camping. Đã thêm ngữ cảnh20tin/30phút, tư vấn theo mục đích và followup ngân sách/pin/chống nước/rẻ hơn/mẫu khác. Detail rõ mẫu trả local để tiết kiệm API, dữ liệu vẫn lấy DB hiện tại. Unit62, JDBCmultiturn/scope/TTL/reset, HTTPchat và browser7width PASS; reviewer độc lập không có blocker đã xác minh. Bản sửa không cần migration hoặc đổi secret.
+Hotfix đã deploy public và pass hội thoại thực tế camping/pin/chống nước/ngân sách/mẫu khác/scope/handoff. Regression48 và botunit62 PASS.

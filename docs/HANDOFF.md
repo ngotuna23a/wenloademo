@@ -403,3 +403,16 @@ Kết quả thực tế
 - Public2paid Claude calls PASS cho JBLGo4 dưới1triệu và tai nghe chốngồnBluetooth. Replay giữ nguyên sốmessage, policy/scope trả local, handoff thành công. Assertion đầu dùng nhầm ID31 của DBtest, đã sửa test đối chiếu ID thực trong cloudcatalog và pass.
 
 Giới hạn được giữ rõ trong README. Bot chưa xử lý order lookup, hành động hủy/trả/hoàn hoặc multi-turn pronoun context. Rule-based filter có thể từ chối câu phù hợp/mơ hồ, không bảo đảm hiểu mọi cách diễn đạt. Facts backend được ground từ catalog nhưng chất lượng lựa chọn theo feature vẫn phụ thuộc dữ liệu và model. API quota không đồng nghĩa spending cap Anthropic, Railway vẫn trong trial đã được Owner duyệt.
+
+## 08/12/2026 — Sửa tư vấn nhu cầu và hội thoại nối tiếp
+
+Owner tái hiện câu “tôi dùng cho mục đích đi camping” bị trả fallback sau khi đã nhận gợi ý. Root cause là retrieval không map nhu cầu sang catalog, relevance gate chỉ tìm tên/loại sản phẩm và mỗi câu bị xử lý độc lập. Đã bổ sung BotConversation với typed purpose/family/budget/focus/exclude. Camping ưu tiên loa Bluetooth đang còn hàng với pin/độ gọn/chống nước trong truy vấn; câu ngữ cảnh có ngân sách mới sẽ dùng giá mới, giữ nhu cầu cũ.
+
+BotDAO đọc tối đa20tin/30phút trước request hiện tại từ chính conversation đã xác minh. Chỉ roleBOT có marker hợp lệ mới cung cấp last productIDs, đọc lại sản phẩm active hiện tại. Context reset khi roleADMIN hoặc modehandoff/resume. Không dùng raw history hoặc thông tin khách trong payloadClaude. Chi tiết pin, sạc, chống nước, kết nối, giá và tồn của mẫu vừa tư vấn được trả local, thông số thiếu được nói rõ. Gọi tên mẫu cụ thể giữa nhiều gợi ý sẽ narrow focus. Gợi ý thêm/rẻ hơn loại các mẫu trước và kế thừa budget, không có lựa chọn phù hợp sẽ giải thích và hỏi lại.
+
+Đã bỏ cooldown5giây sau khi request hoàn tất để người dùng hỏi nối tiếp tự nhiên. Pendingguard30giây, rate500ms/session, quota persistent30/10/500, idempotency và2slot vẫn giữ. Không thêm dependency/migration, không sửa key hoặc.env.
+
+QA62unit PASS bao gồm câu camping chính xác trong screenshot, purpose/dynamicquery/privacy, ngân sách, more/cheaper, specificmodel giữa2mẫu, pronoun, thông số pin và giới hạn message2000ký tự. JDBC disposable PASS hội thoại nhiều lượt, kế thừa budget, detail không gọi selector/không chargeAPI, scopefilter sau history, guestisolation, contextreset và TTL31phút. HTTPbot/browser7width và390x450 PASS. Reviewer độc lập chạy61unit và xác nhận không còn blockerP1/P2 đã xác minh trước khi bổ sung checkmessage-length62.
+
+Public hotfix đã pass chuỗi camping → pin → chống nước → ngân sách1triệu → mẫu khác → scopefilter → handoff trên hội thoại QA riêng. Java regression48 và botunit62 PASS trên bản cuối. Đã cập nhật service tuna-shop, không đổi dữ liệu sản phẩm/đơn, schema hoặc key.
+

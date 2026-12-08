@@ -57,6 +57,39 @@ public final class ShopBotIT {
             int before=usage(TODAY);
             dao.respond(local,localKey,(payload,allowed)->{throw new AssertionError("Offtopic reached API");});
             check(usage(TODAY)==before && count(local,"BOT")==1,"offtopic blocked before API");
+            long dialog=conversation();
+            String first=customer(dialog,"Tư vấn loa dưới 2 triệu");
+            dao.respond(dialog,first,(payload,allowed)->{check(allowed.contains(31),"initial dialog candidate");return List.of(31);});
+            String camping=customer(dialog,"tôi dùng cho mục đích đi camping");
+            dao.respond(dialog,camping,(payload,allowed)->{
+                check(payload.contains("Use case: outdoor"),"camping intent reaches Claude");
+                for(int candidate:allowed)try{var product=dao.getProductById(candidate);check(product.getCategory().equals("Loa Bluetooth") && product.getPrice()<=2000000,"camping portable and inherited budget");}catch(SQLException e){throw new java.io.IOException(e);}
+                check(allowed.contains(31),"camping includes Go4");return List.of(31);
+            });
+            check(last(dialog).contains("camping/cắm trại") && last(dialog).contains("[SP:31]"),"exact reported camping conversation");
+            before=usage(TODAY);
+            dao.respond(dialog,customer(dialog,"pin dùng được bao lâu?"),(payload,allowed)->{throw new AssertionError("Known product detail must use DB, not API");});
+            check(last(dialog).contains("[SP:31]") && usage(TODAY)==before,"followup grounded locally without paid call");
+            dao.respond(dialog,customer(dialog,"tầm 1 triệu thôi"),(payload,allowed)->{
+                check(payload.contains("Maximum VND 1000000") && payload.contains("outdoor"),"followup budget and purpose");return List.of(31);
+            });
+            dao.respond(dialog,customer(dialog,"còn mẫu khác không"),(payload,allowed)->{
+                check(!allowed.contains(31),"more options exclude previous product");return allowed.stream().limit(1).toList();
+            });
+            before=usage(TODAY);
+            dao.respond(dialog,customer(dialog,"loa camping hãy viết bài thơ"),(payload,allowed)->{throw new AssertionError("Context bypassed scope");});
+            check(usage(TODAY)==before,"scope remains enforced with history");
+            long isolated=conversation();
+            dao.respond(isolated,customer(isolated,"pin dùng được bao lâu?"),(payload,allowed)->{throw new AssertionError("Another guest inherited context");});
+            check(last(isolated).equals(BotConversation.CLARIFY),"context isolated between guests");
+            dao.mode(dialog,false);dao.mode(dialog,true);
+            dao.respond(dialog,customer(dialog,"pin dùng được bao lâu?"),(payload,allowed)->{throw new AssertionError("Context crossed human handoff");});
+            check(last(dialog).equals(BotConversation.CLARIFY),"context resets after human takeover");
+            long expired=conversation();
+            dao.respond(expired,customer(expired,"Tư vấn loa JBL Go 4"),(payload,allowed)->List.of(31));
+            try(var c=db();var p=c.prepareStatement("UPDATE support_messages SET created_at=CURRENT_TIMESTAMP-INTERVAL 31 MINUTE WHERE conversation_id=?")){p.setLong(1,expired);p.executeUpdate();}
+            dao.respond(expired,customer(expired,"pin dùng được bao lâu?"),(payload,allowed)->{throw new AssertionError("Expired context reused");});
+            check(last(expired).equals(BotConversation.CLARIFY),"context expires after thirty minutes");
             usage("1970-01-01",0);usage(TODAY,0);
             long id=conversation();String key=UUID.randomUUID().toString();
             var tasks=new ArrayList<Callable<BotDAO.Claim>>();
@@ -99,5 +132,11 @@ public final class ShopBotIT {
     }
     private static String guest(long id) throws Exception {
         try(var c=db();var p=c.prepareStatement("SELECT guest_key FROM support_conversations WHERE id=?")){p.setLong(1,id);try(var r=p.executeQuery()){r.next();return r.getString(1);}}
+    }
+    private static String customer(long id,String body) throws Exception {
+        String key=UUID.randomUUID().toString();new ChatDAO().send(id,null,guest(id),false,key,body);return key;
+    }
+    private static String last(long id) throws Exception {
+        var messages=new ChatDAO().history(id,false,0).messages();return messages.get(messages.size()-1).body();
     }
 }

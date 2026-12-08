@@ -194,3 +194,9 @@ node test/shop_bot_browser.mjs
 ```
 
 Hai script HTTP/browser cần instance18081 bật bot, database webloa_redesign_verify, Chrome CDP19222 cho browser. Unit/JDBC dùng mock selector, không có paid calls. Model hiện cố định `claude-haiku-5-5`, tắt thinking và không khai báo tools. Tham khảo [Claude model](https://platform.claude.com/docs/en/models/haiku-5-5/overview) và [Messages API](https://platform.claude.com/docs/en/api/messages/create).
+
+### Hội thoại nối tiếp
+
+Bot giữ ngữ cảnh mua sắm tối đa20tin trong30phút của đúng hội thoại. Hiểu các nhu cầu camping/cắm trại, dã ngoại, du lịch, gym, bàn làm việc/chơi game và dùng tại nhà. Câu tiếp như “pin dùng bao lâu?”, “nó có chống nước không?”, “rẻ hơn được không?”, “tầm 1 triệu”, “còn mẫu khác không” dùng loại sản phẩm, khoảng giá và các mẫu vừa tư vấn để xử lý tiếp. Thông số mẫu đã xác định được đọc trực tiếp từ DB, không gọi Claude thêm. Mẫu được nhắc tên rõ sẽ được lọc khỏi các gợi ý trước đó.
+
+Context tự hết hạn hoặc reset khi chuyển nhân viên/bật lại bot. Không gửi raw history tới Claude; chỉ gửi từ khóa catalog và metadata nhu cầu/ngân sách đã xác định. Câu thiếu thông tin được hỏi lại thay vì luôn đẩy sang nhân viên. Đây là hỗ trợ hội thoại có giới hạn, chưa bảo đảm hiểu mọi cách diễn đạt. Bot giữ nguyên quota và không thay đổi nghiệp vụ mua hàng.
