@@ -141,6 +141,9 @@ public class ProductServlet extends HttpServlet {
                     }
                     Product existing = null;
                     for (Product item : cart) if (item.getId() == id) existing = item;
+                    int requested = Math.addExact(existing == null ? 0 : existing.getQuantity(), amount);
+                    if (requested > Product.MAX_QUANTITY) throw new IllegalArgumentException("Quantity too large");
+                    if (requested > product.getStock()) { stockConflict(response, product.getStock()); return; }
                     if (existing == null) cart.add(new Product(product, amount));
                     else existing.setQuantity(Math.addExact(existing.getQuantity(), amount));
                     if (!saveCart(request, response, before, cart)) return;
@@ -156,12 +159,16 @@ public class ProductServlet extends HttpServlet {
                             + (isCatalogUrl(returnTo) ? "&return_to=" + Web.query(returnTo) : ""));
                 } else if ("update".equals(action)) {
                     Product item = find(cart, positiveInt(request.getParameter("id")));
-                    item.setQuantity(quantity(request.getParameter("quantity")));
+                    int requested = quantity(request.getParameter("quantity"));
+                    Product fresh = productDAO.getProductById(item.getId());
+                    int stock = fresh == null ? 0 : fresh.getStock();
+                    if (requested > stock && requested >= item.getQuantity()) { stockConflict(response, stock); return; }
+                    item.setQuantity(requested);
                     if (!saveCart(request, response, before, cart)) return;
                     session.removeAttribute("orderDraft");
                     if ("application/json".equals(request.getHeader("Accept"))) {
                         response.setContentType("application/json;charset=UTF-8");
-                        response.getWriter().write("{\"quantity\":" + item.getQuantity() + "}");
+                        response.getWriter().write("{\"quantity\":" + item.getQuantity() + ",\"count\":" + cart.stream().mapToLong(Product::getQuantity).sum() + ",\"stock\":" + stock + "}");
                     } else {
                         response.sendRedirect("products?action=cart");
                     }
@@ -251,7 +258,9 @@ public class ProductServlet extends HttpServlet {
                 for (Product old : (List<Product>) request.getAttribute("cart")) {
                     Product fresh = productDAO.getProductById(old.getId());
                     if (fresh == null) {
-                        refreshed.add(old);
+                        Product unavailable = new Product(old, old.getQuantity());
+                        unavailable.setStock(0);
+                        refreshed.add(unavailable);
                         request.setAttribute("cartError", "Một sản phẩm đã ngừng bán. Vui lòng bỏ chọn hoặc xóa khỏi giỏ.");
                     } else {
                         refreshed.add(new Product(fresh, old.getQuantity()));
@@ -297,4 +306,10 @@ public class ProductServlet extends HttpServlet {
         return value != null && value.length() <= 2048 && value.startsWith("products?")
                 && value.indexOf('\r') < 0 && value.indexOf('\n') < 0;
     }
+    private void stockConflict(HttpServletResponse response, int stock) throws IOException {
+        response.setStatus(409);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"stock\":" + stock + "}");
+    }
+
 }

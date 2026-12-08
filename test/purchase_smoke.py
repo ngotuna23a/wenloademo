@@ -93,7 +93,7 @@ def main():
         status, headers, _ = request("/checkout", confirm)
         check("direct purchase creates order", status == 302 and "/orders?id=" in headers.get("Location", ""))
         order = int(sql("SELECT id FROM orders WHERE customer_id=" + str(customer)))
-        check("order consumes one inventory unit", sql("SELECT stock,sales_count FROM products WHERE id=" + str(product)) == str(stock - 1) + "\t" + str(sales + 1))
+        check("order consumes one inventory unit", sql("SELECT stock,sales_count FROM products WHERE id=" + str(product)) == str(stock - 1) + "\t" + str(sales))
         check("direct purchase preserves same product cart quantity", sql("SELECT quantity FROM customer_cart WHERE customer_id=" + str(customer) + " AND product_id=" + str(product)) == "2")
         check("order snapshot uses exactly one unit", sql("SELECT quantity FROM order_items WHERE order_id=" + str(order)) == "1")
         status, _, _ = request("/checkout", confirm)

@@ -121,7 +121,7 @@ public final class RegressionTests {
             equal(200, f.status);
             equal(null, f.redirect);
             equal("application/json;charset=UTF-8", f.contentType);
-            equal("{\"quantity\":8}", f.body.toString());
+            equal("{\"quantity\":8,\"count\":8,\"stock\":20}", f.body.toString());
             equal(8, f.cart().get(0).getQuantity());
         });
         run("add success requires real server flash and is consumed once", () -> {

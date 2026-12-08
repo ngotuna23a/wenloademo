@@ -34,7 +34,17 @@ if (checkoutForm) {
         document.getElementById('saved-amount').textContent = currency.format(originalTotal - total);
         selectAll.checked = selected.length === selectedInputs.length;
         selectAll.indeterminate = selected.length > 0 && selected.length < selectedInputs.length;
-        checkoutButton.disabled = isUpdating || selected.length === 0;
+        const invalid = selected.some(input => {
+            const row = input.closest('[data-item-id]');
+            const quantity = row.querySelector('input[type=number]');
+            return Number(quantity.value) > Number(quantity.max);
+        });
+        checkoutButton.disabled = isUpdating || selected.length === 0 || invalid;
+        checkoutForm.querySelectorAll('[data-cart-step]').forEach(button => {
+            const input = button.closest('[data-item-id]').querySelector('input[type=number]');
+            button.disabled = isUpdating || (Number(button.dataset.cartStep) > 0
+                ? Number(input.value) >= Number(input.max) : Number(input.value) <= 1);
+        });
     }
 
     selectAll.addEventListener('change', () => {
@@ -49,7 +59,8 @@ if (checkoutForm) {
             const row = button.closest('[data-item-id]');
             const input = row.querySelector('input[type="number"]');
             const current = Number(input.value);
-            const quantity = Math.max(1, Math.min(Number(input.max), current + Number(button.dataset.cartStep)));
+            const quantity = Number(button.dataset.cartStep) < 0 ? Math.max(1, current - 1)
+                : Math.max(1, Math.min(Number(input.max), current + 1));
             if (quantity === current) return;
             const controls = checkoutForm.querySelectorAll('.qty-btn, .delete-button');
             isUpdating = true;
@@ -70,16 +81,27 @@ if (checkoutForm) {
                     body,
                     credentials: 'same-origin'
                 });
-                if (!response.ok) throw new Error('Update rejected');
                 const persisted = await response.json();
+                if (response.status === 409 && Number.isInteger(persisted.stock)) {
+                    input.max = String(persisted.stock);
+                    row.querySelector('[data-cart-stock]').textContent = 'Chỉ còn ' + persisted.stock + ' sản phẩm';
+                    throw new Error('Tồn kho vừa thay đổi. Chỉ còn ' + persisted.stock + ' sản phẩm. Vui lòng giảm số lượng hoặc bỏ chọn.');
+                }
+                if (!response.ok) throw new Error('Chưa thể lưu số lượng. Vui lòng thử lại.');
                 if (!Number.isInteger(persisted.quantity) || persisted.quantity !== quantity) {
                     throw new Error('Unexpected quantity response');
                 }
                 input.value = String(persisted.quantity);
+                if (Number.isInteger(persisted.count)) document.querySelectorAll('.cart-count').forEach(badge => { badge.textContent = String(persisted.count); });
+                if (Number.isInteger(persisted.stock)) {
+                    input.max = String(persisted.stock);
+                    row.querySelector('[data-cart-stock]').textContent = 'Chỉ còn ' + persisted.stock + ' sản phẩm';
+                }
                 document.getElementById('subtotal-value-' + row.dataset.itemId).textContent =
                     currency.format(Number(row.dataset.price) * persisted.quantity);
             } catch (error) {
-                feedback.textContent = 'Chưa thể lưu số lượng. Hãy thử lại hoặc tải lại trang để đồng bộ giỏ hàng.';
+                feedback.textContent = error.message.startsWith('Tồn kho vừa thay đổi') ? error.message
+                    : 'Chưa thể lưu số lượng. Hãy thử lại hoặc tải lại trang để đồng bộ giỏ hàng.';
                 feedback.hidden = false;
             } finally {
                 isUpdating = false;
