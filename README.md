@@ -200,3 +200,9 @@ Hai script HTTP/browser cần instance18081 bật bot, database webloa_redesign_
 Bot giữ ngữ cảnh mua sắm tối đa20tin trong30phút của đúng hội thoại. Hiểu các nhu cầu camping/cắm trại, dã ngoại, du lịch, gym, bàn làm việc/chơi game và dùng tại nhà. Câu tiếp như “pin dùng bao lâu?”, “nó có chống nước không?”, “rẻ hơn được không?”, “tầm 1 triệu”, “còn mẫu khác không” dùng loại sản phẩm, khoảng giá và các mẫu vừa tư vấn để xử lý tiếp. Thông số mẫu đã xác định được đọc trực tiếp từ DB, không gọi Claude thêm. Mẫu được nhắc tên rõ sẽ được lọc khỏi các gợi ý trước đó.
 
 Context tự hết hạn hoặc reset khi chuyển nhân viên/bật lại bot. Không gửi raw history tới Claude; chỉ gửi từ khóa catalog và metadata nhu cầu/ngân sách đã xác định. Câu thiếu thông tin được hỏi lại thay vì luôn đẩy sang nhân viên. Đây là hỗ trợ hội thoại có giới hạn, chưa bảo đảm hiểu mọi cách diễn đạt. Bot giữ nguyên quota và không thay đổi nghiệp vụ mua hàng.
+
+### Hướng dẫn mua hàng trong chat
+
+Bot trả lời local các câu như “Đặt hàng kiểu j”, “đặt ở đâu”, “mua ntn”, “trả/hoàn hàng”, “hủy được k”, thanh toán và theo dõi đơn. Có link cùng domain mở Giỏ hàng, Đơn của tôi hoặc danh mục. “Ok” được phản hồi xác nhận; câu ngắn như “ở đâu”, “bao lâu”, “làm như nào” tiếp nối chủ đề CSKH trước đó trong cùng giới hạn context.
+
+Hướng dẫn dựa trên luồng hiện tại: khách tự hủy khi Chờ xác nhận; gửi yêu cầu trả trong7ngày từ khi nhận; hoàn tiền được cửa hàng xác nhận riêng. Không hứa thời gian xử lý hoàn tiền/phí gửi trả khi shop chưa quy định. Bot không tra cứu đơn cá nhân hoặc thực hiện hủy/trả/hoàn thay khách. Các câu hướng dẫn này không gọi Claude hoặc trừ quotaAPI.

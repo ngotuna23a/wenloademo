@@ -24,3 +24,6 @@ Giới hạn còn lại là rule-based language routing, yêu cầu tên/model r
 
 Sửa tiếp chatbot sau phản hồi Owner về câu camping. Đã thêm ngữ cảnh20tin/30phút, tư vấn theo mục đích và followup ngân sách/pin/chống nước/rẻ hơn/mẫu khác. Detail rõ mẫu trả local để tiết kiệm API, dữ liệu vẫn lấy DB hiện tại. Unit62, JDBCmultiturn/scope/TTL/reset, HTTPchat và browser7width PASS; reviewer độc lập không có blocker đã xác minh. Bản sửa không cần migration hoặc đổi secret.
 Hotfix đã deploy public và pass hội thoại thực tế camping/pin/chống nước/ngân sách/mẫu khác/scope/handoff. Regression48 và botunit62 PASS.
+
+Đã bổ sung nhóm hướng dẫn CSKH đặt/hủy/trả/hoàn sau screenshotOwner. ShopSupport trả lời local, nhận j/ntn/k và FAQfollowup sauOk; linknội bộ mởGiỏ/Đơn/danh mục. Guard và quyền không thay đổi, không thao tác commerce. Unit99, regression48, JDBCkhôngchargeAPI/khôngsửađơn-tồn, HTTPFAQs và browser7width PASS. Reviewer khôngblocker; đã sửa P3cancelrefusaltext.
+PublicFAQ và browser thực desktop/mobile đã PASS cả câu trong screenshot, followups và link đơn được bảo vệ đăng nhập; không có paid API calls trong đợt FAQ.

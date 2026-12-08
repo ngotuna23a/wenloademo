@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 /** Bounded, server-side shopping context. Raw conversation is never sent to Claude. */
 public final class BotConversation {
     private BotConversation() { }
-    public static final String CLARIFY = "Bạn đang tìm loa hay tai nghe? Bạn cho mình biết ngân sách và dùng ở nhà, đi chơi hay làm việc để mình gợi ý phù hợp nhé.";
+    public static final String CLARIFY = "Bạn muốn tư vấn sản phẩm hay hướng dẫn đặt hàng, thanh toán, hủy/trả hàng hoặc hoàn tiền? Bạn nói rõ bước đang cần hỗ trợ để mình hướng dẫn nhé.";
     public record Search(String text,String family,String purpose,Integer min,Integer max,
                          List<Integer> focus,List<Integer> exclude,boolean contextual) { }
     private static boolean has(String q,String pattern) {

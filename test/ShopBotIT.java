@@ -57,6 +57,23 @@ public final class ShopBotIT {
             int before=usage(TODAY);
             dao.respond(local,localKey,(payload,allowed)->{throw new AssertionError("Offtopic reached API");});
             check(usage(TODAY)==before && count(local,"BOT")==1,"offtopic blocked before API");
+            long support=conversation();
+            before=usage(TODAY);String commerce=commerce();
+            for(String question:List.of("Ok","Đặt hàng kiểu j","Đặt oè đâu","ở đâu","trả hàng ntn","ở đâu","bao lâu","nếu không đồng ý thì sao","có mất phí không","hoàn tiền bao lâu","hủy đơn TS-9 giúp tôi","thanh toán ở đâu")) {
+                dao.respond(support,customer(support,question),(payload,allowed)->{throw new AssertionError("Shop workflow guidance reached paid API: "+question);});
+                check(!last(support).equals(BotConversation.CLARIFY) && !last(support).equals(ShopBot.FALLBACK),"workflow reply for "+question);
+            }
+            check(usage(TODAY)==before && commerce().equals(commerce),"FAQs charge no API and never mutate commerce");
+            dao.respond(support,customer(support,"trả hàng thế nào"),(payload,allowed)->{throw new AssertionError("Return guidance must be local");});
+            dao.respond(support,customer(support,"ok"),(payload,allowed)->{throw new AssertionError("Acknowledgment must be local");});
+            dao.respond(support,customer(support,"ở đâu"),(payload,allowed)->{throw new AssertionError("Support topic not remembered after OK");});
+            check(last(support).contains("[SHOP:orders]"),"return followup after acknowledgment");
+            long supportOther=conversation();
+            dao.respond(supportOther,customer(supportOther,"ở đâu"),(payload,allowed)->{throw new AssertionError("Support topic leaked between guests");});
+            check(last(supportOther).equals(BotConversation.CLARIFY),"support context ownership");
+            dao.mode(support,false);dao.mode(support,true);
+            dao.respond(support,customer(support,"ở đâu"),(payload,allowed)->{throw new AssertionError("Support context survived handoff");});
+            check(last(support).equals(BotConversation.CLARIFY),"support context resets");
             long dialog=conversation();
             String first=customer(dialog,"Tư vấn loa dưới 2 triệu");
             dao.respond(dialog,first,(payload,allowed)->{check(allowed.contains(31),"initial dialog candidate");return List.of(31);});
@@ -138,5 +155,10 @@ public final class ShopBotIT {
     }
     private static String last(long id) throws Exception {
         var messages=new ChatDAO().history(id,false,0).messages();return messages.get(messages.size()-1).body();
+    }
+    private static String commerce() throws Exception {
+        try(var c=db();var p=c.prepareStatement("SELECT (SELECT COALESCE(SUM(CRC32(CONCAT(id,':',status,':',payment_status))),0) FROM orders),(SELECT COALESCE(SUM(stock),0) FROM products)");var r=p.executeQuery()) {
+            r.next();return r.getString(1)+":"+r.getString(2);
+        }
     }
 }

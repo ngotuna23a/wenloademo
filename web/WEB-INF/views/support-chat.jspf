@@ -17,5 +17,5 @@
         <% if (util.Access.current(request) == null) { %><p class="support-session-note support-guest-note">Lịch sử khách vãng lai được mở lại trong phiên trình duyệt này.</p><% } %>
     </section>
 </aside>
-<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=shop-bot-1" defer></script>
+<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=shop-bot-2" defer></script>
 <% } %>

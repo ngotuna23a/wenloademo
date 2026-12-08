@@ -416,3 +416,15 @@ QA62unit PASS bao gồm câu camping chính xác trong screenshot, purpose/dynam
 
 Public hotfix đã pass chuỗi camping → pin → chống nước → ngân sách1triệu → mẫu khác → scopefilter → handoff trên hội thoại QA riêng. Java regression48 và botunit62 PASS trên bản cuối. Đã cập nhật service tuna-shop, không đổi dữ liệu sản phẩm/đơn, schema hoặc key.
 
+
+## 08/12/2026 — Hướng dẫn CSKH đặt/hủy/trả/hoàn
+
+Owner đưa screenshot “Ok”, “Đặt hàng kiểu j”, “Đặt oè đâu” bị trả câu hỏi chọn loa/tai nghe. Rootcause là localrouter không có intent hướng dẫn đặt hàng, câu trả lời đơn hàng còn chung chung và fallback chỉ hướng về catalog. Thêm ShopSupport với chuẩn hóa viết tắt, hướng dẫn cụ thể và supporttopic trong context đã bounded20tin/30phút. Ack không reset chủ đề; topic được reset theo handoff hoặc khi chuyển sang tư vấn sản phẩm. Guard privacy/scope vẫn chạy trước FAQ/context.
+
+Nội dung được đối chiếu checkout.jsp, orders.jsp, OrderDAO và ReturnDAO: Mua ngay hoặc Giỏ hàng → Đặt hàng → thông tin nhận/phương thức → Xác nhận đặt hàng; hủy chỉ PENDING; xác nhận nhận hàng khi SHIPPING; yêu cầu trả trong7ngày theo receivedAt; hoàn tiền cần xác nhận riêng. Không bịa SLA hoàn tiền hoặc phí gửi trả. Câu từ chối được tách riêng cho hủy/trả/hoàn. Chỉ hướng dẫn, không đọc/sửa commerce.
+
+Link token[SHOP:products|cart|orders] chỉ render cho roleBOT, tạo URLcùngorigin bằng allowlist, có cả contextPath và domainroot. Catalogcontent được striptoken, textADMIN/CUSTOMER không trở thành link. Unknown/admin/external token không được render. Tăng cacheversion support.js ở customer và manager. Không thêm dependency, migration hoặc sửa secret.
+
+QA99unit PASS; JDBC FAQmultiturn/ack/topicisolation/reset, quota không tăng và fingerprint đơn/tồn không đổi PASS trên disposableDB. HTTP thêm các câu trong screenshot và hướng dẫn trả/hủy/thanh toán PASS. Browser7width và390x450 PASS, có kiểm tra hrefGiỏ hàng/Đơn của tôi, XSS, tokenngoàiallowlist và tokenroleCUSTOMER không thành link. Java regression48 PASS. Independentreview97unit PASS, khôngblockerP1/P2; P3 nhầm phản hồi từ chối hủy sang trả hàng đã sửa và thêm2unitcheck thành99.
+
+Public đã deploy hotfix và pass toàn bộ chuỗi screenshot/FAQ trên hội thoại QA riêng, không dùng hội thoại của khách khác. Browser public desktop/mobile PASS formsend và linkdomainroot; guest bấmĐơn của tôi được đưa tới login?next=orders, không xem được dữ liệu đơn. Đã xem ảnh UI tại build/public-support-ui/return-guide-mobile.png. Toàn bộ publicFAQsmoke không gọi Claude hoặc tạo/sửa đơn.

@@ -92,13 +92,17 @@
             const text = document.createElement('p');
             if (message.role === 'BOT') {
                 let start = 0;
-                for (const match of message.body.matchAll(/\[SP:([1-9][0-9]{0,9})\]/g)) {
+                for (const match of message.body.matchAll(/\[(?:SP:([1-9][0-9]{0,9})|SHOP:(products|cart|orders))\]/g)) {
                     text.append(document.createTextNode(message.body.slice(start, match.index)));
                     const link = document.createElement('a');
                     const url = new URL(root.dataset.endpoint, location.href);
-                    url.pathname = url.pathname.replace(/\/(support|admin\/chat)$/, '/products');
-                    url.search = ''; url.searchParams.set('id', match[1]);
-                    link.href = url.href; link.textContent = 'Xem chi tiết sản phẩm';
+                    const destination = match[2] === 'orders' ? '/orders' : '/products';
+                    url.pathname = url.pathname.replace(/\/(support|admin\/chat)$/, destination);
+                    url.search = '';
+                    if (match[1]) url.searchParams.set('id', match[1]);
+                    else if (match[2] === 'cart') url.searchParams.set('action', 'cart');
+                    link.href = url.href;
+                    link.textContent = match[1] ? 'Xem chi tiết sản phẩm' : match[2] === 'orders' ? 'Mở Đơn của tôi' : match[2] === 'cart' ? 'Mở Giỏ hàng' : 'Xem sản phẩm';
                     text.append(link); start = match.index + match[0].length;
                 }
                 text.append(document.createTextNode(message.body.slice(start)));

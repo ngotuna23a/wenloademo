@@ -128,7 +128,7 @@ public final class BotDAO extends ProductDAO {
             return found;
         }
     }
-    private record Context(BotConversation.Search search,List<Product> products) { }
+    private record Context(BotConversation.Search search,List<Product> products,String supportTopic) { }
     private Context context(long conversation,long before) throws SQLException {
         List<ChatDAO.Message> messages=new ArrayList<>();
         try(Connection c=openConnection();PreparedStatement p=c.prepareStatement("SELECT id,sender_role,body FROM support_messages WHERE conversation_id=? AND id<? AND created_at>=CURRENT_TIMESTAMP-INTERVAL 30 MINUTE ORDER BY id DESC LIMIT 20")) {
@@ -137,13 +137,19 @@ public final class BotDAO extends ProductDAO {
         }
         Collections.reverse(messages);
         BotConversation.Search state=null,pending=null;
+        String topic="";
         List<Product> selected=List.of();
         for(ChatDAO.Message m:messages) {
             if(m.role().equals("ADMIN") || m.role().equals("BOT") && (m.body().equals(ShopBot.HUMAN) || m.body().startsWith("Đã bật trợ lý AI."))) {
-                state=null;pending=null;selected=List.of();
-            } else if(m.role().equals("CUSTOMER") && ShopBot.local(m.body())==null && !ShopBot.human(m.body())) {
-                pending=BotConversation.resolve(m.body(),state,selected);
-                if(pending.contextual() || !pending.family().isEmpty()) state=pending;
+                state=null;pending=null;selected=List.of();topic="";
+            } else if(m.role().equals("CUSTOMER") && ShopBot.guard(m.body())==null && !ShopBot.human(m.body())) {
+                ShopSupport.Reply support=ShopSupport.answer(m.body(),topic);
+                if(support!=null) {
+                    if(!support.topic().isEmpty()) topic=support.topic();
+                } else if(ShopBot.local(m.body())==null) {
+                    pending=BotConversation.resolve(m.body(),state,selected);
+                    if(pending.contextual() || !pending.family().isEmpty()) { state=pending;topic=""; }
+                }
             } else if(m.role().equals("BOT")) {
                 List<Product> products=new ArrayList<>();
                 var matches=java.util.regex.Pattern.compile("\\[SP:([1-9][0-9]{0,9})\\]").matcher(m.body());
@@ -155,12 +161,13 @@ public final class BotDAO extends ProductDAO {
                 }
                 if(!products.isEmpty()) {
                     selected=products;
+                    topic="";
                     state=BotConversation.confirmed(pending!=null ? pending : state!=null ? state : BotConversation.resolve("",null,List.of()),selected);
                 }
                 pending=null;
             }
         }
-        return new Context(state,selected);
+        return new Context(state,selected,topic);
     }
     public void respond(long id,String key) throws SQLException {
         respond(id,key,(payload,allowed)->new ClaudeClient().choose(payload,allowed));
@@ -180,7 +187,11 @@ public final class BotDAO extends ProductDAO {
             return;
         }
         String local=ShopBot.local(body);
-        Context context=local==null ? context(id,messageId) : new Context(null,List.of());
+        Context context=local==null ? context(id,messageId) : new Context(null,List.of(),"");
+        if(local==null) {
+            ShopSupport.Reply support=ShopSupport.answer(body,context.supportTopic());
+            if(support!=null) local=support.body();
+        }
         BotConversation.Search search=BotConversation.resolve(body,context.search(),context.products());
         List<Product> candidates=local==null ? search.focus().isEmpty() ? candidates(search) : context.products().stream().filter(p->search.focus().contains(p.getId())).toList() : List.of();
         if(local==null && !search.focus().isEmpty()) local=BotConversation.reply(candidates,search);

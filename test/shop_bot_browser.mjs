@@ -90,6 +90,17 @@ try {
     await until(s,`!!document.querySelector('.support-message a')`);
     assert.equal(await evaluate(s,`document.querySelector('.support-message a').href`),base+'/products?id=31');
     assert.equal(await evaluate(s,`document.querySelectorAll('.support-message img').length`),0);
+    await evaluate(s,`document.querySelector('.support-compose textarea').value='Đặt hàng kiểu j';document.querySelector('.support-compose').requestSubmit()`);
+    await until(s,`[...document.querySelectorAll('.support-message a')].some(a=>a.textContent==='Mở Giỏ hàng')`);
+    assert.equal(await evaluate(s,`[...document.querySelectorAll('.support-message a')].find(a=>a.textContent==='Mở Giỏ hàng').href`),base+'/products?action=cart');
+    await new Promise(r=>setTimeout(r,600));
+    await evaluate(s,`document.querySelector('.support-compose textarea').value='trả hàng ntn';document.querySelector('.support-compose').requestSubmit()`);
+    await until(s,`[...document.querySelectorAll('.support-message a')].some(a=>a.textContent==='Mở Đơn của tôi')`);
+    assert.equal(await evaluate(s,`[...document.querySelectorAll('.support-message a')].find(a=>a.textContent==='Mở Đơn của tôi').href`),base+'/orders');
+    sql(`INSERT INTO support_messages(conversation_id,request_key,sender_role,body) VALUES (${conv},UUID(),'CUSTOMER','[SHOP:orders] <script>alert(1)</script>'),(${conv},UUID(),'BOT','[SHOP:admin] [SHOP:https://evil.example]')`);
+    await until(s,`document.querySelectorAll('.support-message').length>=9`);
+    assert.equal(await evaluate(s,`[...document.querySelectorAll('.support-message')].filter(a=>a.dataset.own==='true').flatMap(a=>[...a.querySelectorAll('a,script')]).length`),0);
+    assert.ok(await evaluate(s,`[...document.querySelectorAll('.support-message a')].every(a=>new URL(a.href).origin===location.origin && !a.href.includes('/admin'))`));
     for(const width of [360,390,768,1024,1280,1440,1920]) {
         await viewport(s,width,900);
         await new Promise(r=>setTimeout(r,100));

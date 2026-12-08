@@ -57,6 +57,18 @@ if __name__ == '__main__':
             if not ids:
                 ids.append(history['conversation'])
             assert history['messages'][-1]['role'] == 'BOT', body
+        for body, expected in [
+            ('Ok', 'hướng dẫn thêm'), ('Đặt hàng kiểu j', 'Xác nhận đặt hàng'),
+            ('Đặt oè đâu', '[SHOP:cart]'), ('ở đâu', '[SHOP:cart]'),
+            ('trả hàng ntn', '7 ngày'), ('ở đâu', '[SHOP:orders]'),
+            ('Ok', 'hướng dẫn thêm'), ('làm như nào', 'Gửi yêu cầu trả hàng'),
+            ('nếu không đồng ý thì sao', 'Phản hồi của cửa hàng'),
+            ('hoàn tiền bao lâu', 'chưa công bố thời gian'),
+            ('chưa thanh toán có hủy được k', 'Chờ xác nhận'),
+            ('thanh toán ở đâu', 'phương thức'),
+        ]:
+            history = c.send(token, body)
+            assert expected in history['messages'][-1]['body'], (body, history['messages'][-1]['body'])
         assert int(sql('SELECT COALESCE(SUM(calls),0) FROM support_bot_usage')) == before
         assert other.history()['messages'] == []
         assert c.request('/support', dict(action='send', csrfToken=token, requestKey='bad', body='loa'))[0] == 400
