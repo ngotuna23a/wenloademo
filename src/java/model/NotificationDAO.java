@@ -45,6 +45,10 @@ public final class NotificationDAO extends ProductDAO {
     }
 
     public Feed managerFeed(int manager) throws SQLException {
+        return managerFeed(manager, 0);
+    }
+
+    public Feed managerFeed(int manager, long before) throws SQLException {
         try (Connection db = openConnection()) {
             db.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             db.setAutoCommit(false);
@@ -58,8 +62,9 @@ public final class NotificationDAO extends ProductDAO {
                 }
                 List<Item> items = new ArrayList<>();
                 try (PreparedStatement query = db.prepareStatement("SELECT n.id,n.order_id,n.title,n.body,n.created_at,r.read_at"
-                        + join + " ORDER BY n.id DESC LIMIT 20")) {
+                        + join + (before > 0 ? " WHERE n.id<?" : "") + " ORDER BY n.id DESC LIMIT 20")) {
                     query.setInt(1, manager);
+                    if (before > 0) query.setLong(2, before);
                     try (ResultSet rows = query.executeQuery()) {
                         while (rows.next()) items.add(new Item(rows.getLong(1), rows.getLong(2), rows.getString(3), rows.getString(4),
                                 rows.getTimestamp(5).toInstant().toString(), rows.getTimestamp(6) == null));

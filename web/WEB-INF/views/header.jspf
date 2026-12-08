@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="<%=navRoot%>/styles/management.css?v=manager-5">
 <script src="<%=navRoot%>/scripts/management-filters.js" defer></script>
 <% if (navAccount != null && navAccount.isAdmin()) { %><link rel="stylesheet" href="<%=navRoot%>/styles/support.css?v=inbox-2"><script src="<%=navRoot%>/scripts/admin-support.js?v=1" defer></script><% } %>
-<% if (navAccount != null) { %><link rel="stylesheet" href="<%=navRoot%>/styles/notifications.css?v=1"><script src="<%=navRoot%>/scripts/notifications.js?v=1" defer></script><% } %>
+<% if (navAccount != null) { %><link rel="stylesheet" href="<%=navRoot%>/styles/notifications.css?v=1"><script src="<%=navRoot%>/scripts/notifications.js?v=2" defer></script><% } %>
 <header class="site-header<%=navAccount != null ? " has-notifications" : ""%>">
     <div class="header-inner">
         <a class="brand" href="<%=navRoot%>/products" aria-label="TUNA SHOP trang chủ"><span class="brand-mark" aria-hidden="true">t.</span><span>TUNA<span class="brand-light">SHOP</span></span></a>
@@ -31,6 +31,7 @@
                         <div class="notification-heading"><strong>Thông báo đơn hàng</strong><button type="button" data-notification-read-all disabled>Đánh dấu tất cả đã đọc</button></div>
                         <p class="notification-status" data-notification-status role="status" aria-live="polite">Đang tải thông báo…</p>
                         <ol class="notification-list" data-notification-list></ol>
+                        <% if(navAccount.isAdmin()) { %><button class="button button-secondary" type="button" data-notification-more hidden>Xem thêm</button><% } %>
                     </section>
                 </details>
             <% } %>

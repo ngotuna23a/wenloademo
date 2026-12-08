@@ -30,7 +30,9 @@ public final class NotificationServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
             Account user = Access.current(request);
-            NotificationDAO.Feed feed = user.isAdmin() ? notifications.managerFeed(user.getId()) : notifications.feed(user.getId());
+            long before = request.getParameter("before") == null ? 0 : Long.parseLong(request.getParameter("before"));
+            if (before < 0) throw new IllegalArgumentException();
+            NotificationDAO.Feed feed = user.isAdmin() ? notifications.managerFeed(user.getId(), before) : notifications.feed(user.getId());
             StringBuilder json = new StringBuilder("{\"unread\":" + feed.unread() + ",\"items\":[");
             boolean comma = false;
             for (NotificationDAO.Item item : feed.items()) {
@@ -41,7 +43,8 @@ public final class NotificationServlet extends HttpServlet {
                         .append(",\"time\":").append(quote(item.time())).append(",\"unread\":").append(item.unread()).append('}');
             }
             response.getWriter().write(json.append("]}").toString());
-        } catch (SQLException failure) { error(response, 503, "Chưa tải được thông báo. Vui lòng thử lại."); }
+        } catch (IllegalArgumentException invalid) { error(response, 400, "Mốc thông báo không hợp lệ."); }
+        catch (SQLException failure) { error(response, 503, "Chưa tải được thông báo. Vui lòng thử lại."); }
     }
 
     @Override protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {

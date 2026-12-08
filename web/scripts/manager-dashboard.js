@@ -8,18 +8,26 @@
         if (document.hidden || busy) return;
         busy = true;
         try {
-            const response = await fetch(root.dataset.workSummary, {credentials: 'same-origin', cache: 'no-store'});
-            if (!response.ok) throw new Error();
-            const counts = await response.json();
-            for (const element of document.querySelectorAll('[data-work-count]')) {
-                const count = counts[element.dataset.workCount];
-                element.textContent = String(count);
-                element.dataset.count = String(count);
+            const url = new URL(root.dataset.workSummary, location.href);
+            url.searchParams.delete('summary');
+            const response = await fetch(url, {credentials: 'same-origin', cache: 'no-store'});
+            if (!response.ok || response.redirected) throw new Error();
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (!page.querySelector('[data-work-summary]')) throw new Error();
+            const focusedLink = document.activeElement?.closest('main a')?.getAttribute('href');
+            for (const selector of ['.metric-grid', '.work-queues', '.management-panel']) {
+                const current = document.querySelectorAll(selector);
+                const next = page.querySelectorAll(selector);
+                current.forEach((element, index) => {
+                    if (next[index]) element.innerHTML = next[index].innerHTML;
+                });
             }
-            document.querySelector('[data-metric=pending]').dataset.value = String(counts.pending);
+            if (focusedLink) {
+                [...document.querySelectorAll('main a')].find(link => link.getAttribute('href') === focusedLink)?.focus({preventScroll:true});
+            }
             feedback.textContent = '';
         } catch (_) {
-            feedback.textContent = 'Chưa cập nhật được số đơn. Đang thử lại…';
+            feedback.textContent = 'Chưa cập nhật được tổng quan. Đang thử lại…';
         } finally {
             busy = false;
             if (!document.hidden) timer = setTimeout(refresh, 10000);
