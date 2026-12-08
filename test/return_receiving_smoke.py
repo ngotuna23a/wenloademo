@@ -85,6 +85,41 @@ try:
     assert sql(f'SELECT stock FROM products WHERE id={products[0]}')=='7'
     assert sql(f'SELECT description FROM product_content WHERE product_id={products[0]}')=='Preserved long description'
     print('PASS concurrent inventory conflict preserves draft, fresh stock and retry saves')
+    url='/admin/products?id='+str(products[0])
+    first=Fields(request(url)[1]).values
+    second=Fields(request(url)[1]).values
+    first['price']='1250000'
+    assert request('/admin/products',first)[0]==302
+    second['description']='Independent description edit'
+    status,body=request('/admin/products',second)
+    assert status==409
+    merged=Fields(body).values
+    assert merged['price']=='1250000'
+    assert merged['description']=='Independent description edit'
+    assert request('/admin/products',merged)[0]==302
+    a=Fields(request(url)[1]).values
+    b=Fields(request(url)[1]).values
+    a['price']='1500000'
+    b['price']='1750000'
+    assert request('/admin/products',a)[0]==302
+    status,body=request('/admin/products',b)
+    assert status==409 and 'name="resolve_price"' in body
+    resolution=Fields(body).values
+    assert request('/admin/products',resolution)[0]==400
+    resolution['resolve_price']='current'
+    assert request('/admin/products',resolution)[0]==302
+    assert sql(f'SELECT price FROM products WHERE id={products[0]}')=='1500000'
+    a=Fields(request(url)[1]).values
+    b=Fields(request(url)[1]).values
+    a['price']='1600000'
+    b['price']='1800000'
+    assert request('/admin/products',a)[0]==302
+    status,body=request('/admin/products',b)
+    resolution=Fields(body).values
+    resolution['resolve_price']='mine'
+    assert request('/admin/products',resolution)[0]==302
+    assert sql(f'SELECT price FROM products WHERE id={products[0]}')=='1800000'
+    print('PASS two-tab edits merge independent fields and require explicit conflict choices')
     bank=int(sql(f"INSERT INTO orders(customer_id,request_key,recipient,phone,address,status,total,payment_method,payment_status,payment_due_at) VALUES({owner},UUID(),'Bank fixture','0900000000','Test','CONFIRMED',1000,'BANK_TRANSFER','UNPAID',NOW()+INTERVAL 1 DAY); SELECT LAST_INSERT_ID()"))
     body=request('/admin/orders?work=unpaid')[1]; assert f'?id={bank}&amp;' in body and 'payment-waiting' in body
     assert request('/admin/orders',dict(id=bank,action='payment',csrfToken=token))[0]==302

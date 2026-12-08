@@ -5,6 +5,8 @@ import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.*;
@@ -52,6 +54,28 @@ public final class InventoryServlet extends HttpServlet {
         catch (SQLException error) { res.sendError(503); }
     }
 
+    public static Map<String,String> values(InventoryDAO.Entry entry) {
+        Product p = entry.product();
+        Map<String,String> values = new LinkedHashMap<>();
+        values.put("name", p.getName()); values.put("brand", p.getBrand());
+        values.put("category", p.getCategory()); values.put("price", String.valueOf(p.getOriginalPrice()));
+        values.put("discountPercent", String.valueOf(p.getDiscountPercent()));
+        values.put("active", entry.active() ? "1" : "");
+        values.put("description", p.getDescription());
+        values.put("specs", p.getSpecifications().entrySet().stream()
+                .map(e -> e.getKey() + ": " + e.getValue()).collect(java.util.stream.Collectors.joining("\n")));
+        values.put("gallery", String.join("\n", p.getGallery()));
+        return values;
+    }
+
+    private HttpServletRequest overrides(HttpServletRequest req, Map<String,String> values) {
+        return new HttpServletRequestWrapper(req) {
+            @Override public String getParameter(String name) {
+                return values.containsKey(name) ? values.get(name) : super.getParameter(name);
+            }
+        };
+    }
+
     private void showEdit(HttpServletRequest req, HttpServletResponse res, int id, int status)
             throws SQLException, IOException, ServletException {
         InventoryDAO.Entry entry = id > 0 ? inventory.find(id) : new InventoryDAO.Entry(
@@ -61,8 +85,22 @@ public final class InventoryServlet extends HttpServlet {
         Set<String> files = getServletContext().getResourcePaths("/images/");
         List<String> assets = (files == null ? Set.<String>of() : files).stream().map(path -> path.substring(1))
                 .filter(path -> path.equals(Web.image(path)) && !path.endsWith(".svg")).sorted().toList();
+        if (Boolean.TRUE.equals(req.getAttribute("stockConflict"))) {
+            Map<String,String> merged = new LinkedHashMap<>();
+            Map<String,String> conflicts = new LinkedHashMap<>();
+            for (Map.Entry<String,String> field : values(entry).entrySet()) {
+                String key = field.getKey(), latest = field.getValue();
+                String mine = req.getParameter(key) == null ? "" : req.getParameter(key).trim().replace("\r\n", "\n");
+                String original = req.getParameter("original_" + key);
+                if (mine.equals(original)) merged.put(key, latest);
+                else if (!latest.equals(mine) && (original == null || !latest.equals(original))) conflicts.put(key, latest);
+            }
+            req.setAttribute("editConflicts", conflicts);
+            req = overrides(req, merged);
+        }
         req.setAttribute("entry", entry);
         req.setAttribute("assets", assets);
+        req.setAttribute("editLabels", Map.of("name","Tên sản phẩm","brand","Thương hiệu","category","Danh mục","price","Giá gốc","discountPercent","Giảm giá","active","Đang bán","description","Mô tả","specs","Thông số","gallery","Ảnh"));
         res.setStatus(status);
         req.getRequestDispatcher("/WEB-INF/views/inventory-edit.jsp").forward(req, res);
     }
@@ -72,8 +110,27 @@ public final class InventoryServlet extends HttpServlet {
         if (!permitted(req, res)) return;
         if (!Access.validCsrf(req)) { res.sendError(403); return; }
         res.setHeader("Cache-Control", "no-store");
+        Map<String,String> resolutions = new LinkedHashMap<>();
+        for (String key : List.of("name","brand","category","price","discountPercent","active","description","specs","gallery")) {
+            if (req.getParameter("conflict_" + key) == null) continue;
+            String choice = req.getParameter("resolve_" + key);
+            if (!"mine".equals(choice) && !"current".equals(choice)) {
+                res.sendError(400, "Chọn giá trị cho các trường đang xung đột."); return;
+            }
+            if ("current".equals(choice)) resolutions.put(key, req.getParameter("conflict_" + key));
+        }
+        req = overrides(req, resolutions);
         try {
             int id = integer(req, "id", 0);
+            InventoryDAO.Entry current = id == 0 ? null : inventory.find(id);
+            if (current != null && (current.version() != integer(req,"version",0)
+                    || current.product().getStock() != integer(req,"originalStock",0))) {
+                req.setAttribute("problem", "Sản phẩm vừa thay đổi. Đã giữ các trường mới nhất và nội dung bạn sửa. Chọn giá trị cho trường xung đột trước khi lưu.");
+                req.setAttribute("keepInput", true);
+                req.setAttribute("stockConflict", true);
+                showEdit(req, res, id, 409);
+                return;
+            }
             try {
                 String name = field(req, "name", 255);
                 String brand = field(req,"brand",50), category = field(req,"category",50);
