@@ -457,3 +457,11 @@ Thực nghiệmpublic lần1
 - Appmới fbef6c81 triểnkhai retry; read-only10routeJSP/manager vàauthPASS dưới memorycap. Đang kiểm tra chu kỳidle/wake lần2 trước khi chốt kết quả requestđầu.
 
 Bằng chứngignored tại build/serverless-results/sleep-wake-initial.json và build/serverless-final/sleep-wake.json. Không lưu cookie/token/key vào artifact. Tài liệu thao tác deployment/README.md và script kiểm chứng đã cậpnhật.
+
+### Kết quả sleep/wake cuối sau retry cold-DB
+
+Appdeployment fbef6c81-d894-4030-ac8d-10e880180b74, MySQLdeployment da592506-bef4-4446-9bd4-5c3135763f2c. Đã naturalverify lần2: cả2serviceSLEEPING sau683,22giây (~11phút23giây), publicGET đầu tiên trả200 sau8,56giây, không cần reload trong lần đo này. Guestcart/cookie vẫn giữ vàhashảnhupload trênvolume khôngđổi. 10routeJSP/auth/manager read-onlyPASS dưới cap500MB. Khôngtạo/sửađơn, khônguploadthêmảnh, khônggọiClaude trong vòngtest này; chỉchuẩnbị/rồi dọngiỏguestriêng.
+
+Thời gian sleep quan sát khác nhau giữa2vòng (371,9s và683,22s). Khôngcam kết mốc5/10phút cốđịnh; coldstart còn phụthuộcRailway/database/tải. Lognetwork/HTTP gần đây đượcđọcqua control-plane, khôngpháthiện requestmới trongcửa sổ3phút được kiểmtra lúcchờ. Retry tốiđa3lượt chỉmởconnection đãđược6unitchecks vàIndependentReview xácnhận khôngreplaytransaction.
+
+Bằng chứngcuối ignored: build/serverless-final/sleep-wake.json. Kết quả resultPASS, wakeHTTPStatuses[200], guestCartPersisted=true, uploadPersisted=true. Vòngđầu503/200 đượcgiữ riêng ở build/serverless-results/sleep-wake-initial.json đểtruyvết nguyênnhân. CIcommit86c5500 đãPASS 48regression/99bot/6coldconnection/10serverless checks. Script kiểmchứng đọc manifest/actualreplica/cap đãPASS; hai volume vàtrial/no-paymentmethod khôngđổi, hardlimit5USD vẫnunsupportedkhôngnânglên10USD.

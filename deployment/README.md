@@ -8,7 +8,7 @@ Link public [TUNA SHOP](https://tuna-shop-production.up.railway.app). Docker bui
 
 Owner đã duyệt dùng tối đa 5 USD credit trial trong 30 ngày. Railway từ chối hardlimit4,5 USD/4 USD vì chỉ nhận tối thiểu10 USD hoặc0, soft alert tối thiểu5 USD hoặc0. Không đặt được hạn mức4,5 USD/3 USD. Sau đó Owner đã chấp nhận dựa vào cơ chế Railway dừng khi5 USD credit cạn hoặc trial hết. Không nâng gói trả phí. Link này cần kiểm tra khả năng duy trì sau trial.
 
-Quota trial đã đọc từ tài khoản gồm1 GB RAM/container,500 MB/volume và tối đa3 volume/project. MySQL dùng InnoDB buffer 128 MB. Runtime Java dùng MaxRAMPercentage60%. Đây là quota thời gian thử, cần đọc lại gói khi trial hết.
+Quota trial đã đọc từ tài khoản gồm1 GB RAM/container,500 MB/volume và tối đa3 volume/project. Cấu hình khởi tạo dùng buffer128MB và MaxRAMPercentage60%; đã được thay bằng cấu hình Serverless ngày09/12/2026 ở phần cuối tài liệu. Đây là quota thời gian thử, cần đọc lại gói khi trial hết.
 
 ## Cấu hình app
 
@@ -85,3 +85,9 @@ HardUsageLimit Compute5USD bị backend từ chối với lỗi tối thiểu10U
 Serverless giảm compute khi idle; volume storage vẫn tiêu thụ credit. Giữ hai volume trial không đồng nghĩa cam kết duy trì miễn phí sautrial. Xem [Serverless](https://docs.railway.com/deployments/serverless) và [Cost control](https://docs.railway.com/pricing/cost-control). Không tự nâng gói để vượt giới hạn.
 
 Kiểm thử local gồm48Java regression,99botunit,10serverlesschecks,27commercechecks với --serverless, và browser idle/resume cho catalog/chat, managerdashboard/inbox/notification đềuPASS. Reviewer độc lập không có blocker đã xác minh. Kết quả thực nghiệm sleep/wake và persistence được bổ sung tại HANDOFF sau khi hết cửa sổ idle.
+
+### Xác minh thực tế sau deployment
+
+Đã quan sát cả app và MySQL tựSLEEPING khi không có traffic, rồi publicURL tựwake. Vòngcuối sau bản retry chỉmởconnection trảHTTP200 ngayrequestđầu trong8,56giây; giỏguest vàhashảnhupload giữ nguyên. Vòngđầu trướcretry có503rồi200, log08S01; đã giữcảbằngchứng trước/sau ởHANDOFF. Thời gian cả2sleep được quan sát371,9giây và683,22giây, nên không coi mốc5–10phút là cam kết chính xác.
+
+Sau wake đã kiểmtra các routeJSP/manager chỉđọc, không cóOOM trongphạm vi smoke. 6unitchecks bổsung xácnhận retryconnection tốiđa3lượt, delay1s/2s, chỉSQLstate08, khôngretryauth/SQLstatement/transaction; xửlýinterrupt đúng. CIcode86c5500PASS. Nội dung test/log tạm ở build/serverless-final, không chứa cookie/token. Session persistence đãđược kiểmchứng cho graceful sleep; giới hạn crash/OOM vẫn như phần trên.

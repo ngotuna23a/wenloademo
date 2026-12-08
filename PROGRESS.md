@@ -30,4 +30,6 @@ PublicFAQ và browser thực desktop/mobile đã PASS cả câu trong screenshot
 
 ## 09/12/2026 — Railway Serverless
 
-Đã bậtServerless trong manifest container app/MySQL,1replica/service,500MB/1vCPU, giữvolume /data và /var/lib/mysql. ProjectMySQLkhôngSQLite, khôngmigrateDB hoặc nânggói. Hardlimit5USD bịtừchối minimum10USD, đãgiữnguyên trialkhôngpaymentmethod. Scheduler tắt ởSHOP_SERVERLESS, expirytheorequest; activitygate dừngpollingkhiidle/ẩn; sessiongiữtrênvolume khi gracefulsleep. QA48+99+10Java/27commerce/requestcleanup và browseridle-resumePASS; independentreview khôngblocker. Đang xác minh vòngsleep/wake thực qua control-plane, khôngpingapp trongidle.
+Đã bậtServerless trong manifest container app/MySQL,1replica/service,500MB/1vCPU, giữvolume /data và /var/lib/mysql. ProjectMySQLkhôngSQLite, khôngmigrateDB hoặc nânggói. Hardlimit5USD bịtừchối minimum10USD, đãgiữnguyên trialkhôngpaymentmethod. Scheduler tắt ởSHOP_SERVERLESS, expirytheorequest; activitygate dừngpollingkhiidle/ẩn; sessiongiữtrênvolume khi gracefulsleep. QA48+99+10Java/27commerce/requestcleanup và browseridle-resumePASS; independentreview khôngblocker. Đã xác minh sleep/wake thực qua control-plane, kết quả cuối ở HANDOFF.
+
+Đợt xác minh cuối sau retry đãPASS: cảapp/MySQL naturalSLEEPING, URLpublic requestđầu200 sau8,56s, guestcart vàảnhuploadpersist. Sleep quan sát683,22s ởvòngcuối,371,9s ởvòngđầu; khôngcam kếtmốcidlecốđịnh. CI86c5500PASS. Chi tiết bằng chứngởHANDOFF/buildserverless-final.
