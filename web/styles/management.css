@@ -143,7 +143,7 @@
     margin-bottom: 28px;
 }
 
-.metric-grid a {
+.metric-grid > a, .metric-grid > .stock-metric {
     display: grid;
     align-content: space-between;
     gap: 20px;
@@ -156,7 +156,7 @@
     transition: border-color .15s, box-shadow .15s;
 }
 
-.metric-grid a:hover {
+.metric-grid > a:hover {
     border-color: #a8bdd9;
     box-shadow: 0 7px 20px #263e610c;
 }
@@ -182,17 +182,17 @@
     font-weight: 600;
 }
 
-.metric-grid a:first-child {
+.metric-grid > a:first-child {
     background: #263e61;
     border-color: #263e61;
 }
 
-.metric-grid a:first-child span,
-.metric-grid a:first-child small {
+.metric-grid > a:first-child span,
+.metric-grid > a:first-child small {
     color: #dce6f5;
 }
 
-.metric-grid a:first-child strong {
+.metric-grid > a:first-child strong {
     color: #c7ef56;
 }
 
@@ -439,7 +439,7 @@
     .metric-grid {
         gap: 12px;
     }
-    .metric-grid a {
+    .metric-grid > a, .metric-grid > .stock-metric {
         min-height: 170px;
         padding: 18px 16px;
         gap: 16px;
@@ -469,3 +469,17 @@
         width: 100%;
     }
 }
+.work-queues { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 0 0 24px; }
+.work-queues a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid #dce3ee; border-radius: 10px; min-height: 64px; font-size: 13px; line-height: 1.5; font-weight: 650; }
+.work-queues a:hover, .work-queues a:focus-visible { border-color: #263e61; background: #eef3fa; }
+.work-queues strong { display: grid; place-items: center; flex-shrink: 0; min-width: 32px; height: 32px; padding-inline: 8px; border-radius: 8px; background: #e8eef8; color: #263e61; font-size: 18px; }
+.work-queues a:has(strong:not([data-count="0"])) { border-color: #c3d4a3; background: #f3f9e8; }
+.work-queues strong:not([data-count="0"]) { color: #fff; background: #263e61; }
+@media(max-width:1000px) { .work-queues { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:430px) { .work-queues { gap: 10px; } .work-queues a { gap: 8px; padding: 12px; min-height: 70px; } }
+
+.stock-numbers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.stock-numbers a { display: grid; gap: 8px; min-height: 70px; border-radius: 8px; padding: 6px; }
+.stock-numbers a:hover { background: #eef3fa; }
+.stock-numbers a + a { border-left: 1px solid #e0e6ef; border-radius: 0; padding-left: 18px; }
+.stock-numbers a:last-child strong { color: #b53630; }

@@ -13,7 +13,7 @@ import java.util.Map;
 
 public final class ReturnDAO extends ProductDAO {
     public enum Status {
-        REQUESTED("Chờ duyệt trả hàng"), APPROVED("Đã chấp nhận trả hàng"), REJECTED("Đã từ chối trả hàng");
+        REQUESTED("Chờ duyệt trả hàng"), APPROVED("Đã xác nhận trả hàng/hoàn tiền"), REJECTED("Từ chối trả hàng");
 
         public final String label;
         Status(String label) { this.label = label; }
@@ -98,6 +98,7 @@ public final class ReturnDAO extends ProductDAO {
                         id = keys.getLong(1);
                     }
                 }
+                NotificationDAO.managerEvent(connection, orderId, "RETURN_REQUESTED", "Có yêu cầu trả hàng");
                 connection.commit();
                 return id;
             } catch (SQLException | RuntimeException | OrderDAO.Conflict failure) {
@@ -115,10 +116,12 @@ public final class ReturnDAO extends ProductDAO {
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
             try {
-                try (PreparedStatement lock = connection.prepareStatement("SELECT id FROM orders WHERE id=? FOR UPDATE")) {
+                String orderStatus;
+                try (PreparedStatement lock = connection.prepareStatement("SELECT status FROM orders WHERE id=? FOR UPDATE")) {
                     lock.setLong(1, orderId);
                     try (ResultSet rows = lock.executeQuery()) {
                         if (!rows.next()) throw new OrderDAO.Conflict("Đơn hàng không tồn tại.");
+                        orderStatus = rows.getString("status");
                     }
                 }
                 Request existing = locked(connection, orderId);
@@ -129,6 +132,8 @@ public final class ReturnDAO extends ProductDAO {
                 }
                 if (existing.status() != Status.REQUESTED)
                     throw new OrderDAO.Conflict("Yêu cầu trả hàng đã được xử lý. Vui lòng tải lại trang.");
+                if (!Order.Status.COMPLETED.name().equals(orderStatus))
+                    throw new OrderDAO.Conflict("Chỉ xử lý trả hàng cho đơn đã hoàn tất.");
                 try (PreparedStatement update = connection.prepareStatement(
                         "UPDATE order_returns SET status=?,response=?,decided_by=?,decided_at=CURRENT_TIMESTAMP WHERE id=?")) {
                     update.setString(1, decision.name());
@@ -136,6 +141,26 @@ public final class ReturnDAO extends ProductDAO {
                     update.setInt(3, actor);
                     update.setLong(4, existing.id());
                     update.executeUpdate();
+                }
+                if (decision == Status.APPROVED) {
+                    ReturnReceivingDAO.prepare(connection, orderId);
+                    NotificationDAO.managerEvent(connection, orderId, "RETURN_RECEIVING", "Đơn đã duyệt, chờ nhận hàng trả");
+                    OrderDAO.updateSales(connection, orderId, -1);
+                    try (PreparedStatement update = connection.prepareStatement(
+                            "UPDATE orders SET status='RETURNED',payment_status='REFUNDED' WHERE id=?")) {
+                        update.setLong(1, orderId);
+                        update.executeUpdate();
+                    }
+                    try (PreparedStatement event = connection.prepareStatement(
+                            "INSERT INTO order_events(order_id,status,actor_id,actor_role,note) VALUES(?,'RETURNED',?,'ADMIN',?)")) {
+                        event.setLong(1, orderId);
+                        event.setInt(2, actor);
+                        event.setString(3, "Xác nhận trả hàng và hoàn tiền toàn bộ đơn.");
+                        event.executeUpdate();
+                    }
+                    NotificationDAO.orderEvent(connection, orderId, Order.Status.RETURNED);
+                } else {
+                    NotificationDAO.returnRejected(connection, orderId);
                 }
                 connection.commit();
             } catch (SQLException | RuntimeException | OrderDAO.Conflict failure) {

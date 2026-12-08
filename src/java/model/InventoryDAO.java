@@ -19,11 +19,20 @@ public final class InventoryDAO extends ProductDAO {
     }
 
     public List<Entry> list(String search, String state, boolean lowStock) throws SQLException {
+        return list(search, state, lowStock ? "all-low" : "", "");
+    }
+    public List<Entry> list(String search, String state, String stock, String sort) throws SQLException {
+        return list(search, state, stock, sort, 0);
+    }
+    public List<Entry> list(String search, String state, String stock, String sort, int page) throws SQLException {
         String sql = CATALOG_SELECT + " WHERE 1=1";
         if (!search.isEmpty()) sql += " AND (name LIKE ? OR brand LIKE ? OR category LIKE ?)";
         if (!state.isEmpty()) sql += " AND active=?";
-        if (lowStock) sql += " AND stock < 10";
-        sql += " ORDER BY active DESC, name, id";
+        if ("all-low".equals(stock)) sql += " AND stock < 10";
+        if ("low".equals(stock)) sql += " AND stock BETWEEN 1 AND 9";
+        if ("empty".equals(stock)) sql += " AND stock=0";
+        sql += "stock".equals(sort) ? " ORDER BY stock ASC,name,id" : " ORDER BY active DESC, name, id";
+        if (page > 0) sql += " LIMIT 21 OFFSET " + ((page - 1L) * 20);
         List<Entry> rows = new ArrayList<>();
         try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(sql)) {
             int index = 1;

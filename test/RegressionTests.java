@@ -315,7 +315,8 @@ public final class RegressionTests {
         run("delivery status allows cancellation only before shipping", () -> {
             check(Order.Status.CONFIRMED.next().contains(Order.Status.CANCELLED), "confirmed cancellation missing");
             check(!Order.Status.SHIPPING.next().contains(Order.Status.CANCELLED), "shipped order cancellable");
-            check(Order.Status.COMPLETED.next().isEmpty() && Order.Status.CANCELLED.next().isEmpty(), "terminal state changed");
+            check(Order.Status.COMPLETED.next().isEmpty() && Order.Status.CANCELLED.next().isEmpty()
+                    && Order.Status.RETURNED.next().isEmpty(), "terminal state changed");
         });
         run("catalog and detail route with valid attributes", () -> {
             Fixture catalog = new Fixture();
@@ -348,14 +349,13 @@ public final class RegressionTests {
             equal(503, f.status);
             check(f.forward == null, "failed DB read rendered empty catalog");
         });
-        run("transaction commits all updates and binds overflow guard", () -> {
+        run("transaction reserves stock and commits all updates", () -> {
             Jdbc jdbc = new Jdbc();
             jdbc.place(Arrays.asList(item(1, 2), item(2, 3)));
             equal(1, jdbc.commits); equal(0, jdbc.rollbacks);
             equal(2, jdbc.reservations.size());
             equal(2, jdbc.reservations.get(0).get(1));
-            equal(1, jdbc.reservations.get(0).get(3));
-            equal(Integer.MAX_VALUE - 2, jdbc.reservations.get(0).get(4));
+            equal(1, jdbc.reservations.get(0).get(2));
             equal(15000000L, jdbc.total);
             check(jdbc.transaction, "autocommit was not disabled");
             check(jdbc.statementClosedAtCommit, "commit happened before statement close");
@@ -372,9 +372,9 @@ public final class RegressionTests {
             Jdbc jdbc = new Jdbc();
             List<Product> selected = new ArrayList<>(Arrays.asList(item(3, 4), item(1, 2), item(2, 3)));
             jdbc.place(selected);
-            equal(1, jdbc.reservations.get(0).get(3));
-            equal(2, jdbc.reservations.get(1).get(3));
-            equal(3, jdbc.reservations.get(2).get(3));
+            equal(1, jdbc.reservations.get(0).get(2));
+            equal(2, jdbc.reservations.get(1).get(2));
+            equal(3, jdbc.reservations.get(2).get(2));
             equal(3, selected.get(0).getId());
             equal(1, jdbc.commits);
         });
@@ -449,6 +449,19 @@ public final class RegressionTests {
             expect(IllegalArgumentException.class, () -> promoted.setDiscountPercent(-1));
             expect(IllegalArgumentException.class, () -> promoted.setDiscountPercent(101));
             equal(15, promoted.getDiscountPercent());
+        });
+        run("checkout savings preserve original prices quantities and integer rounding", () -> {
+            Order.Draft draft = new Order.Draft(List.of(
+                    new Order.Line(1, "Discounted", Product.discountedPrice(1001, 15), 3, 1001),
+                    new Order.Line(2, "Regular", 2000, 2),
+                    new Order.Line(3, "Free", 0, 1, 99)));
+            equal(7102L, draft.originalTotal());
+            equal(6550L, draft.total());
+            equal(552L, draft.savings());
+            Order.Draft large = new Order.Draft(List.of(new Order.Line(4, "Large", 1000000000, 999, 2000000000)));
+            equal(1998000000000L, large.originalTotal());
+            equal(999000000000L, large.savings());
+            expect(IllegalArgumentException.class, () -> new Order.Draft(List.of(new Order.Line(5, "Invalid", 101, 1, 100))));
         });
         run("order transaction snapshots effective promotional price", () -> {
             Jdbc jdbc = new Jdbc();

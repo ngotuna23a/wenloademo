@@ -102,6 +102,7 @@ async function fits(session, width, selector = 'main button, main .button, .orde
         })`), 'Control target/clipping at ' + width);
 }
 let fixture;
+let approvedFixture;
 try {
     const owner = Number(sql("SELECT id FROM accounts WHERE username='customerdemo' AND role='CUSTOMER'"));
     assert.ok(owner > 0);
@@ -154,6 +155,38 @@ try {
     await until(manager, `!document.querySelector('.return-review') && document.body.textContent.includes('Browser fixture reply')`);
     await navigate(customer, '/orders?id=' + fixture);
     assert.ok(await evaluate(customer, `document.body.textContent.includes('Browser fixture reply')`));
+    assert.ok(await evaluate(customer, `document.querySelector('.order-meta [data-status="COMPLETED"]') && document.querySelector('.order-return-note [data-return="REJECTED"]')`));
+    const refundKey = randomUUID();
+    sql(`INSERT INTO orders(customer_id,request_key,recipient,phone,address,status,total,payment_method,payment_status,received_at)
+        VALUES(${owner},'${refundKey}','Refund Fixture','0912345678','Test address','COMPLETED',1000,'COD','PAID',CURRENT_TIMESTAMP)`);
+    approvedFixture = Number(sql(`SELECT id FROM orders WHERE customer_id=${owner} AND request_key='${refundKey}'`));
+    sql(`INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES(${approvedFixture},1,'Return and refund fixture',1000,1)`);
+    await navigate(customer, '/orders?id=' + approvedFixture);
+    await evaluate(customer, `document.querySelector('[name=reason]').value='Refund fixture: damaged speaker'`);
+    await click(customer, '.return-request button');
+    await until(customer, `document.querySelector('.return-message')`);
+    await navigate(manager, '/admin/dashboard');
+    const beforeRefund = await evaluate(manager, `Number(document.querySelector('[data-metric=revenue]').dataset.value)`);
+    const pendingBefore = await evaluate(manager, `Number(document.querySelector('[data-metric=pending]').dataset.value)`);
+    await click(manager, '[data-metric=pending]');
+    await until(manager, `location.search.includes('PENDING') && document.querySelector('a.order-list-row[href$="?id=${approvedFixture}"]')`);
+    await click(manager, `a.order-list-row[href$="?id=${approvedFixture}"]`);
+    await until(manager, `document.querySelector('.return-review')`);
+    await evaluate(manager, `document.querySelector('.return-review [name=response]').value='Full return and refund confirmed'`);
+    await click(manager, '.return-review button[value=approve]');
+    await until(manager, `document.querySelector('.order-meta [data-status="RETURNED"]') && document.querySelector('[data-payment="REFUNDED"]')`);
+    for (const width of [360,390,768,1280]) {
+        await viewport(manager, width); await fits(manager, width);
+        if (width===390 || width===1280) await shot(manager, 'manager-refunded-'+width);
+    }
+    await navigate(manager, '/admin/dashboard');
+    assert.equal(await evaluate(manager, `Number(document.querySelector('[data-metric=revenue]').dataset.value)`), beforeRefund-1000);
+    assert.equal(await evaluate(manager, `Number(document.querySelector('[data-metric=pending]').dataset.value)`), pendingBefore-1);
+    await navigate(customer, '/orders?status=RETURNED');
+    assert.ok(await evaluate(customer, `document.querySelector('a.order-list-row[href$="?id=${approvedFixture}"] [data-status="RETURNED"]')`));
+    await navigate(customer, '/orders?id=' + approvedFixture);
+    assert.ok(await evaluate(customer, `document.querySelector('.order-meta [data-status="RETURNED"]') && document.querySelector('[data-payment="REFUNDED"]') && !document.querySelector('.return-request')`));
+    console.log('PASS pending dashboard discovers returns approval updates revenue and refunded order rejection keeps completed badge');
     console.log('PASS receive and return request/review use normal forms with visible customer reply');
     await navigate(customer, '/products?id=1');
     await click(customer, 'button[value=buy]');
@@ -174,10 +207,14 @@ try {
     assert.equal(await evaluate(customer, `document.querySelector('main > .breadcrumb')`), null);
     console.log('FULFILLMENT_BROWSER_SMOKE_PASS');
 } finally {
-    if (fixture) {
-        sql('DELETE FROM order_returns WHERE order_id=' + fixture);
-        sql('DELETE FROM orders WHERE id=' + fixture);
+    try {
+        for (const order of [approvedFixture, fixture].filter(Boolean)) {
+            sql('DELETE FROM order_items WHERE order_id=' + order);
+            sql('DELETE FROM order_returns WHERE order_id=' + order);
+            sql('DELETE FROM orders WHERE id=' + order);
+        }
+    } finally {
+        for (const browserContextId of contexts) await send('Target.disposeBrowserContext', {browserContextId});
+        socket.close();
     }
-    for (const browserContextId of contexts) await send('Target.disposeBrowserContext', {browserContextId});
-    socket.close();
 }

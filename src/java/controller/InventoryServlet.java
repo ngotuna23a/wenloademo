@@ -35,9 +35,15 @@ public final class InventoryServlet extends HttpServlet {
                 String q = optional(req,"q",255);
                 String state = optional(req,"state",10);
                 String stock = optional(req,"stock",10);
-                if (!List.of("", "active", "inactive").contains(state) || !List.of("", "low").contains(stock))
+                String sort = optional(req,"sort",10);
+                if (!List.of("", "active", "inactive").contains(state) || !List.of("", "low", "empty").contains(stock) || !List.of("", "stock").contains(sort))
                     throw new IllegalArgumentException();
-                req.setAttribute("inventory", inventory.list(q,state,"low".equals(stock)));
+                int page = req.getParameter("page") == null ? 1 : integer(req, "page", 1);
+                if (page > 1000000) throw new IllegalArgumentException();
+                List<InventoryDAO.Entry> rows = inventory.list(q,state,stock,sort,page);
+                req.setAttribute("inventory", rows.subList(0, Math.min(20, rows.size())));
+                req.setAttribute("inventoryPage", page);
+                req.setAttribute("inventoryMore", rows.size() > 20);
                 req.getRequestDispatcher("/WEB-INF/views/inventory.jsp").forward(req, res);
             } else {
                 showEdit(req, res, integer(req, "id", 1), 200);
@@ -108,7 +114,9 @@ public final class InventoryServlet extends HttpServlet {
                         description, specs, gallery, reason, discountPercent);
                 int saved = inventory.save(edit, Access.current(req).getId());
                 if (saved == 0) {
-                    req.setAttribute("problem", "Sản phẩm hoặc tồn kho vừa thay đổi. Đối chiếu dữ liệu mới bên dưới trước khi lưu.");
+                    req.setAttribute("problem", "Sản phẩm hoặc tồn kho vừa thay đổi. Nội dung bạn nhập được giữ lại. Tồn kho đã cập nhật mới nhất, hãy đối chiếu trước khi lưu lại.");
+                    req.setAttribute("keepInput", true);
+                    req.setAttribute("stockConflict", true);
                     showEdit(req, res, id, 409);
                     return;
                 }
@@ -119,7 +127,7 @@ public final class InventoryServlet extends HttpServlet {
                 showEdit(req, res, id, 400);
                 return;
             }
-            res.sendRedirect(req.getContextPath() + "/admin/products?id=" + id + "&saved=1");
+            res.sendRedirect(req.getContextPath() + "/admin/products?id=" + id + "&saved=1&back=" + Web.query(Web.managerBack(req.getParameter("back"))));
         } catch (IllegalArgumentException error) { res.sendError(400); }
         catch (SQLException error) { res.sendError(503); }
     }

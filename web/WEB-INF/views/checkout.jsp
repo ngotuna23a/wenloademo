@@ -17,7 +17,7 @@
 %>
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=fulfillment-1"><script src="<%=root%>/scripts/checkout.js" defer></script></head>
+<title>Đặt hàng — TUNA SHOP</title><link rel="stylesheet" href="<%=root%>/styles/shop.css?v=savings-1"><link rel="stylesheet" href="<%=root%>/styles/orders.css?v=savings-1"><script src="<%=root%>/scripts/checkout.js" defer></script></head>
 <body><%@include file="header.jspf"%>
 <main class="page-shell order-page checkout-page">
     <nav class="breadcrumb"><a href="<%=root%>/<%=draft.buyNow() ? "products?id=" + draft.lines().get(0).id() : "products?action=cart"%>"><%=draft.buyNow() ? "Quay lại sản phẩm" : "Quay lại giỏ hàng"%></a></nav>
@@ -39,7 +39,7 @@
             <textarea id="address" name="address" rows="3" autocomplete="street-address" required maxlength="350" placeholder="Số nhà, đường, phường/xã, tỉnh/thành"><%=Web.html(address)%></textarea>
             <fieldset class="payment-options"><legend>Phương thức thanh toán</legend>
                 <label class="payment-choice"><input type="radio" name="paymentMethod" value="COD" <%=bankSelected ? "" : "checked"%> required><span><strong>Thanh toán khi nhận hàng</strong><small>Thanh toán cho đơn vị giao hàng khi nhận sản phẩm.</small></span></label>
-                <label class="payment-choice"><input type="radio" name="paymentMethod" value="BANK_TRANSFER" <%=bankSelected ? "checked" : ""%> <%=bank != null && bank.configured() ? "" : "disabled"%>><span><strong>Chuyển khoản ngân hàng</strong><small>Đơn hàng được xác nhận thanh toán sau khi cửa hàng đối chiếu.</small></span></label>
+                <label class="payment-choice"><input type="radio" name="paymentMethod" value="BANK_TRANSFER" <%=bankSelected ? "checked" : ""%> <%=bank != null && bank.configured() ? "" : "disabled"%>><span><strong>Chuyển khoản ngân hàng</strong><small>Thanh toán trong <%=request.getAttribute("paymentHours")%> giờ. Đơn tự hủy khi quá hạn chưa được xác nhận thanh toán.</small></span></label>
             </fieldset>
             <% if (bank != null && bank.configured()) { %><div class="bank-checkout" data-bank-instructions <%=bankSelected ? "" : "hidden"%>>
                 <h3>Thông tin chuyển khoản mẫu</h3>
@@ -52,6 +52,8 @@
             <% for (Order.Line item : draft.lines()) { %>
             <div class="order-row"><span><%=Web.html(item.name())%><small>Số lượng <%=item.quantity()%></small></span><strong><%=money.format(item.subtotal())%></strong></div>
             <% } %>
+            <div class="order-row"><span>Tổng giá gốc</span><strong data-checkout-original><%=money.format(draft.originalTotal())%></strong></div>
+            <div class="order-row order-savings"><span>Tiết kiệm</span><strong data-checkout-savings><%=money.format(draft.savings())%></strong></div>
             <div class="order-row"><span>Giao hàng</span><strong>Miễn phí</strong></div>
             <div class="order-row order-sum"><span>Tổng thanh toán</span><strong><%=money.format(draft.total())%></strong></div>
             <div class="delivery-estimate checkout-estimate"><strong>Dự kiến nhận hàng</strong><span><%=deliveryDate.format((LocalDate)request.getAttribute("estimatedFrom"))%> – <%=deliveryDate.format((LocalDate)request.getAttribute("estimatedTo"))%></span><small>Khoảng 3–5 ngày từ khi đặt hàng.</small></div>

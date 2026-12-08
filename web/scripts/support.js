@@ -4,11 +4,13 @@
     const admin = root.dataset.role === 'ADMIN';
     const panel = admin ? root : root.querySelector('.support-panel');
     const launch = root.querySelector('.support-launch');
+    const unreadBadge = root.querySelector('[data-support-unread]');
     const log = root.querySelector('[data-support-messages]');
     const status = root.querySelector('[data-support-status]');
     const form = root.querySelector('.support-compose');
     const older = root.querySelector('[data-support-older]');
     let conversation = 0;
+    const drafts = new Map();
     let messages = [];
     let open = admin;
     let loading = false;
@@ -16,6 +18,9 @@
     let generation = 0;
     let requestKey = null;
     let readThrough = 0;
+    let marking = false;
+    let unreadController;
+    let unreadRevision = 0;
     let timer;
     let positionFrame = 0;
     function positionLauncher() {
@@ -84,6 +89,42 @@
     async function post(values, url = endpoint()) {
         return api(url, {method: 'POST', body: new URLSearchParams({csrfToken: root.dataset.csrf, ...values})});
     }
+    function showUnread(count) {
+        if (admin || !unreadBadge) return;
+        unreadBadge.hidden = count === 0;
+        unreadBadge.textContent = count > 99 ? '99+' : String(count);
+        launch.setAttribute('aria-label', count ? `Chat CSKH, ${count} tin nhắn chưa đọc` : 'Chat CSKH');
+        queueLauncherPosition();
+    }
+    async function checkUnread() {
+        if (admin || document.hidden) return;
+        unreadController?.abort();
+        unreadController = new AbortController();
+        const version = ++unreadRevision;
+        const url = endpoint(); url.searchParams.set('summary', '1');
+        try {
+            const data = await api(url, {signal: unreadController.signal, cache: 'no-store'});
+            if (version === unreadRevision) showUnread(data.unread);
+        } catch (_) { /* Keep the last known count while offline. */ }
+    }
+    async function markRead() {
+        const last = messages.at(-1)?.id || 0;
+        if (!open || document.hidden || marking || last <= readThrough
+                || log.scrollHeight - log.scrollTop - log.clientHeight >= 80) return;
+        marking = true;
+        const version = generation;
+        try {
+            await post({action: 'read', through: last});
+            if (version !== generation) return;
+            readThrough = last;
+            if (admin) {
+                document.querySelector(`[data-support-contact="${conversation}"] .support-count`)?.remove();
+                document.dispatchEvent(new Event('support-read'));
+            }
+            else await checkUnread();
+        } catch (error) { if (version === generation) status.textContent = error.message; }
+        finally { marking = false; }
+    }
     async function load(before = 0) {
         if (!open || document.hidden || loading || (admin && !conversation)) return;
         loading = true;
@@ -92,6 +133,7 @@
         try {
             const data = await api(url);
             if (version !== generation) return;
+            if (!admin) showUnread(data.unread);
             const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
             const previousHeight = log.scrollHeight;
             // A long background interval can produce more than one history page.
@@ -107,20 +149,14 @@
                 if (before) log.scrollTop += log.scrollHeight - previousHeight;
             }
             if (before || messages.length <= 50) older.hidden = !data.more;
-            const last = messages.at(-1)?.id || 0;
-            if (last > readThrough && open && !document.hidden) {
-                await post({action: 'read', through: last}, url);
-                if (version !== generation) return;
-                readThrough = last;
-                if (admin) document.querySelector(`[data-support-contact="${conversation}"] .support-count`)?.remove();
-            }
+            if (!before) await markRead();
             status.textContent = '';
         } catch (error) { if (version === generation) status.textContent = error.message; }
         finally { loading = false; }
     }
     function schedule() {
         clearTimeout(timer);
-        if (open && !document.hidden) timer = setTimeout(async () => { await load(); schedule(); }, 5000);
+        if (!document.hidden) timer = setTimeout(async () => { if (open) await load(); else await checkUnread(); schedule(); }, 5000);
     }
     function show() {
         open = true;
@@ -134,7 +170,8 @@
         if (open) close(); else show();
     });
     function close() {
-        open = false; panel.hidden = true; clearTimeout(timer);
+        open = false; panel.hidden = true;
+        schedule();
         queueLauncherPosition();
         launch?.setAttribute('aria-expanded', 'false'); launch?.focus();
     }
@@ -142,18 +179,25 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && open && !admin) close(); });
     document.querySelectorAll('[data-open-support]').forEach(button => button.addEventListener('click', show));
     older.addEventListener('click', () => load(messages[0]?.id || 0));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); schedule(); });
-    document.querySelectorAll('[data-support-contact]').forEach(button => button.addEventListener('click', () => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (open) load(); else checkUnread(); } schedule(); });
+    log.addEventListener('scroll', markRead, {passive: true});
+    document.querySelector('[data-support-contacts]')?.addEventListener('click', event => {
+        const button = event.target.closest('[data-support-contact]');
+        if (!button) return;
         if (sending) return;
+        if (conversation === Number(button.dataset.supportContact)) return;
+        if (conversation) drafts.set(conversation, form.elements.body.value);
         generation++;
         conversation = Number(button.dataset.supportContact);
+        root.dataset.conversation = String(conversation);
         messages = []; readThrough = 0; requestKey = null;
         form.hidden = false;
         form.reset();
+        form.elements.body.value = drafts.get(conversation) || '';
         root.querySelector('[data-support-title]').textContent = button.querySelector('strong').textContent;
         document.querySelectorAll('[data-support-contact]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
         render(true); load(); schedule();
-    }));
+    });
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const body = form.elements.body.value.trim();
@@ -171,5 +215,6 @@
         finally { sending = false; form.querySelector('button').disabled = false; form.elements.body.disabled = false; }
     });
     form.elements.body.addEventListener('input', () => { requestKey = null; });
+    if (!admin) checkUnread();
     schedule();
 })();

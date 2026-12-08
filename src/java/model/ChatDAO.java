@@ -19,14 +19,20 @@ public final class ChatDAO extends ProductDAO {
     }
 
     public List<Conversation> inbox(int page) throws SQLException {
+        return inbox(page, "", false);
+    }
+    public List<Conversation> inbox(int page, String search, boolean unreadOnly) throws SQLException {
         List<Conversation> items = new ArrayList<>();
         String sql = "SELECT c.id,COALESCE(a.display_name,CONCAT('Khách #',c.id)) AS name,c.updated_at,"
                 + "(SELECT body FROM support_messages WHERE conversation_id=c.id ORDER BY id DESC LIMIT 1) AS preview,"
                 + "(SELECT COUNT(*) FROM support_messages WHERE conversation_id=c.id AND sender_role='CUSTOMER' AND id>c.admin_seen) AS unread "
                 + "FROM support_conversations c LEFT JOIN accounts a ON a.id=c.customer_id "
+                + "WHERE COALESCE(a.display_name,CONCAT('Khách #',c.id)) LIKE ? "
+                + (unreadOnly ? "AND EXISTS (SELECT 1 FROM support_messages m WHERE m.conversation_id=c.id AND m.sender_role='CUSTOMER' AND m.id>c.admin_seen) " : "")
                 + "ORDER BY c.updated_at DESC,c.id DESC LIMIT 21 OFFSET ?";
         try (Connection c = openConnection(); PreparedStatement p = c.prepareStatement(sql)) {
-            p.setLong(1, (long)(page - 1) * 20);
+            p.setString(1, "%" + search + "%");
+            p.setLong(2, (long)(page - 1) * 20);
             try (ResultSet r = p.executeQuery()) {
                 while (r.next()) items.add(new Conversation(r.getLong("id"), r.getString("name"),
                         r.getString("preview"), r.getLong("unread"), r.getTimestamp("updated_at").toString()));
@@ -61,6 +67,24 @@ public final class ChatDAO extends ProductDAO {
             if (more) messages.remove(50);
             Collections.reverse(messages);
             return new History(id, messages, unread, more);
+        }
+    }
+
+    public long unread(long id, boolean admin) throws SQLException {
+        String seen = admin ? "admin_seen" : "customer_seen";
+        try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(
+                "SELECT COUNT(*) FROM support_messages m JOIN support_conversations c ON c.id=m.conversation_id"
+                + " WHERE c.id=? AND m.sender_role=? AND m.id>c." + seen)) {
+            query.setLong(1, id); query.setString(2, admin ? "CUSTOMER" : "ADMIN");
+            try (ResultSet rows = query.executeQuery()) { rows.next(); return rows.getLong(1); }
+        }
+    }
+
+    public long inboxUnread() throws SQLException {
+        try (Connection db = openConnection(); PreparedStatement query = db.prepareStatement(
+                "SELECT COUNT(*) FROM support_messages m JOIN support_conversations c ON c.id=m.conversation_id"
+                + " WHERE m.sender_role='CUSTOMER' AND m.id>c.admin_seen"); ResultSet rows = query.executeQuery()) {
+            rows.next(); return rows.getLong(1);
         }
     }
 

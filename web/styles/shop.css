@@ -502,6 +502,10 @@ body { background: var(--paper); }
 .order-summary { background: #1d2b42; color: white; border-radius: 14px; padding: 28px; box-shadow: 0 12px 32px #17203312; }
 .order-summary h2 { font-size: 20px; }
 .order-summary .summary-row, .order-summary .summary-note { color: #c5cfe0; font-size: 13px; }
+.order-summary .summary-row { gap: 12px; align-items: baseline; }
+.order-summary .summary-original { margin-top: 18px; }
+.order-summary .summary-savings { margin-top: 12px; color: #c7ef56; }
+.order-summary .summary-row strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .order-summary .summary-total { border-color: #ffffff24; }
 .order-summary .summary-total strong { color: #fff; font-size: 28px; font-variant-numeric: tabular-nums; }
 .order-summary .button { background: var(--highlight); color: #172033; font-size: 13px; font-weight: 700; min-height: 49px; }
@@ -548,6 +552,7 @@ body { background: var(--paper); }
 .product-description h2 { margin: 0 0 20px; font-size: 23px; }
 .product-description p { max-width: 960px; margin: 0 0 16px; font-size: 15px; line-height: 1.9; color: #4c5b70; overflow-wrap: anywhere; }
 .product-description p:last-child { margin-bottom: 0; }
+.detail-page .popular-section { margin-top: 36px; }
 .site-footer { padding: 44px 0 80px; background: #172033; }
 .footer-inner {
     display: grid;
@@ -606,3 +611,9 @@ body { background: var(--paper); }
     .footer-contact dd { font-size: 14px; }
     .footer-contact .footer-hotline dd { font-size: 22px; }
 }
+.detail-specs-full { margin-top: 24px; padding: clamp(20px, 3vw, 36px); background: #fff; border: 1px solid var(--line, #dce3ee); border-radius: 18px; }
+.detail-specs-full dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+.detail-specs-full dl > div { min-width: 0; }
+.detail-specs-full dd { overflow-wrap: anywhere; }
+.detail-specs-full h2 { font-size: 23px; margin: 0 0 20px; }
+@media (max-width: 768px) { .detail-specs-full dl { grid-template-columns: minmax(0, 1fr); } }

@@ -33,6 +33,7 @@ def main():
     passed = 0
     owners = []
     product = None
+    unpaid = None
     stock = sales = None
     bank_before = None
 
@@ -230,6 +231,16 @@ def main():
         check("eligible customer creates one return request", return_request(accepted, reason=reason)[0] == 302)
         pending_list = request(manager, "/admin/orders?return_pending=1")[2]
         check("manager discovers requested returns in the order list", '?id=' + str(accepted) + '"' in pending_list)
+        check("manager pending orders include return requests", '?id=' + str(accepted) + '"' in request(manager, "/admin/orders?status=PENDING")[2])
+        check("customer pending purchases stay separate from returns", '?id=' + str(accepted) + '"' not in request(customer, "/orders?status=PENDING")[2])
+        def metrics():
+            document = request(manager, "/admin/dashboard")[2]
+            return {key: int(value) for key, value in re.findall(r'data-metric="([^"]+)" data-value="(\d+)"', document)}
+        def revenue():
+            return int(sql("SELECT COALESCE(SUM(total),0) FROM orders WHERE status='COMPLETED'"))
+        queued = metrics()
+        check("dashboard pending count includes requested returns without duplicates", queued["pending"] == int(sql(
+            "SELECT COUNT(*) FROM orders WHERE status='PENDING' OR payment_status='REFUND_PENDING' OR EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id=orders.id AND r.status='REQUESTED')")))
         check("customer cannot request the manager return queue", request(customer, "/orders?return_pending=1")[0] == 400)
         check("return queue rejects invalid filter values", request(manager, "/admin/orders?return_pending=abc")[0] == 400)
         assert return_request(accepted, reason="Changed reason")[0] == 302
@@ -238,23 +249,42 @@ def main():
         detail = request(customer, "/orders?id=" + str(accepted))[2]
         check("return content is safely escaped", "&lt;script&gt;" in detail and "<script>window.returnXss" not in detail)
         before_inventory = sql("SELECT id,stock,sales_count FROM products ORDER BY id")
-        approve = dict(action="approve", id=accepted, response="Send the item back for inspection", csrfToken=manager_token)
+        approve = dict(action="approve", id=accepted, response="Full return and refund confirmed", csrfToken=manager_token)
+        before_revenue = revenue()
+        before_received = sql("SELECT received_at FROM orders WHERE id=" + str(accepted))
         check("customer cannot approve returns", request(customer, "/admin/returns", dict(approve, csrfToken=customer_token))[0] == 403)
         check("return decision requires CSRF", request(manager, "/admin/returns", dict(approve, csrfToken="bad"))[0] == 403)
         check("manager approves a requested return", request(manager, "/admin/returns", approve)[0] == 302
               and sql("SELECT status FROM order_returns WHERE order_id=" + str(accepted)) == "APPROVED")
+        check("approved return atomically changes order and payment status", sql("SELECT status,payment_status FROM orders WHERE id=" + str(accepted)) == "RETURNED\tREFUNDED")
+        check("approved return is excluded from completed revenue", revenue() == before_revenue - 1000 and metrics()["revenue"] == before_revenue - 1000)
+        check("approved return leaves completed and review filters", '?id=' + str(accepted) + '"' not in request(manager, "/admin/orders?status=COMPLETED")[2]
+              and '?id=' + str(accepted) + '"' not in request(manager, "/admin/orders?status=PENDING")[2])
+        check("returned filter and customer detail expose the refund", '?id=' + str(accepted) + '"' in request(customer, "/orders?status=RETURNED")[2]
+              and 'data-status="RETURNED"' in request(customer, "/orders?id=" + str(accepted))[2]
+              and 'data-payment="REFUNDED"' in request(customer, "/orders?id=" + str(accepted))[2])
+        check("refund records one timeline event and preserves receipt", sql("SELECT COUNT(*) FROM order_events WHERE status='RETURNED' AND order_id=" + str(accepted)) == "1"
+              and sql("SELECT received_at FROM orders WHERE id=" + str(accepted)) == before_received)
         check("decided return leaves the pending manager queue", '?id=' + str(accepted) + '"' not in request(manager, "/admin/orders?return_pending=1")[2])
         saved = sql("SELECT status,response,decided_at,decided_by FROM order_returns WHERE order_id=" + str(accepted))
         check("approval retry preserves first response and timestamp", request(manager, "/admin/returns", dict(approve, response="Retry"))[0] == 302
               and sql("SELECT status,response,decided_at,decided_by FROM order_returns WHERE order_id=" + str(accepted)) == saved)
+        check("approval retry does not subtract revenue or duplicate the refund event", revenue() == before_revenue - 1000
+              and sql("SELECT COUNT(*) FROM order_events WHERE status='RETURNED' AND order_id=" + str(accepted)) == "1")
         check("conflicting decision cannot overwrite approval", return_error(request(manager, "/admin/returns", dict(approve, action="reject", response="Late reject")), manager, accepted, True)
               and sql("SELECT status,response,decided_at,decided_by FROM order_returns WHERE order_id=" + str(accepted)) == saved)
         assert return_request(rejected)[0] == 302
         check("rejecting a return requires a response", return_error(request(manager, "/admin/returns", dict(action="reject", id=rejected, response="", csrfToken=manager_token)), manager, rejected, True)
               and sql("SELECT status FROM order_returns WHERE order_id=" + str(rejected)) == "REQUESTED")
         reply = "Return reason does not match the supplied order information"
+        rejected_before = sql("SELECT status,payment_status,total,received_at FROM orders WHERE id=" + str(rejected))
+        rejected_revenue = revenue()
         check("manager rejects with a customer-visible explanation", request(manager, "/admin/returns", dict(action="reject", id=rejected, response=reply, csrfToken=manager_token))[0] == 302
               and reply in request(customer, "/orders?id=" + str(rejected))[2])
+        check("rejection preserves completed order payment and revenue", sql("SELECT status,payment_status,total,received_at FROM orders WHERE id=" + str(rejected)) == rejected_before
+              and revenue() == rejected_revenue and metrics()["revenue"] == rejected_revenue)
+        check("rejected return stays completed with a distinguishing badge", '?id=' + str(rejected) + '"' in request(customer, "/orders?status=COMPLETED")[2]
+              and 'data-return="REJECTED"' in request(customer, "/orders?id=" + str(rejected))[2])
         assert return_request(concurrent)[0] == 302
         with ThreadPoolExecutor(max_workers=2) as pool:
             first = pool.submit(request, manager, "/admin/returns", dict(action="approve", id=concurrent, response="Accepted", csrfToken=manager_token))
@@ -265,9 +295,64 @@ def main():
         decision = sql("SELECT status,response FROM order_returns WHERE order_id=" + str(concurrent))
         check("concurrent conflicting decisions have one winner", outcomes == [302, 302]
               and manager_error != second_manager_error and decision in ["APPROVED\tAccepted", "REJECTED\tRejected"])
+        expected_state = "RETURNED\tREFUNDED" if decision.startswith("APPROVED") else "COMPLETED\tPAID"
+        check("concurrent decision keeps order and payment consistent", sql("SELECT status,payment_status FROM orders WHERE id=" + str(concurrent)) == expected_state)
         check("return approval leaves stock unchanged before physical return", sql("SELECT id,stock,sales_count FROM products ORDER BY id") == before_inventory)
+        bank_return = fixture()
+        sql("UPDATE orders SET payment_method='BANK_TRANSFER' WHERE id=" + str(bank_return))
+        assert return_request(bank_return)[0] == 302
+        assert request(manager, "/admin/returns", dict(approve, id=bank_return))[0] == 302
+        check("refunded bank payment cannot be reconfirmed", request(manager, "/admin/orders", dict(action="payment", id=bank_return, csrfToken=manager_token))[0] == 409
+              and sql("SELECT payment_status FROM orders WHERE id=" + str(bank_return)) == "REFUNDED")
+
+        rollback = fixture()
+        assert return_request(rollback)[0] == 302
+        sql("INSERT INTO order_events(order_id,status,actor_role) VALUES(" + str(rollback) + ",'RETURNED','SYSTEM')")
+        check("refund failure rolls back order payment and return decision together", request(manager, "/admin/returns", dict(approve, id=rollback))[0] == 503
+              and sql("SELECT status,payment_status FROM orders WHERE id=" + str(rollback)) == "COMPLETED\tPAID"
+              and sql("SELECT status FROM order_returns WHERE order_id=" + str(rollback)) == "REQUESTED")
+
+        legacy, legacy_rejected = fixture(), fixture()
+        sql("INSERT INTO order_returns(order_id,status,reason,response,decided_at) VALUES (" + str(legacy)
+            + ",'APPROVED','Legacy approved','Legacy reply',DATE_SUB(CURRENT_TIMESTAMP,INTERVAL 1 HOUR)),("
+            + str(legacy_rejected) + ",'REJECTED','Legacy rejected','Legacy refusal',CURRENT_TIMESTAMP)")
+        legacy_time = sql("SELECT decided_at FROM order_returns WHERE order_id=" + str(legacy))
+        legacy_revenue = revenue()
+        for attempt in range(2):
+            result = subprocess.run(mysql[:-1], input=Path("sql/012-return-refunds.sql").read_bytes(), capture_output=True)
+            check("refund migration preserves legacy decisions and is idempotent " + str(attempt + 1), result.returncode == 0
+                  and sql("SELECT status,payment_status FROM orders WHERE id=" + str(legacy)) == "RETURNED\tREFUNDED"
+                  and sql("SELECT COUNT(*) FROM order_events WHERE status='RETURNED' AND order_id=" + str(legacy)) == "1"
+                  and sql("SELECT created_at FROM order_events WHERE status='RETURNED' AND order_id=" + str(legacy)) == legacy_time
+                  and sql("SELECT status,payment_status FROM orders WHERE id=" + str(legacy_rejected)) == "COMPLETED\tPAID"
+                  and revenue() == legacy_revenue - 1000)
+        cancellation_inventory = sql("SELECT stock,sales_count FROM products WHERE id=" + str(product))
+        unpaid, _ = purchase("BANK_TRANSFER")
+        assert request(manager, "/admin/orders", dict(id=unpaid, status="CONFIRMED", csrfToken=manager_token))[0] == 302
+        cancel_detail = request(manager, "/admin/orders?id=" + str(unpaid))[2]
+        check("confirmed unpaid bank order has a separate cancel control", 'class="order-cancel manager-cancel"' in cancel_detail
+              and 'name="status" value="CANCELLED"' in cancel_detail)
+        cancellation = dict(id=unpaid, status="CANCELLED", note="Customer did not pay", csrfToken=manager_token)
+        check("manager cancellation requires CSRF", request(manager, "/admin/orders", dict(cancellation, csrfToken="bad"))[0] == 403)
+        check("customer cannot use manager cancellation", request(customer, "/admin/orders", dict(cancellation, csrfToken=customer_token))[0] == 403)
+        check("manager can cancel an unpaid confirmed bank order", request(manager, "/admin/orders", cancellation)[0] == 302
+              and sql("SELECT status,payment_status FROM orders WHERE id=" + str(unpaid)) == "CANCELLED\tUNPAID"
+              and sql("SELECT stock,sales_count FROM products WHERE id=" + str(product)) == cancellation_inventory)
+        check("cancellation retry restores stock only once", request(manager, "/admin/orders", cancellation)[0] == 302
+              and sql("SELECT stock,sales_count FROM products WHERE id=" + str(product)) == cancellation_inventory
+              and sql("SELECT COUNT(*) FROM order_events WHERE order_id=" + str(unpaid) + " AND status='CANCELLED'") == "1"
+              and sql("SELECT COUNT(*) FROM inventory_movements WHERE HEX(reason)=" + literal(("Hủy đơn TS-" + str(unpaid)).encode("utf-8").hex().upper())) == "1")
+        check("cancelled order shows the reason and hides cancel and payment confirmation", "Customer did not pay" in request(customer, "/orders?id=" + str(unpaid))[2]
+              and 'class="order-cancel manager-cancel"' not in request(manager, "/admin/orders?id=" + str(unpaid))[2]
+              and 'class="payment-confirm"' not in request(manager, "/admin/orders?id=" + str(unpaid))[2])
+        shipped = fixture(status="SHIPPING", known=False)
+        check("shipped orders cannot be cancelled", request(manager, "/admin/orders", dict(cancellation, id=shipped))[0] == 409
+              and 'class="order-cancel manager-cancel"' not in request(manager, "/admin/orders?id=" + str(shipped))[2])
         print("RESULT " + str(passed) + " PASS, 0 FAIL")
     finally:
+        if unpaid is not None:
+            sql("DELETE FROM inventory_movements WHERE product_id=" + str(product)
+                + " AND HEX(reason)=" + literal(("Hủy đơn TS-" + str(unpaid)).encode("utf-8").hex().upper()))
         if owners:
             ids = ",".join(map(str, owners))
             sql("DELETE FROM order_returns WHERE order_id IN(SELECT id FROM orders WHERE customer_id IN(" + ids + "))")

@@ -126,7 +126,7 @@ public class ProductServlet extends HttpServlet {
                     Product product = productDAO.getProductById(id);
                     if (product == null) { response.sendError(404); return; }
                     if (product.getStock() < amount) { response.sendError(409); return; }
-                    List<Order.Line> lines = List.of(new Order.Line(id, product.getName(), product.getPrice(), amount));
+                    List<Order.Line> lines = List.of(new Order.Line(id, product.getName(), product.getPrice(), amount, product.getOriginalPrice()));
                     Order.Draft current = (Order.Draft) session.getAttribute("orderDraft");
                     if (current == null || !current.buyNow() || !current.lines().equals(lines))
                         session.setAttribute("orderDraft", new Order.Draft(lines, true));
@@ -189,7 +189,7 @@ public class ProductServlet extends HttpServlet {
                                 response.sendRedirect("products?action=cart");
                                 return;
                             }
-                            checkout.add(new Order.Line(id, item.getName(), item.getPrice(), count));
+                            checkout.add(new Order.Line(id, item.getName(), item.getPrice(), count, item.getOriginalPrice()));
                         }
                     }
                     Order.Draft current = (Order.Draft) session.getAttribute("orderDraft");

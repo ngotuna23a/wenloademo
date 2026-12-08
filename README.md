@@ -31,14 +31,21 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    SOURCE D:/Webbanloa/sql/009-complete-product-content.sql;
    SOURCE D:/Webbanloa/sql/010-order-fulfillment.sql;
    SOURCE D:/Webbanloa/sql/011-order-returns.sql;
+   SOURCE D:/Webbanloa/sql/012-return-refunds.sql;
+   SOURCE D:/Webbanloa/sql/013-order-notifications.sql;
+   SOURCE D:/Webbanloa/sql/014-commerce-updates.sql;
+   SOURCE D:/Webbanloa/sql/015-manager-notifications.sql;
+   SOURCE D:/Webbanloa/sql/016-return-receiving.sql;
    SOURCE D:/Webbanloa/scripts/local-accounts.sql;
    ```
 
    Script cuối thêm hai tài khoản dành cho máy cá nhân. Migration khởi tạo tồn kho **20 sản phẩm/mẫu** cho dữ liệu hiện có. Quản lý có thể điều chỉnh trong **Sản phẩm**. Giá trong seed là dữ liệu minh họa. Ảnh và thông số theo phiên bản ghi trong [nguồn sản phẩm](docs/PRODUCT_SOURCES.md).
 
-2. Trong PowerShell sẽ khởi động Tomcat, cấu hình kết nối và build.
+2. Trong PowerShell sẽ khởi động Tomcat, cấu hình kết nối và build. Đổi `JAVA_HOME` và `CATALINA_HOME` theo bản JDK17 và Tomcat đã cài trên máy.
 
    ```powershell
+   $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot'
+   $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    $env:CATALINA_HOME = 'C:\tools\apache-tomcat-9'
    $env:DB_URL = 'jdbc:mysql://127.0.0.1:3306/webloa?useUnicode=true&characterEncoding=UTF-8'
    $env:DB_USER = 'webloa_app'
@@ -48,7 +55,7 @@ Chuẩn bị JDK 17, MySQL/MariaDB và Tomcat tương thích `javax.servlet`. To
    .\scripts\build.ps1 -TomcatHome $env:CATALINA_HOME
    ```
 
-   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges`, `support_conversations`, `support_messages`, `order_returns`, SELECT trên `payment_settings`, SELECT/INSERT trên `order_payment_confirmations` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
+   Tách tài khoản chạy app khỏi tài khoản migration. App cần SELECT/INSERT/UPDATE trên `accounts`, `products`, `product_content`, `orders`, `order_items`, `inventory_movements`, `order_events`, `customer_profiles`, `cart_merges`, `support_conversations`, `support_messages`, `order_returns`, `order_notifications`, SELECT trên `payment_settings`, SELECT/INSERT trên `order_payment_confirmations` và SELECT/INSERT/UPDATE/DELETE trên `customer_cart`. `DB_USER` là bắt buộc. Ứng dụng đọc environment của process và package driver vào WAR. NetBeans/Ant dùng `build.xml` hiện có.
 
 3. Với Tomcat local riêng, copy `dist/Webbanloa.war` vào `webapps`, chạy `bin\catalina.bat run` và mở [catalog local](http://127.0.0.1:8080/Webbanloa/products). Instance dành cho buổi trình diễn của repo dùng [port 18080](http://127.0.0.1:18080/Webbanloa/products) khi được bật.
 
@@ -73,9 +80,13 @@ Database hiện có cần chạy `sql/002-account-usernames.sql` trước `scrip
 
 Khách mở **Hồ sơ** từ menu tài khoản để lưu địa chỉ giao hàng và đổi mật khẩu. Giỏ hợp nhất khi đăng nhập, giữ lại khi quay lại bằng phiên mới. Trong **Đơn của tôi**, khách lọc trạng thái, xem timeline, mua lại với giá/tồn hiện tại và hủy đơn đang chờ xác nhận.
 
-Bộ lọc đơn cập nhật ngay khi chọn, ngày nằm trong 01/01/2026 đến hôm nay theo giờ Việt Nam. Khách xác nhận **Đã nhận được hàng** khi đơn đang giao. Yêu cầu trả hàng cần lý do, gửi trong 168 giờ từ thời điểm nhận, mỗi đơn một yêu cầu. Quản lý lọc **Chờ duyệt trả hàng**, chấp nhận hoặc từ chối kèm phản hồi. Đơn cũ chỉ có mốc nhận nếu lịch sử hoàn tất đã được ghi nhận, các đơn thiếu mốc nhận cần đối chiếu qua CSKH.
+Chuông **Thông báo đơn hàng** hiển thị số chưa đọc khi đơn được tiếp nhận, xác nhận, giao, hoàn tất, hủy hoặc có quyết định trả hàng. Bấm thông báo để mở đúng đơn và đánh dấu đã đọc, hoặc đánh dấu tất cả thông báo hiện có. Trạng thái đã đọc lưu theo tài khoản. Khung hiển thị20 thông báo mới nhất, tự cập nhật mỗi10 giây khi tab đang mở. Thông báo được ghi cùng transaction của đơn, retry không tạo trùng. Migration013 bổ sung thông báo cho thay đổi thực tế trong30 ngày gần nhất và giữ trạng thái đọc khi chạy lại.
 
-Chuyển khoản dùng thông tin mẫu do Owner cung cấp **TunaShop · 9993979 · ABCBank**, lưu tại bản ghi id=1 của `payment_settings`. Migration giữ cấu hình đã chỉnh khi chạy lại. Quản lý đối chiếu và xác nhận tiền vào thủ công trước khi giao. Hủy đơn chuyển khoản đã trả tiền chuyển sang **Chờ hoàn tiền**. Duyệt trả hàng ghi nhận quyết định và phản hồi, việc nhận lại hàng, nhập kho và hoàn tiền được xử lý thủ công.
+Nút **Chat CSKH** có badge đỏ số tin shop phản hồi chưa đọc, cập nhật mỗi5 giây kể cả khi đóng khung chat. Đổi trang hoặc mở lại tài khoản vẫn giữ số chưa đọc. Badge hết khi mở và xem đến tin cuối, đọc tin cũ không tự đánh dấu các tin mới bên dưới. Khách vãng lai giữ hội thoại trong phiên trình duyệt. Các bộ đếm tạm ngừng polling khi tab ẩn và cập nhật khi quay lại.
+
+Bộ lọc đơn cập nhật ngay khi chọn, ngày nằm trong 01/01/2026 đến hôm nay theo giờ Việt Nam. Khách xác nhận **Đã nhận được hàng** khi đơn đang giao. Yêu cầu trả hàng cần lý do, gửi trong 168 giờ từ thời điểm nhận, mỗi đơn một yêu cầu. Yêu cầu mới được tính trong **Đơn cần xử lý** trên dashboard và bộ lọc quản lý, có thể lọc riêng **Chờ duyệt trả hàng**. Quản lý xác nhận trả hàng/hoàn tiền toàn bộ đơn hoặc từ chối kèm phản hồi. Chấp nhận chuyển đơn sang **Trả hàng/hoàn tiền**, thanh toán sang **Đã hoàn tiền**, loại khỏi đơn hoàn tất, doanh thu, biểu đồ và bán chạy. Từ chối giữ đơn hoàn tất và doanh thu, hiện thêm nhãn **Từ chối trả hàng**. Đơn cũ chỉ có mốc nhận nếu lịch sử hoàn tất đã được ghi nhận, các đơn thiếu mốc nhận cần đối chiếu qua CSKH.
+
+Chuyển khoản dùng thông tin mẫu do Owner cung cấp **TunaShop · 9993979 · ABCBank**, lưu tại bản ghi id=1 của `payment_settings`. Migration giữ cấu hình đã chỉnh khi chạy lại. Quản lý đối chiếu và xác nhận tiền vào thủ công trước khi giao. Hủy đơn chuyển khoản đã trả tiền chuyển sang **Chờ hoàn tiền**. Xác nhận trả hàng cập nhật trạng thái hoàn tiền và doanh thu trong cùng transaction, chống ghi hoàn trùng. Cửa hàng thực hiện chuyển tiền ngoài hệ thống trước khi xác nhận, việc nhận lại hàng và nhập kho được xử lý riêng. Migration012 chuyển các yêu cầu đã được chấp nhận trước đây sang trạng thái mới, giữ phản hồi/thời điểm quyết định và có thể chạy lại.
 
 Quản lý mở **Tổng quan**, **Sản phẩm**, **Đơn hàng** hoặc **Lịch sử tồn kho**. Doanh thu và bán chạy chỉ tính đơn hoàn tất. Điều chỉnh tồn cần lý do, lịch sử ghi người thực hiện và thời gian. Danh sách đơn lọc theo ngày, trạng thái và số điện thoại.
 
@@ -98,16 +109,28 @@ python -B test/advanced_orders_smoke.py --url http://127.0.0.1:18081/Webbanloa -
 python -B test/dashboard_smoke.py --mysql-bin C:\xampp\mysql\bin\mysql.exe
 python -B test/fulfillment_smoke.py --disposable-db
 node test/fulfillment_browser.mjs http://127.0.0.1:18081/Webbanloa
+python -B test/notification_smoke.py --disposable-db
+node test/notifications_browser.mjs
+python -B test/commerce_updates_smoke.py --disposable-db
+python -B test/setup_smoke.py --disposable-db
+node test/commerce_browser.mjs
+node test/manager_updates_browser.mjs
 node test/hero_storefront_smoke.mjs http://127.0.0.1:18081/Webbanloa
 ```
 
 `test/CartPersistenceIT.java` kiểm tra JDBC merge retry, rollback và hai cập nhật giỏ đồng thời. Chỉ chạy khi DB_URL trỏ database bản sao loopback13316. Migration005 backfill mốc tạo đơn cũ, lịch sử chuyển trạng thái và biến động tồn được ghi từ lần nâng cấp này.
+
+Migration014 chạy khi ứng dụng đã dừng, đồng bộ số đã bán theo số lượng trong đơn COMPLETED. Giá gốc của đơn cũ chưa có snapshot được giữ NULL. Đơn chuyển khoản cũ còn chờ tiền được cấp 24 giờ từ lần nâng cấp đầu tiên. Đơn mới dùng `SHOP_PAYMENT_HOURS` (1–168 giờ, mặc định24), lưu hạn ngay khi tạo, kiểm tra quá hạn mỗi phút khi ứng dụng chạy. Xác nhận nhận tiền cần hoàn tất trước hạn. Đơn quá hạn tự hủy, trả tồn kho và thông báo khách.
+
+Manager xác nhận hoàn tiền cho đơn CANCELLED/REFUND_PENDING sau khi hoàn tiền thực tế, bắt buộc ghi chú, lưu người và thời điểm. Đơn cần hoàn tiền nằm trong chỉ số Đơn cần xử lý. Inbox manager và badge tin chưa đọc tự cập nhật mỗi5giây khi tab hiển thị. GitHub Actions trong `.github/workflows/build.yml` chạy48 nhóm Java regression và build WAR. Các kiểm thử có database/browser chạy riêng theo lệnh phía trên.
 
 `sql/006-expanded-catalog.sql` thêm21 mẫu JBL, Marshall, Sonos và Edifier qua khóa `catalog_key`, tự sinh ID và giữ chỉnh sửa quản lý khi chạy lại. Mỗi mẫu mới có3 ảnh WebP local, tổng63 ảnh khoảng3,85MB. Giá và tồn khởi tạo là dữ liệu mẫu có thể sửa trong quản lý. Nguồn thông số và ảnh nằm trong `docs/PRODUCT_SOURCES.md`.
 
 Kiểm tra catalog và tất cả gallery bổ sung bằng `python -B test/expanded_catalog_smoke.py --url http://127.0.0.1:18081/Webbanloa --database webloa_redesign_verify --mysql-bin C:\xampp\mysql\bin\mysql.exe`. Script này chỉ đọc dữ liệu. Browser test hỗ trợ nhiều trang và số lượng sản phẩm tăng thêm.
 
 ## Phạm vi triển khai
+
+Trang quản lý có nhóm việc riêng cho đơn mới, yêu cầu trả hàng và chờ hoàn tiền. Nút tiếp theo của đơn đổi theo trạng thái, chuyển khoản cần được xác nhận tiền trước khi bật giao hàng. Sản phẩm tách bộ lọc hết hàng0 và sắp hết1–9, hỗ trợ sắp tồn tăng dần. Form sửa có giá sau giảm trực tiếp và nhập thông số từng hàng. Lịch sử tồn tìm theo tên/mã, lọc ngày và liên kết đơn. Inbox tìm tên, lọc chưa đọc, phân trang và cập nhật tự động giữ nội dung đang soạn.
 
 Luồng thanh toán hỗ trợ COD và chuyển khoản được quản lý đối chiếu thủ công. Trước khi mở public, cần chuẩn bị môi trường có TLS, cookie Secure, backup và monitoring. Runtime local hiện có Tomcat 8.5.96 đã hết hỗ trợ. `build/` và `nbproject/private/` đã được track từ commit gốc, cần rà lại trước khi công khai repo. [Tomcat 8.5 lifecycle](https://tomcat.apache.org/tomcat-85-eol).
 

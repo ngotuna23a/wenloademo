@@ -21,14 +21,17 @@ if (checkoutForm) {
 
     function updateSummary() {
         const selected = selectedInputs.filter(input => input.checked);
-        let total = 0;
+        let total = 0, originalTotal = 0;
         selected.forEach(input => {
             const row = input.closest('[data-item-id]');
             const quantity = Number(row.querySelector('input[type="number"]').value);
             total += Number(row.dataset.price) * quantity;
+            originalTotal += Number(row.dataset.originalPrice) * quantity;
         });
         document.getElementById('selected-count').textContent = String(selected.length);
         document.getElementById('total-amount').textContent = currency.format(total);
+        document.getElementById('original-amount').textContent = currency.format(originalTotal);
+        document.getElementById('saved-amount').textContent = currency.format(originalTotal - total);
         selectAll.checked = selected.length === selectedInputs.length;
         selectAll.indeterminate = selected.length > 0 && selected.length < selectedInputs.length;
         checkoutButton.disabled = isUpdating || selected.length === 0;

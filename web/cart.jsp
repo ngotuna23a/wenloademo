@@ -7,8 +7,11 @@
     }
     List<Product> cart = (List<Product>) request.getAttribute("cart");
     NumberFormat money = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
-    long total = 0;
-    for (Product item : cart) total += (long) item.getPrice() * item.getQuantity();
+    long total = 0, originalTotal = 0;
+    for (Product item : cart) {
+        total += (long) item.getPrice() * item.getQuantity();
+        originalTotal += (long) item.getOriginalPrice() * item.getQuantity();
+    }
     String csrf = Web.html((String) request.getAttribute("csrfToken"));
 %>
 <!DOCTYPE html>
@@ -17,8 +20,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Giỏ hàng — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css?v=cart-rows-1">
-    <script src="scripts/shop.js" defer></script>
+    <link rel="stylesheet" href="styles/shop.css?v=savings-1">
+    <script src="scripts/shop.js?v=savings-1" defer></script>
 </head>
 <body>
 <%@include file="WEB-INF/views/header.jspf"%>
@@ -35,7 +38,7 @@
         <input type="hidden" name="action" value="checkout">
         <section class="cart-items" aria-label="Sản phẩm trong giỏ"><div class="cart-select-all"><label><input type="checkbox" id="select-all" checked> Chọn tất cả (<%=cart.size()%>)</label></div>
             <% for (Product item : cart) { long subtotal = (long) item.getPrice() * item.getQuantity(); %>
-            <article class="cart-item-wrapper" data-item-id="<%=item.getId()%>" data-price="<%=item.getPrice()%>">
+            <article class="cart-item-wrapper" data-item-id="<%=item.getId()%>" data-price="<%=item.getPrice()%>" data-original-price="<%=item.getOriginalPrice()%>">
                 <div class="cart-selection"><label class="sr-only" for="select-<%=item.getId()%>">Chọn <%=Web.html(item.getName())%></label><input id="select-<%=item.getId()%>" type="checkbox" name="selected_items" value="<%=item.getId()%>" checked></div>
                 <a class="cart-product-image" href="products?id=<%=item.getId()%>" tabindex="-1" aria-hidden="true"><img src="<%=Web.image(item.getImageUrl())%>" alt="" width="120" height="120" onerror="this.onerror=null;this.src='images/placeholder.svg';"></a>
                 <div class="cart-product-copy"><p class="eyebrow"><%=Web.html(item.getBrand())%></p><h2><a href="products?id=<%=item.getId()%>"><%=Web.html(item.getName())%></a></h2><% if (item.getDiscountPercent() > 0) { %><div class="promotion-line"><del><%=money.format(item.getOriginalPrice())%></del><span class="discount-badge">−<%=item.getDiscountPercent()%>%</span></div><% } %><p class="cart-unit-price"><%=money.format(item.getPrice())%> / sản phẩm</p></div>
@@ -45,7 +48,7 @@
             </article>
             <% } %>
         </section>
-        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-total"><span>Tổng tiền</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Đặt hàng</button><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
+        <aside class="order-summary"><h2>Tóm tắt giỏ hàng</h2><div class="summary-row"><span>Sản phẩm đã chọn</span><strong id="selected-count"><%=cart.size()%></strong></div><div class="summary-row summary-original"><span>Tổng giá gốc</span><strong id="original-amount"><%=money.format(originalTotal)%></strong></div><div class="summary-row summary-savings"><span>Tiết kiệm</span><strong id="saved-amount"><%=money.format(originalTotal - total)%></strong></div><div class="summary-total"><span>Tổng thanh toán</span><strong id="total-amount"><%=money.format(total)%></strong></div><button type="submit" class="button button-accent checkout-button">Đặt hàng</button><a class="text-link" href="products">Tiếp tục mua sắm</a></aside>
     </form>
     <% for (Product item : cart) { %><form method="POST" action="products" id="remove-<%=item.getId()%>"><input type="hidden" name="csrfToken" value="<%=csrf%>"><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<%=item.getId()%>"></form><% } %>
     <% } %>

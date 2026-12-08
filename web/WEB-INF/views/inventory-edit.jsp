@@ -4,6 +4,7 @@
    Product item = entry.product();
    boolean creating = item.getId() == 0;
    String root = request.getContextPath();
+   boolean stockConflict = Boolean.TRUE.equals(request.getAttribute("stockConflict"));
    boolean keep = Boolean.TRUE.equals(request.getAttribute("keepInput"));
    StringBuilder specText = new StringBuilder();
    for (Map.Entry<String,String> spec : item.getSpecifications().entrySet()) {
@@ -17,25 +18,27 @@
 <%@include file="header.jspf"%>
 <main class="page-shell inventory">
     <%@include file="admin-nav.jspf"%>
-    <div class="inventory-heading"><h1><%=creating ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm"%></h1><a class="button button-secondary" href="<%=root%>/admin/products">Về danh sách</a></div>
+    <div class="inventory-heading"><h1><%=creating ? "Thêm sản phẩm" : "Chỉnh sửa sản phẩm"%></h1><a class="button button-secondary" href="<%=root%>/admin/products?<%=Web.html(Web.managerBack(request.getParameter("back")))%>">Về danh sách</a></div>
     <% if (request.getAttribute("problem") != null) { %><p class="edit-error" role="alert"><%=Web.html((String)request.getAttribute("problem"))%></p>
     <% } else if ("1".equals(request.getParameter("saved"))) { %><p class="notice notice-success" role="status">Đã lưu thay đổi.</p><% } %>
-    <form class="edit-form" action="<%=root%>/admin/products" method="post">
+    <form class="edit-form" action="<%=root%>/admin/products" method="post"><input type="hidden" name="back" value="<%=Web.html(Web.managerBack(request.getParameter("back")))%>">
         <input type="hidden" name="csrfToken" value="<%=Access.csrf(session)%>"><input type="hidden" name="id" value="<%=item.getId()%>">
-        <input type="hidden" name="version" value="<%=Web.html(keep ? request.getParameter("version") : String.valueOf(entry.version()))%>"><input type="hidden" name="originalStock" value="<%=Web.html(keep ? request.getParameter("originalStock") : String.valueOf(item.getStock()))%>">
+        <input type="hidden" name="version" value="<%=Web.html(keep && !stockConflict ? request.getParameter("version") : String.valueOf(entry.version()))%>"><input type="hidden" name="originalStock" value="<%=Web.html(keep && !stockConflict ? request.getParameter("originalStock") : String.valueOf(item.getStock()))%>">
         <section class="edit-sales"><h2>Thông tin bán hàng</h2>
             <label>Tên sản phẩm<input name="name" required maxlength="255" value="<%=Web.html(keep ? request.getParameter("name") : item.getName())%>"></label>
             <div class="edit-pair"><label>Thương hiệu<input name="brand" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("brand") : item.getBrand())%>"></label>
             <label>Danh mục<input name="category" required maxlength="50" value="<%=Web.html(keep ? request.getParameter("category") : item.getCategory())%>"></label></div>
             <div class="edit-pair"><label>Giá gốc (₫)<input type="number" name="price" min="1" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("price") : String.valueOf(item.getOriginalPrice()))%>"></label>
-            <label>Tồn kho<input type="number" name="stock" min="0" max="2147483647" required value="<%=Web.html(keep ? request.getParameter("stock") : String.valueOf(item.getStock()))%>"></label></div>
+            <label>Tồn kho<input type="number" name="stock" min="0" max="2147483647" required value="<%=Web.html(keep && !stockConflict ? request.getParameter("stock") : String.valueOf(item.getStock()))%>"></label></div>
             <label>Lý do điều chỉnh tồn kho<input name="reason" maxlength="255" placeholder="Ví dụ: Nhập hàng đầu kỳ" value="<%=Web.html(keep ? request.getParameter("reason") : "")%>"></label>
             <label>Giảm giá (%)<input type="number" name="discountPercent" min="0" max="100" required value="<%=Web.html(keep && request.getParameter("discountPercent") != null ? request.getParameter("discountPercent") : String.valueOf(item.getDiscountPercent()))%>"><small>Nhập 0 để tắt khuyến mãi.</small></label>
             <label class="active-check"><input type="checkbox" name="active" value="1" <%=(keep ? "1".equals(request.getParameter("active")) : entry.active()) ? "checked" : ""%>> Đang bán trên cửa hàng</label>
+            <div class="price-preview"><span>Giá sau giảm</span><output data-price-preview aria-live="polite"></output></div>
         </section>
         <section class="edit-content"><h2>Nội dung sản phẩm</h2>
             <label>Mô tả<textarea name="description" maxlength="4000" rows="8"><%=Web.html(keep ? request.getParameter("description") : item.getDescription())%></textarea></label>
-            <label>Thông số kỹ thuật<textarea name="specs" rows="10" maxlength="6000"><%=Web.html(keep ? request.getParameter("specs") : specs)%></textarea><small>Mỗi dòng gồm tên thông số, dấu hai chấm và giá trị.</small></label>
+            <label data-specs-fallback>Thông số kỹ thuật<textarea name="specs" rows="10" maxlength="6000"><%=Web.html(keep ? request.getParameter("specs") : specs)%></textarea><small>Mỗi dòng gồm tên thông số, dấu hai chấm và giá trị.</small></label>
+            <div data-specs-editor hidden><h3>Thông số kỹ thuật</h3><div data-specs-rows></div><button class="button button-secondary" type="button" data-add-spec>Thêm thông số</button></div>
             <% if (!item.getSourceUrl().isBlank()) { %><a class="text-link" href="<%=Web.html(item.getSourceUrl())%>" target="_blank" rel="noopener noreferrer">Đối chiếu nguồn hãng</a><% } %>
         </section>
         <section class="edit-gallery"><h2>Ảnh sản phẩm</h2><p>Ảnh đầu tiên là ảnh bìa trên danh sách.</p>
@@ -47,6 +50,6 @@
                 <button class="button button-dark" type="button" id="add-asset">Thêm ảnh</button></div>
             </div>
         </section>
-        <div class="edit-actions"><a class="button button-secondary" href="<%=root%>/admin/products">Hủy chỉnh sửa</a><button class="button button-accent" type="submit"><%=creating ? "Tạo sản phẩm" : "Lưu thay đổi"%></button></div>
+        <div class="edit-actions"><a class="button button-secondary" href="<%=root%>/admin/products?<%=Web.html(Web.managerBack(request.getParameter("back")))%>">Hủy chỉnh sửa</a><button class="button button-accent" type="submit"><%=creating ? "Tạo sản phẩm" : "Lưu thay đổi"%></button></div>
     </form>
 </main><%@include file="footer.jspf"%></body></html>

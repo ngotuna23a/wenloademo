@@ -19,6 +19,21 @@ public final class Web {
         return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
     }
 
+    /** Only list filters can travel through edit forms and return links. */
+    public static String managerBack(String value) {
+        if (value == null || value.length() > 3000) return "";
+        StringBuilder result = new StringBuilder();
+        try {
+            for (String pair : value.split("&")) {
+                String[] parts = pair.split("=", 2);
+                if (!java.util.Set.of("q", "state", "stock", "sort", "page", "status", "from", "to", "phone", "return_pending", "work").contains(parts[0])) continue;
+                if (result.length() > 0) result.append('&');
+                result.append(parts[0]).append('=').append(query(java.net.URLDecoder.decode(parts.length == 2 ? parts[1] : "", StandardCharsets.UTF_8)));
+            }
+        } catch (IllegalArgumentException invalid) { return ""; }
+        return result.toString();
+    }
+
     public static String image(String value) {
         // Catalog images are local assets only; never emit arbitrary URL schemes.
         if (value != null && value.matches("images/[a-zA-Z0-9_-]+\\.(jpg|jpeg|png|webp|svg)")) {

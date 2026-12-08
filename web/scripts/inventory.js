@@ -84,3 +84,51 @@
     document.querySelector('#gallery-paths').hidden = true;
     editor.hidden = false;
 })();
+(() => {
+    const form = document.querySelector('.edit-form');
+    if (!form) return;
+    const money = new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'});
+    function price() {
+        const original = Number(form.elements.price.value);
+        const discount = Number(form.elements.discountPercent.value);
+        form.querySelector('[data-price-preview]').textContent = form.elements.price.validity.valid && form.elements.discountPercent.validity.valid
+            ? money.format(Math.floor(original * (100 - discount) / 100)) : 'Kiểm tra giá và mức giảm';
+    }
+    form.elements.price.addEventListener('input', price);
+    form.elements.discountPercent.addEventListener('input', price);
+    price();
+    const source = form.elements.specs;
+    const editor = form.querySelector('[data-specs-editor]');
+    const rows = editor.querySelector('[data-specs-rows]');
+    const values = source.value.split(/\r?\n/).filter(Boolean).map(line => {
+        const split = line.indexOf(':');
+        return split > 0 ? [line.slice(0, split).trim(), line.slice(split + 1).trim()] : null;
+    });
+    if (values.some(value => !value)) return;
+    function sync() {
+        source.value = [...rows.children].map(row => [...row.querySelectorAll('input')].map(input => input.value.trim()).join(': ')).join('\n');
+        rows.querySelector('input')?.setCustomValidity(source.value.length > 6000 ? 'Thông số tối đa 6000 ký tự.' : '');
+    }
+    function add(value = ['', '']) {
+        const row = document.createElement('div'); row.className = 'spec-editor-row';
+        ['Tên thông số', 'Giá trị'].forEach((text, index) => {
+            const label = document.createElement('label'); label.textContent = text;
+            const input = document.createElement('input'); input.required = true; input.value = value[index]; input.maxLength = 6000;
+            if (index === 0) input.pattern = '[^:]+';
+            input.addEventListener('input', sync); label.append(input); row.append(label);
+        });
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'button spec-remove'; remove.textContent = 'Xóa';
+        remove.onclick = () => { row.remove(); if (!rows.children.length) add(); sync(); };
+        row.append(remove); rows.append(row);
+    }
+    values.forEach(value => add(value));
+    if (!values.length) add();
+    editor.querySelector('[data-add-spec]').onclick = () => { add(); rows.lastElementChild.querySelector('input').focus(); };
+    form.addEventListener('submit', event => {
+        sync();
+        if (source.value.length > 6000) { event.preventDefault(); alert('Thông số tối đa 6000 ký tự.'); }
+    });
+    source.required = false;
+    form.querySelector('[data-specs-fallback]').hidden = true;
+    editor.hidden = false;
+})();

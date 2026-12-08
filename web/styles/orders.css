@@ -306,6 +306,11 @@
 .orders-page .order-status[data-status=SHIPPING] { color: #355c96; background: #edf3fc; border-color: #d6e2f4; }
 .orders-page .order-status[data-status=COMPLETED] { color: #26714d; background: #edf8f1; border-color: #cfe7d9; }
 .orders-page .order-status[data-status=CANCELLED] { color: #8c5954; background: #fbefed; border-color: #ecd9d5; }
+.orders-page .order-status[data-status=RETURNED] { color: #755296; background: #f4eef9; border-color: #e1d4ee; white-space: normal; }
+.order-return-note { margin: -6px 0 22px; }
+.return-badge { display: inline-flex; padding: 5px 9px; border: 1px solid #dce3ee; border-radius: 6px; font-size: 12px; line-height: 1.5; }
+.order-return-note [data-return=REJECTED] { background: #fbefed; color: #994b44; border-color: #e9d1cc; }
+.order-return-note [data-return=REQUESTED] { background: #fff6e5; color: #926017; border-color: #eddbb5; }
 .orders-page .button,
 .checkout-page .button {
     gap: 8px;
@@ -331,6 +336,13 @@
 .orders-page .button-danger:hover { background: #fbe6e2; border-color: #cc8c85; }
 .orders-page .order-actions { gap: 12px; align-items: start; }
 .orders-page .order-cancel summary { min-height: 46px; padding: 12px 18px; font-weight: 600; }
+.orders-page .manager-cancel { margin-top: 20px; border-color: #e4bcb7; overflow: hidden; }
+.orders-page .manager-cancel summary { display: flex; justify-content: center; list-style: none; border-radius: 8px; }
+.manager-cancel summary::-webkit-details-marker { display: none; }
+.orders-page .manager-cancel .button-danger { width: 100%; background: #be302b; border-color: #be302b; color: #fff; }
+.orders-page .manager-cancel .button-danger:hover { background: #a52622; border-color: #a52622; }
+.orders-page .manager-cancel form { padding: 16px; gap: 12px; }
+.orders-page .manager-cancel label { margin: 0; }
 .orders-page input,
 .orders-page select,
 .orders-page textarea,
@@ -359,6 +371,7 @@
 .order-payment > p { font-size: 14px; color: #536176; line-height: 1.7; }
 .payment-state { display: inline-flex; align-items: center; min-height: 30px; margin-top: 10px; padding: 5px 10px; border-radius: 6px; background: #fff5de; color: #956117; font-size: 12px; font-weight: 650; }
 .payment-state[data-payment=PAID] { background: #eaf6ee; color: #26714d; }
+.payment-state[data-payment=REFUNDED] { background: #f4eef9; color: #755296; }
 .bank-details,
 .checkout-bank-details { display: grid; gap: 12px; margin: 20px 0; padding: 18px; border: 1px solid #dce4ef; border-radius: 10px; background: #f7f9fc; }
 .bank-details > div,
@@ -396,6 +409,7 @@
 .bank-checkout { margin-top: 18px; }
 .checkout-page .checkout-estimate { margin-top: 22px; }
 .checkout-page .order-recap { position: sticky; top: 20px; }
+.checkout-page .order-savings { color: #26714d; background: #eef7ef; border-radius: 8px; padding-inline: 12px; }
 @media (max-width: 1100px) {
     .orders-page .order-filters,
     .orders-page.manager-orders .order-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -425,3 +439,10 @@
     .checkout-bank-details > div { grid-template-columns: 90px minmax(0, 1fr); gap: 10px; }
     .checkout-page .order-recap { position: static; }
 }
+.payment-deadline, .refund-receipt { padding: 16px; margin-top: 18px; border-radius: 12px; background: #f4f7fc; border: 1px solid #dce3ee; overflow-wrap: anywhere; }
+.payment-deadline { display: grid; gap: 8px; }
+.payment-deadline small { color: #5e6b80; line-height: 1.6; }
+.order-savings { color: #26734a; }
+.payment-waiting { display: grid; gap: 5px; color: #8b500d; background: #fff4d9; border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-top: 8px; }
+.return-receiving { margin-block: 24px; }
+.return-receiving input[type=number] { min-height: 46px; width: 100%; border: 1px solid #cbd6e4; border-radius: 8px; padding: 10px 14px; }

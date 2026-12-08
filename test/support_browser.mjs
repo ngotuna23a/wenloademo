@@ -101,6 +101,7 @@ try {
     await evaluate(guest, 'document.querySelector("[data-support-close]").click(); document.querySelector(".support-launch").click()');
     await until(guest, 'document.querySelectorAll(".support-message").length === 1');
     console.log('PASS guest sends safe text and reopens history');
+    await evaluate(guest, 'document.querySelector("[data-support-close]").click()');
 
     const manager = await page();
     await viewport(manager, 1280);
@@ -119,7 +120,13 @@ try {
     assert.ok(await evaluate(manager, 'document.documentElement.scrollWidth <= innerWidth + 1'));
     await shot(manager, 'manager-chat-mobile');
     await send('Page.bringToFront', {}, guest);
+    await until(guest, '!document.querySelector("[data-support-unread]").hidden && document.querySelector("[data-support-unread]").textContent === "1"');
+    assert.equal(await evaluate(guest, 'fetch("support?summary=1").then(r=>r.json()).then(data=>data.unread)'), 1);
+    await navigate(guest, '/products?id=1');
+    await until(guest, '!document.querySelector("[data-support-unread]").hidden');
+    await evaluate(guest, 'document.querySelector(".support-launch").click()');
     await until(guest, 'Array.from(document.querySelectorAll(".support-message p")).some(p => p.textContent === ' + JSON.stringify(reply) + ')');
+    await until(guest, 'document.querySelector("[data-support-unread]").hidden');
     await shot(guest, 'guest-reply-mobile');
     console.log('PASS independent manager reply reaches guest through polling and both render safe text');
 

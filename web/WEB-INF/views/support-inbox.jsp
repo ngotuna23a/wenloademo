@@ -4,15 +4,16 @@
    int chatPage=(Integer)request.getAttribute("chatPage"); %>
 <!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tin nhắn khách hàng · TUNA SHOP</title><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/shop.css"><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/support.css">
-<script src="<%=request.getContextPath()%>/scripts/support.js" defer></script></head><body>
+<script src="<%=request.getContextPath()%>/scripts/support.js?v=inbox-2" defer></script></head><body>
 <%@include file="header.jspf"%><main class="page-shell management-page"><%@include file="admin-nav.jspf"%>
 <div class="management-title"><h1>Tin nhắn khách hàng</h1><p class="muted">Chọn hội thoại để đọc và phản hồi khách hàng.</p></div>
 <div class="support-workspace">
-<section class="support-inbox" aria-label="Danh sách hội thoại"><a class="support-refresh" href="?page=<%=chatPage%>">Làm mới danh sách</a>
+<form class="inbox-filters" data-inbox-filters method="get"><label>Tìm khách hàng<input name="q" type="search" maxlength="100" value="<%=Web.html(request.getParameter("q"))%>" placeholder="Tên khách hàng"></label><label class="inbox-unread"><input name="unread" type="checkbox" value="1" <%="1".equals(request.getParameter("unread")) ? "checked" : ""%>> Chưa đọc</label><button class="button" type="submit">Tìm</button><a class="button" data-inbox-reset href="<%=request.getContextPath()%>/admin/chat">Xóa bộ lọc</a></form>
+<section class="support-inbox" aria-label="Danh sách hội thoại" data-support-inbox data-page="<%=chatPage%>"><p class="support-live" data-inbox-status role="status">Tự động cập nhật tin nhắn</p><div data-support-contacts>
 <% for (ChatDAO.Conversation conversation : conversations) { %>
 <button type="button" class="support-contact" data-support-contact="<%=conversation.id()%>"><span><strong><%=Web.html(conversation.name())%></strong><% if(conversation.unread()>0) { %><b class="support-count"><%=conversation.unread()%> chưa đọc</b><% } %></span><p><%=Web.html(conversation.preview())%></p><small><%=Web.html(conversation.time())%></small></button>
 <% } if(conversations.isEmpty()) { %><p class="support-empty">Chưa có tin nhắn khách hàng.</p><% } %>
-<nav class="support-pages" aria-label="Trang hội thoại"><% if(chatPage>1) { %><a class="button" href="?page=<%=chatPage-1%>">Trước</a><% } %><span>Trang <%=chatPage%></span><% if(Boolean.TRUE.equals(request.getAttribute("chatMore"))) { %><a class="button" href="?page=<%=chatPage+1%>">Tiếp</a><% } %></nav></section>
+</div><nav class="support-pages" aria-label="Trang hội thoại"><% if(chatPage>1) { %><a class="button" href="?page=<%=chatPage-1%>">Trước</a><% } %><span>Trang <%=chatPage%></span><a class="button" data-inbox-next href="?page=<%=chatPage+1%>" <%=Boolean.TRUE.equals(request.getAttribute("chatMore")) ? "" : "hidden"%>>Tiếp</a></nav></section>
 <section class="support-panel support-admin" data-support data-endpoint="<%=request.getContextPath()%>/admin/chat?format=json" data-role="ADMIN" data-csrf="<%=Web.html(util.Access.csrf(session))%>" aria-label="Chi tiết hội thoại">
 <header class="support-heading"><strong data-support-title>Chọn một hội thoại</strong></header>
 <button type="button" class="support-older" data-support-older hidden>Tải tin nhắn trước</button>

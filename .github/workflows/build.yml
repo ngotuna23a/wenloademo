@@ -1,0 +1,24 @@
+name: Java build and regression
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Servlet API
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/ci-api/lib | Out-Null
+          Invoke-WebRequest 'https://repo.maven.apache.org/maven2/javax/servlet/javax.servlet-api/4.0.1/javax.servlet-api-4.0.1.jar' -OutFile build/ci-api/lib/servlet-api.jar
+      - name: Regression tests
+        shell: pwsh
+        run: ./scripts/test.ps1 -TomcatHome build/ci-api
+      - name: Build WAR
+        shell: pwsh
+        run: ./scripts/build.ps1 -TomcatHome build/ci-api

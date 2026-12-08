@@ -48,6 +48,7 @@ public final class ReturnServlet extends HttpServlet {
         } catch (IllegalArgumentException invalid) { response.sendError(400); return; }
         Account account = Access.current(request);
         String target = request.getContextPath() + (account.isAdmin() ? "/admin/orders?id=" : "/orders?id=") + id;
+        if (account.isAdmin()) target += "&back=" + util.Web.query(util.Web.managerBack(request.getParameter("back")));
         try {
             if (orders.read(account.isAdmin() ? null : account.getId(), id).isEmpty()) {
                 response.sendError(404);
@@ -63,6 +64,16 @@ public final class ReturnServlet extends HttpServlet {
                     ReturnDAO.Status decision = "approve".equals(action) ? ReturnDAO.Status.APPROVED : ReturnDAO.Status.REJECTED;
                     returns.decide(id, account.getId(), decision, request.getParameter("response"));
                     message = decision.label + " cho đơn TS-" + id + ".";
+                } else if (account.isAdmin() && "receive".equals(action)) {
+                    java.util.Map<Integer,Integer> quantities = new java.util.LinkedHashMap<>();
+                    for (String name : request.getParameterMap().keySet()) {
+                        if (name.startsWith("restock_")) {
+                            if (request.getParameterValues(name).length != 1) throw new IllegalArgumentException("Số lượng bị trùng.");
+                            quantities.put(Integer.parseInt(name.substring(8)), Integer.parseInt(request.getParameter(name)));
+                        }
+                    }
+                    new model.ReturnReceivingDAO().receive(id, account.getId(), quantities, request.getParameter("note"));
+                    message = "Đã ghi nhận hàng trả và số lượng nhập kho cho đơn TS-" + id + ".";
                 } else { response.sendError(400); return; }
                 synchronized (request.getSession()) {
                     request.getSession().setAttribute("orderFlashId", id);

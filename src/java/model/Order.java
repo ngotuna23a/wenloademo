@@ -11,10 +11,18 @@ import java.util.UUID;
 
 public record Order(long id, String recipient, String phone, String address, Status status,
                     long total, Timestamp createdAt, List<Line> items, PaymentMethod paymentMethod,
-                    PaymentStatus paymentStatus, Timestamp receivedAt) {
+                    PaymentStatus paymentStatus, Timestamp receivedAt, Timestamp paymentDueAt) {
     public static final ZoneId SHOP_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     public static final LocalDate MIN_FILTER_DATE = LocalDate.of(2026, 1, 1);
     public static LocalDate today() { return LocalDate.now(SHOP_ZONE); }
+    public Order(long id, String recipient, String phone, String address, Status status,
+            long total, Timestamp createdAt, List<Line> items, PaymentMethod method,
+            PaymentStatus payment, Timestamp receivedAt) {
+        this(id, recipient, phone, address, status, total, createdAt, items, method, payment, receivedAt, null);
+    }
+    public boolean hasOriginalPrices() { return !items.isEmpty() && items.stream().allMatch(line -> line.originalPrice() >= 0); }
+    public long originalTotal() { return items.stream().mapToLong(Line::originalSubtotal).sum(); }
+    public long savings() { return originalTotal() - total; }
     public Order(long id, String recipient, String phone, String address, Status status,
             long total, Timestamp createdAt, List<Line> items) {
         this(id, recipient, phone, address, status, total, createdAt, items, PaymentMethod.COD,
@@ -30,7 +38,7 @@ public record Order(long id, String recipient, String phone, String address, Sta
         PaymentMethod(String label) { this.label = label; }
     }
     public enum PaymentStatus {
-        UNPAID("Chưa thanh toán"), PAID("Đã thanh toán"), REFUND_PENDING("Chờ hoàn tiền");
+        UNPAID("Chưa thanh toán"), PAID("Đã thanh toán"), REFUND_PENDING("Chờ hoàn tiền"), REFUNDED("Đã hoàn tiền");
         public final String label;
         PaymentStatus(String label) { this.label = label; }
     }
@@ -51,7 +59,7 @@ public record Order(long id, String recipient, String phone, String address, Sta
 
     public enum Status {
         PENDING("Chờ xác nhận"), CONFIRMED("Đã xác nhận"), SHIPPING("Đang giao"),
-        COMPLETED("Hoàn tất"), CANCELLED("Đã hủy");
+        COMPLETED("Hoàn tất"), CANCELLED("Đã hủy"), RETURNED("Trả hàng/hoàn tiền");
 
         public final String label;
         Status(String label) { this.label = label; }
@@ -66,8 +74,10 @@ public record Order(long id, String recipient, String phone, String address, Sta
         }
     }
 
-    public record Line(int id, String name, int price, int quantity) implements Serializable {
+    public record Line(int id, String name, int price, int quantity, int originalPrice) implements Serializable {
+        public Line(int id, String name, int price, int quantity) { this(id, name, price, quantity, price); }
         public long subtotal() { return (long) price * quantity; }
+        public long originalSubtotal() { return (long) (originalPrice < 0 ? price : originalPrice) * quantity; }
     }
 
     public record Draft(String key, List<Line> lines, boolean buyNow) implements Serializable {
@@ -76,7 +86,7 @@ public record Order(long id, String recipient, String phone, String address, Sta
             lines = List.copyOf(lines);
             Set<Integer> ids = new HashSet<>();
             for (Line line : lines) {
-                if (line.id() <= 0 || line.price() < 0 || line.quantity() < 1 || line.quantity() > Product.MAX_QUANTITY || !ids.add(line.id()))
+                if (line.id() <= 0 || line.price() < 0 || line.originalPrice() < line.price() || line.quantity() < 1 || line.quantity() > Product.MAX_QUANTITY || !ids.add(line.id()))
                     throw new IllegalArgumentException("Sản phẩm hoặc số lượng không hợp lệ.");
             }
         }
@@ -84,6 +94,8 @@ public record Order(long id, String recipient, String phone, String address, Sta
         public Draft(List<Line> items) { this(UUID.randomUUID().toString(), items, false); }
         public Draft(List<Line> items, boolean buyNow) { this(UUID.randomUUID().toString(), items, buyNow); }
         public long total() { return lines.stream().mapToLong(Line::subtotal).sum(); }
+        public long originalTotal() { return lines.stream().mapToLong(Line::originalSubtotal).sum(); }
+        public long savings() { return originalTotal() - total(); }
     }
 
     public record Delivery(String recipient, String phone, String address) {

@@ -50,6 +50,12 @@ public final class OrderServlet extends HttpServlet {
             if (pendingReturn != null && (!user.isAdmin() || !"1".equals(pendingReturn)))
                 throw new IllegalArgumentException();
             boolean returnPending = pendingReturn != null;
+            String work = req.getParameter("work") == null ? "" : req.getParameter("work");
+            if (!work.isEmpty()) {
+                if (!user.isAdmin()) throw new IllegalArgumentException();
+                OrderDAO.workCondition(work);
+            }
+            req.setAttribute("work", work);
             req.setAttribute("returnPending", returnPending);
             List<Order> list;
             if (id == null) {
@@ -57,7 +63,7 @@ public final class OrderServlet extends HttpServlet {
                 Order.Filter filter = new Order.Filter(state == null || state.isBlank() ? null : Order.Status.valueOf(state),
                         date(req.getParameter("from")), date(req.getParameter("to")), user.isAdmin() ? req.getParameter("phone") : "");
                 String number = req.getParameter("page");
-                Order.Page page = orders.page(customer, filter, number == null ? 1 : Integer.parseInt(number), returnPending);
+                Order.Page page = orders.page(customer, filter, number == null ? 1 : Integer.parseInt(number), returnPending, work);
                 req.setAttribute("page", page);
                 list = page.rows();
             } else list = orders.read(customer, id);
@@ -76,7 +82,9 @@ public final class OrderServlet extends HttpServlet {
                 req.setAttribute("order", list.get(0));
                 req.setAttribute("events", orders.timeline(id, customer));
                 req.setAttribute("bankSettings", payments.read());
+                req.setAttribute("refundConfirmation", orders.refund(id));
                 req.setAttribute("returnRequest", new ReturnDAO().find(id, customer));
+                if (user.isAdmin()) req.setAttribute("returnReceipt", new ReturnReceivingDAO().find(id));
                 req.setAttribute("returnEligible", !user.isAdmin() && new ReturnDAO().eligible(id, user.getId()));
                 HttpSession session = req.getSession();
                 synchronized (session) {
@@ -126,12 +134,15 @@ public final class OrderServlet extends HttpServlet {
                     if ("payment".equals(req.getParameter("action"))) {
                         orders.confirmBankPayment(id, Access.current(req).getId());
                         flash(req.getSession(), id, "Đã xác nhận nhận chuyển khoản cho đơn TS-" + id + ".");
+                    } else if ("refund".equals(req.getParameter("action"))) {
+                        orders.confirmRefund(id, Access.current(req).getId(), req.getParameter("note"));
+                        flash(req.getSession(), id, "Đã xác nhận hoàn tiền cho đơn TS-" + id + ".");
                     } else {
                         if (req.getParameter("status") == null) throw new IllegalArgumentException();
                         orders.transition(id, Order.Status.valueOf(req.getParameter("status")), Access.current(req).getId(), true, req.getParameter("note"));
                         flash(req.getSession(), id, "Đã cập nhật trạng thái đơn TS-" + id + ".");
                     }
-                    res.sendRedirect(req.getContextPath() + "/admin/orders?id=" + id);
+                    res.sendRedirect(req.getContextPath() + "/admin/orders?id=" + id + "&back=" + util.Web.query(util.Web.managerBack(req.getParameter("back"))));
                     break;
                 case "/orders":
                     customerAction(req, res);
@@ -219,6 +230,7 @@ public final class OrderServlet extends HttpServlet {
         req.setAttribute("draft", draft);
         req.setAttribute("estimatedFrom", Order.today().plusDays(3));
         req.setAttribute("estimatedTo", Order.today().plusDays(5));
+        req.setAttribute("paymentHours", OrderDAO.paymentHours());
         try {
             req.setAttribute("deliveryProfile", profiles.find(Access.current(req).getId()));
             req.setAttribute("bankSettings", payments.read());

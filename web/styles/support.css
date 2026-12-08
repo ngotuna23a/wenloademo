@@ -7,6 +7,7 @@
 }
 
 .support-launch {
+    position: relative;
     border: 0;
     border-radius: 30px;
     background: #263e61;
@@ -18,6 +19,7 @@
     box-shadow: 0 4px 20px #17203330;
     cursor: pointer;
 }
+.support-launch .support-unread { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; min-width: 23px; height: 23px; padding: 0 4px; margin: 0; border: 2px solid #fff; border-radius: 20px; background: #ce302b; color: #fff; font-size: 11px; font-weight: 750; }
 
 .support-launch span,.support-count {
     background: #c7ef56;
@@ -391,3 +393,11 @@
         font-size: 16px;
     }
 }
+.admin-unread { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 20px; background: #c62e34; color: white; font: 700 12px/1 sans-serif; }
+.admin-unread[hidden], [data-inbox-next][hidden] { display: none; }
+.header-chat { display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: 44px; padding: 10px 14px; border: 1px solid #dce3ee; border-radius: 12px; white-space: nowrap; font-weight: 700; }
+.support-live { margin: 0; padding: 16px; color: #5c6b80; font-size: 13px; }
+.inbox-filters { grid-column:1 / -1; display:flex; align-items:end; flex-wrap:wrap; gap:14px; background:#fff; padding:20px; border:1px solid #dce3ed; border-radius:14px; }
+.inbox-filters label { display:grid; gap:8px; font-size:14px; font-weight:650; }
+.inbox-filters input[type=search] { min-height:46px; padding:12px; border:1px solid #cbd5e3; border-radius:10px; max-width:100%; }
+.inbox-filters .inbox-unread { display:flex; align-items:center; min-height:46px; }

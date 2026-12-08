@@ -6,6 +6,7 @@ import argparse
 import http.cookiejar
 import json
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -36,8 +37,11 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--url", required=True)
 parser.add_argument("--disposable-db", action="store_true", required=True)
 args = parser.parse_args()
+if args.url.rstrip('/') != 'http://127.0.0.1:18081/Webbanloa':
+    raise SystemExit('Use the disposable shop on port 18081')
 guest, other, manager = (Client(args.url.rstrip("/")) for _ in range(3))
 token = guest.token()
+assert json.loads(guest.request('/support?summary=1')[1]) == {'unread': 0}
 assert json.loads(guest.request("/support")[1])["messages"] == []
 key = str(uuid.uuid4())
 payload = '<script>alert("chat")</script>\nTư vấn loa giúp tôi 😀'
@@ -66,10 +70,17 @@ assert json.loads(manager.request(path)[1])["unread"] == 0
 assert manager.request(path, dict(action="send", body="Chào bạn, cửa hàng đã nhận tin nhắn.", requestKey=str(uuid.uuid4()), csrfToken=manager_token))[0] == 200
 history = json.loads(guest.request("/support")[1])
 assert len(history["messages"]) == 2 and history["unread"] == 1
+assert json.loads(guest.request('/support?summary=1')[1]) == {'unread': 1}
+assert json.loads(guest.request('/support?summary=1')[1]) == {'unread': 1}
+assert json.loads(other.request(f'/support?summary=1&conversation={conversation}')[1]) == {'unread': 0}
 assert history["messages"][-1]["role"] == "ADMIN"
 assert guest.request("/support", dict(action="read", through=history["messages"][-1]["id"], csrfToken=token))[0] == 200
 assert json.loads(guest.request("/support")[1])["unread"] == 0
+assert json.loads(guest.request('/support?summary=1')[1]) == {'unread': 0}
 assert json.loads(other.request("/support")[1])["messages"] == []
 assert manager.request("/admin/chat?format=json&conversation=9223372036854775807")[0] == 404
 assert manager.request("/admin/chat?page=9223372036854775807")[0] == 400
+subprocess.run([r'C:\xampp\mysql\bin\mysql.exe', '--no-defaults', '--protocol=TCP', '--host=127.0.0.1',
+                '--port=13316', '--user=root', 'webloa_redesign_verify', '-e',
+                'DELETE FROM support_conversations WHERE id=' + str(conversation) + ' AND customer_id IS NULL'], check=True)
 print("SUPPORT_CHAT_SMOKE_PASS")

@@ -48,13 +48,22 @@ def main():
             order = int(sql("INSERT INTO orders(customer_id,request_key,recipient,phone,address,status,total) "
                             + f"VALUES({customer},UUID(),'Fixture','0900000000','Fixture','{state}',{total}); SELECT LAST_INSERT_ID();"))
             if state == "COMPLETED":
-                sql(f"INSERT INTO order_items VALUES({order},{product},'{marker}',123456,2)")
+                sql(f"INSERT INTO order_items(order_id,product_id,product_name,unit_price,quantity) VALUES({order},{product},'{marker}',123456,2)")
         status, page = request("/admin/dashboard")
         assert status == 200 and marker in page and 'class="revenue-chart"' in page
+        chart = re.search(r'<ul class="revenue-chart">(.*?)</ul>', page, re.S).group(1)
+        assert chart.count('<li>') == 7
+        sql("INSERT INTO orders(customer_id,request_key,recipient,phone,address,status,total,created_at) "
+            + f"VALUES({customer},UUID(),'Fixture','0900000000','Fixture','COMPLETED',778899,CURRENT_DATE-INTERVAL 7 DAY)")
+        status, page = request("/admin/dashboard")
+        assert status == 200
+        assert re.search(r'<ul class="revenue-chart">(.*?)</ul>', page, re.S).group(1) == chart
         metrics = {key:int(value) for key,value in re.findall(r'data-metric="([^"]+)" data-value="(\d+)"', page)}
-        query = ("SELECT (SELECT COUNT(*) FROM orders WHERE status='PENDING'),"
+        query = ("SELECT (SELECT COUNT(*) FROM orders WHERE status='PENDING' OR payment_status='REFUND_PENDING' OR EXISTS "
+                 "(SELECT 1 FROM order_returns r WHERE r.order_id=orders.id AND r.status='REQUESTED') OR EXISTS "
+                 "(SELECT 1 FROM return_receipts rr WHERE rr.order_id=orders.id AND rr.received_at IS NULL)),"
                  "(SELECT COALESCE(SUM(total),0) FROM orders WHERE status='COMPLETED'),"
-                 "(SELECT COUNT(*) FROM products WHERE active=TRUE AND stock<=5),"
+                 "(SELECT COUNT(*) FROM products WHERE active=TRUE AND stock BETWEEN 1 AND 9),"
                  "(SELECT COUNT(*) FROM products WHERE active=TRUE)")
         result = subprocess.run([args.mysql_bin,"--no-defaults","--protocol=TCP","--host=127.0.0.1",
                                  "--port=13316","--user=root","--batch","--skip-column-names",

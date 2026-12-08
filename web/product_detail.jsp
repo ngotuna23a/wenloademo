@@ -21,7 +21,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><%=Web.html(product.getName())%> — TUNA SHOP</title>
-    <link rel="stylesheet" href="styles/shop.css">
+    <link rel="stylesheet" href="styles/shop.css?v=detail-2">
     <link rel="stylesheet" href="styles/gallery.css">
     <script src="scripts/shop.js?v=promotions-1" defer></script>
     <script src="scripts/gallery.js" defer></script>
@@ -74,19 +74,19 @@
                 <div class="buy-buttons"><button class="button button-outline add-to-cart-btn" name="action" value="add" type="submit">Thêm vào giỏ hàng</button><button class="button button-accent" name="action" value="buy" type="submit">Mua ngay</button></div>
                 <% } else { %><button class="button button-dark" type="submit" disabled>Hết hàng</button><% } %>
             </form>
-            <% if (!specs.isEmpty()) { %>
-            <section class="detail-specs"><h2>Thông số kỹ thuật</h2>
-                <dl><% for (java.util.Map.Entry<String, String> spec : specs.entrySet()) { %>
-                    <div><dt><%=Web.html(spec.getKey())%></dt><dd><%=Web.html(spec.getValue())%></dd></div>
-                <% } %></dl>
-            </section>
-            <% } %>
         </div>
     </section>
     <section class="product-description" aria-labelledby="description-title">
         <h2 id="description-title">Mô tả sản phẩm</h2>
         <% for (String paragraph : product.getDescription().split("\\R\\s*\\R")) { %><p><%=Web.html(paragraph)%></p><% } %>
     </section>
+    <% if (!specs.isEmpty()) { %>
+    <section class="detail-specs detail-specs-full"><h2>Thông số kỹ thuật</h2>
+        <dl><% for (java.util.Map.Entry<String, String> spec : specs.entrySet()) { %>
+            <div><dt><%=Web.html(spec.getKey())%></dt><dd><%=Web.html(spec.getValue())%></dd></div>
+        <% } %></dl>
+    </section>
+    <% } %>
     <% java.util.List<Product> related = (java.util.List<Product>)request.getAttribute("related");
        if (related != null && !related.isEmpty()) { %>
     <section class="popular-section" aria-labelledby="related-title">

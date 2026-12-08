@@ -45,11 +45,34 @@ public final class ChatServlet extends HttpServlet {
     }
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         try {
+            String search = req.getParameter("q") == null ? "" : req.getParameter("q").strip();
+            String unread = req.getParameter("unread");
+            if(search.length()>100 || unread != null && !unread.equals("1")) throw new IllegalArgumentException();
+            if (admin(req) && ("1".equals(req.getParameter("inbox")) || "1".equals(req.getParameter("summary")))) {
+                res.setContentType("application/json;charset=UTF-8");
+                StringBuilder json = new StringBuilder("{\"unread\":" + chats.inboxUnread());
+                if ("1".equals(req.getParameter("inbox"))) {
+                    long page = number(req.getParameter("page"), 1);
+                    if (page > 1000000) throw new IllegalArgumentException();
+                    List<ChatDAO.Conversation> inbox = chats.inbox((int)page, search, unread != null);
+                    json.append(",\"more\":").append(inbox.size() > 20).append(",\"items\":[");
+                    for (int i = 0; i < Math.min(20, inbox.size()); i++) {
+                        ChatDAO.Conversation item = inbox.get(i);
+                        if (i > 0) json.append(',');
+                        json.append("{\"id\":").append(item.id()).append(",\"name\":").append(quote(item.name()))
+                                .append(",\"preview\":").append(quote(item.preview() == null ? "" : item.preview()))
+                                .append(",\"time\":").append(quote(item.time())).append(",\"unread\":").append(item.unread()).append('}');
+                    }
+                    json.append(']');
+                }
+                res.getWriter().write(json.append('}').toString());
+                return;
+            }
             if (admin(req) && !"json".equals(req.getParameter("format"))) {
                 long requestedPage = number(req.getParameter("page"), 1);
                 if (requestedPage > 1000000) throw new IllegalArgumentException();
                 int page = (int) requestedPage;
-                List<ChatDAO.Conversation> inbox = chats.inbox(page);
+                List<ChatDAO.Conversation> inbox = chats.inbox(page, search, unread != null);
                 req.setAttribute("chatMore", inbox.size() > 20);
                 req.setAttribute("chatInbox", inbox.subList(0, Math.min(20, inbox.size())));
                 req.setAttribute("chatPage", page);
@@ -57,6 +80,11 @@ public final class ChatServlet extends HttpServlet {
                 return;
             }
             Long id = conversation(req, Access.current(req));
+            if ("1".equals(req.getParameter("summary"))) {
+                res.setContentType("application/json;charset=UTF-8");
+                res.getWriter().write("{\"unread\":" + (id == null ? 0 : chats.unread(id, admin(req))) + "}");
+                return;
+            }
             ChatDAO.History history = id == null ? new ChatDAO.History(0, List.of(), 0, false)
                     : chats.history(id, admin(req), number(req.getParameter("before"), 0));
             if (history == null) { error(res, 404, "Không tìm thấy hội thoại."); return; }

@@ -1,8 +1,8 @@
 <%@page pageEncoding="UTF-8"%>
-<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css">
+<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css?v=unread-1">
 <% if (util.Access.current(request) == null || !util.Access.current(request).isAdmin()) { %>
 <aside class="support-widget" data-support data-endpoint="<%=util.Web.html(request.getContextPath())%>/support" data-role="CUSTOMER" data-csrf="<%=util.Web.html(util.Access.csrf(session))%>">
-    <button class="support-launch" type="button" aria-expanded="false" aria-controls="support-panel">Chat CSKH</button>
+    <button class="support-launch" type="button" aria-expanded="false" aria-controls="support-panel">Chat CSKH<span class="support-unread" data-support-unread hidden aria-hidden="true">0</span></button>
     <section id="support-panel" class="support-panel" aria-label="Chat chăm sóc khách hàng" hidden>
         <header class="support-heading"><div><strong>Chăm sóc khách hàng</strong><p>TUNA SHOP · Hotline 1999000</p></div><button type="button" data-support-close aria-label="Đóng chat">×</button></header>
         <p class="support-welcome">Bạn cần tư vấn sản phẩm hay hỗ trợ đơn hàng? Hãy để lại tin nhắn, cửa hàng sẽ phản hồi tại đây.</p>
@@ -13,5 +13,5 @@
         <% if (util.Access.current(request) == null) { %><p class="support-session-note">Lịch sử khách vãng lai được mở lại trong phiên trình duyệt này.</p><% } %>
     </section>
 </aside>
-<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js" defer></script>
+<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=unread-1" defer></script>
 <% } %>
