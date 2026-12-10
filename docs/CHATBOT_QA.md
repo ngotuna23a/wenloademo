@@ -2,6 +2,8 @@
 
 ## Đợt nâng cấp hiểu câu hỏi (bổ sung)
 
+Release: code `4c61907`, CI run `48571416444` success, Railway `8d491b02-799f-44fe-a1d2-f69221c25585` SUCCESS. Public GET catalog 200, JS hash khớp, guest không vào báo cáo. Serverless config/manifest và cap 1 replica/500 MB/1 vCPU giữ nguyên. Smoke public chỉ đọc; không kiểm thử live-Claude và không chạy lại natural sleep/wake.
+
 - Baseline corpus `test/BotQualityCases.tsv`: 63/90 trước sửa, 90/90 sau sửa. Đây là 90 câu kiểm tra local intent/family/purpose/budget/scope/multi-topic, không phải đánh giá độ chính xác Claude production. Artifact ignored: `build/bot-quality/before.json`, `after.json`.
 - Java PASS: 48 regression, 241 bot checks, 90 corpus cases, 32 intent checks, 6 cold connection và 10 Serverless checks. Warning SQL trong regression là lỗi giả lập có chủ đích. Lần chạy redirect stderr bằng PowerShell bị NativeCommandError; chạy lại trực tiếp hoàn tất, không sửa code để né test.
 - JDBC disposable PASS: câu khó qua mock Planner, một quota reservation, FAQ followup không gọi provider, mixed product/policy giữ budget, loại thương hiệu đã từ chối, tham chiếu mơ hồ hỏi lại, chọn mẫu thứ hai, guard trước API; giữ concurrency/idempotency/takeover/quota cũ.

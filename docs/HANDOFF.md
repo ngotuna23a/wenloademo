@@ -2,6 +2,8 @@
 
 ## Nâng cấp hiểu chatbot — 10/12/2026
 
+Phát hành đã xác minh: code `4c6190751fbe5aed1970f067cf8c89a31b6a0fd2` trên origin/main, tác giả ngotuna23a; GitHub Actions run `48571416444` success. Railway app deployment `8d491b02-799f-44fe-a1d2-f69221c25585` SUCCESS. Public catalog HTTP 200, support.js khớp source, guest không đọc được báo cáo. Sau deploy cả app/MySQL vẫn Serverless config+manifest true, một replica, 500 MB/1 vCPU. Không đổi MySQL deployment/volume/billing. Smoke public chỉ đọc, không tạo chat/đơn, 0 paid Claude calls; không chạy lại natural sleep/wake. Runtime QA riêng đã dừng. Bằng chứng ignored: build/bot-public-smoke.json.
+
 Owner duyệt cải thiện khả năng hiểu câu hỏi. Đã thêm BotIntent với schema ID/topic/detail/ask, prompt nhận câu hiện tại đã lọc từ và context có cấu trúc. FAQ rõ chạy local; câu khó/mixed dùng một API call trong quota hiện có. Backend dựng chính sách/thông số, đọc lại giá/tồn, không cấp quyền thao tác commerce. Ngữ cảnh bổ sung thương hiệu tránh, sở thích, phủ định/đổi ý và tham chiếu mẫu thứ nhất/thứ hai; câu mơ hồ làm rõ trước.
 
 QA Java: 48 regression, 241 bot, 90 corpus, 32 intent, 6 cold connection, 10 Serverless PASS. Corpus local trước/sau 63/90 → 90/90, không phải live-model benchmark. JDBC mocked Planner, HTTP và browser 7 widths/390×450 PASS. Dữ liệu test chỉ trên webloa_redesign_verify/18081; không có Claude key trong runtime QA. Không thay dependency, migration hoặc credential. Chi tiết giới hạn tại CHATBOT_QA.md và CHATBOT_KNOWLEDGE.md.

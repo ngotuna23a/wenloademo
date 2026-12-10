@@ -2,6 +2,8 @@
 
 ## 10/12/2026 — Nâng cấp khả năng hiểu chatbot
 
+Đã phát hành: code `4c61907`, CI `48571416444` success, Railway `8d491b02` SUCCESS. Public read-only smoke và Serverless/resource caps sau deploy PASS. Chưa kiểm thử live-Claude; không gọi paid API trong đợt QA này.
+
 Đã bổ sung Claude intent schema đóng cho câu khó; FAQ rõ vẫn trả lời local. Cải thiện phủ định/đổi ý, thương hiệu không thích, tham chiếu mẫu thứ nhất/thứ hai, thông số liên quan và câu hỏi kết hợp sản phẩm/chính sách. Backend giữ quyền quyết định dữ liệu, giá/tồn live, quota và scope.
 
 Corpus local tăng từ 63/90 lên 90/90; 32 intent checks, regression hiện có, JDBC mocked provider, HTTP và browser 7 widths PASS. Không gọi Claude trả phí trong QA; không coi corpus là benchmark model. Chi tiết và giới hạn tại docs/CHATBOT_QA.md, docs/CHATBOT_KNOWLEDGE.md. Trạng thái phát hành được ghi tại HANDOFF sau khi xác minh.
