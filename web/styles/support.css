@@ -407,3 +407,27 @@
 .inbox-filters label { display:grid; gap:8px; font-size:14px; font-weight:650; }
 .inbox-filters input[type=search] { min-height:46px; padding:12px; border:1px solid #cbd5e3; border-radius:10px; max-width:100%; }
 .inbox-filters .inbox-unread { display:flex; align-items:center; min-height:46px; }
+.support-suggestions { display:flex; gap:6px; padding:8px 12px; overflow-x:auto; flex-shrink:0; border-bottom:1px solid #e3e8ef; }
+.support-suggestions button { flex:0 0 auto; min-height:36px; border:1px solid #cbd6e4; border-radius:18px; padding:7px 11px; background:#f4f7fc; color:#263e61; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.support-suggestions button:hover { background:#e6f2cb; }
+.support-suggestions button:focus-visible,.support-product:focus-visible { outline:3px solid #7092bd; outline-offset:2px; }
+.support-message a.support-product { display:flex; gap:10px; padding:12px; margin-top:8px; border:1px solid #cfdae7; border-radius:12px; background:#fff; text-decoration:none; white-space:normal; }
+.support-product img { flex:0 0 64px; object-fit:contain; background:#f4f6f9; border-radius:8px; }
+.support-product > span { min-width:0; display:grid; gap:4px; }
+.support-product strong { font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.support-product b { color:#172033; }
+.support-product small { font-size:11px; color:#5b6a7e; }
+.support-product span > span { font-size:12px; text-decoration:underline; }
+.bot-insights { margin-bottom:24px; padding:22px; border:1px solid #dce3ed; border-radius:16px; background:#fff; }
+.bot-insights-heading { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; }
+.bot-insights h2 { margin:0; font-size:20px; }
+.bot-insights > p { margin:12px 0; line-height:1.6; }
+.bot-insights-heading p { margin:6px 0 0; color:#64748b; }
+.bot-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.bot-metrics > div { display:grid; gap:8px; padding:16px; border-radius:12px; background:#f2f6fb; }
+.bot-metrics strong { font-size:26px; color:#263e61; }
+.bot-review-list { padding-left:20px; overflow-wrap:anywhere; }
+.bot-review-list li { margin-bottom:14px; }
+.bot-review-list p { margin:5px 0; }
+@media(max-width:768px) { .bot-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .bot-insights { padding:16px; } }
+@media(max-height:600px) { .support-widget .support-suggestions { display:none; } }

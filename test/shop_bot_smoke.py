@@ -39,7 +39,14 @@ class Client:
 
     def send(self, token, body, key=None):
         time.sleep(.55)
-        assert self.request('/support', dict(action='send', csrfToken=token, requestKey=key or str(uuid.uuid4()), body=body))[0] == 200
+        fields = dict(action='send', csrfToken=token, requestKey=key or str(uuid.uuid4()), body=body)
+        code, message = self.request('/support', fields)
+        if code == 429:
+            # Respect the real limiter; retain the same idempotency key on retry.
+            time.sleep(30)
+            time.sleep(31)
+            code, message = self.request('/support', fields)
+        assert code == 200, (code, message)
         return self.history()
 
 
@@ -94,6 +101,14 @@ if __name__ == '__main__':
         login_token = manager.token('/login')
         assert manager.request('/login', dict(csrfToken=login_token, username='managerdemo', password='manager123'))[0] == 200
         manager_token = manager.token('/admin/chat')
+        code, report = manager.request('/admin/chat?insights=1')
+        assert code == 200 and 'Quota API' in report and 'không phải số token' in report
+        guest_code, guest_page = c.request('/admin/chat?insights=1')
+        assert 'Quota API' not in guest_page and (guest_code == 403 or 'name="password"' in guest_page)
+        customer = Client()
+        customer_token = customer.token('/login')
+        assert customer.request('/login', dict(csrfToken=customer_token, username='customerdemo', password='customer123'))[0] == 200
+        assert customer.request('/admin/chat?insights=1')[0] == 403
         route = f'/admin/chat?format=json&conversation={ids[0]}'
         assert manager.request(route, dict(action='send', csrfToken=manager_token, requestKey=str(uuid.uuid4()), body='Human shop reply'))[0] == 200
         assert c.history()['messages'][-1]['role'] == 'ADMIN'

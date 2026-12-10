@@ -10,10 +10,14 @@ public final class ShopSupport {
     private static boolean has(String q,String pattern) {
         return Pattern.compile("(?:^| )(?:"+pattern+")(?: |$)").matcher(q).find();
     }
-    private static String canonical(String text) {
+    static String canonical(String text) {
         return ShopBot.normalize(text).replaceAll("\\b(?:ntn|ntnao)\\b","nhu the nao")
                 .replaceAll("\\bj\\b","gi").replaceAll("\\b(?:ko|k0|hok|khum|k)\\b","khong")
-                .replaceAll("\\b(?:dc|duoc)\\b","duoc").replaceAll("\\boder\\b","order");
+                .replaceAll("\\b(?:dc|duoc)\\b","duoc").replaceAll("\\b(?:oder|ordder)\\b","order")
+                .replaceAll("\\bhag\\b", "hang").replaceAll("\\bbh\\b", "bao hanh")
+                .replaceAll("\\b(?:bnh|bnhiu)\\b", "bao nhieu")
+                .replaceAll("\\b(?:ck|banking)\\b", "chuyen khoan")
+                .replaceAll("\\bshiping\\b", "ship").replaceAll("\\brefunds?\\b", "hoan tien");
     }
     public static Reply answer(String text,String previous) {
         String q=canonical(text), topic=null;
@@ -21,14 +25,14 @@ public final class ShopSupport {
         boolean refund=has(q,"hoan tien|tien hoan|lay lai tien|nhan lai tien|tien ve|refund");
         if(refund && (topic==null || has(q,"bao lau|may ngay|bao gio|khi nao"))) topic="refunds";
         if(!refund && has(q,"huy don|huy hang|huy mua|bo don|khong mua nua|co huy|huy duoc|muon huy|xin huy|huy giup")) topic="cancel";
-        if(topic==null && has(q,"bao hanh")) topic="warranty";
+        if(topic==null && has(q,"bao hanh|bao han")) topic="warranty";
         if(topic==null && has(q,"thanh toan|chuyen khoan|cod|ngan hang|tra tien|quet ma qr")) topic="payment";
-        if(topic==null && has(q,"giao hang|van chuyen|phi ship|ship|khi nao nhan|bao gio nhan|bao lau nhan|may ngay toi|bao lau toi")) topic="shipping";
+        if(topic==null && has(q,"giao hang|van chuyen|phi ship|ship|shiping|khi nao nhan|bao gio nhan|bao lau nhan|may ngay toi|bao lau toi")) topic="shipping";
         if(topic==null && has(q,"da nhan hang|nhan hang roi|xac nhan nhan hang")) topic="receive";
         if(topic==null && (has(q,"dat hang|dat mua|mua hang|len don|tao don|chot don|order|cach mua|mua nhu the nao|mua kieu|mua sao|mua the nao|mua o dau")
                 || has(q,"dat|mua") && has(q,"kieu|nhu|the nao|sao|dau|cho nao|bang cach|cach"))) topic="purchase";
         if(topic==null && has(q,"don hang|ma don|don cua toi|xem don|kiem tra don|theo doi don|don dang o dau|cho xac nhan|ts [0-9]{1,10}")) topic="orders";
-        if(topic==null && has(q,"gio hang|them gio|xoa san pham khoi gio")) topic="cart";
+        if(topic==null && has(q,"gio hang|them gio|xoa san pham khoi gio|gio bi loi|khong them duoc vao gio")) topic="cart";
         if(topic==null && has(q,"lien he|hotline|dia chi|email|cua hang o dau")) topic="contact";
         if(topic==null && has(q,"bao mat|du lieu ca nhan")) topic="privacy";
         if(q.matches("(?:ok|oke|okay|oki|vang|da|cam on|thanks|thank you|duoc roi|hieu roi|ro roi)(?: shop| ban| a| nhe)*"))

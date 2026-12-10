@@ -7,6 +7,23 @@ import java.util.regex.Pattern;
 public final class BotConversation {
     private BotConversation() { }
     public static final String CLARIFY = "Bạn muốn tư vấn sản phẩm hay hướng dẫn đặt hàng, thanh toán, hủy/trả hàng hoặc hoàn tiền? Bạn nói rõ bước đang cần hỗ trợ để mình hướng dẫn nhé.";
+    public static final String ESCALATE = "Mình vẫn chưa hiểu đúng yêu cầu sau các lần trao đổi. Bạn chọn Gặp nhân viên để cửa hàng tiếp tục hỗ trợ nhé. Lịch sử trao đổi vẫn được giữ tại đây.";
+    public static final String BUSY = "Trợ lý đang xử lý nhiều yêu cầu. Bạn thử lại sau một lát hoặc chọn Gặp nhân viên nhé.";
+    public static final String LIMIT = "Trợ lý đã đạt hạn mức tư vấn AI hoặc còn yêu cầu đang xử lý. Bạn vẫn có thể hỏi cách đặt hàng, đổi trả hoặc chọn Gặp nhân viên.";
+    public static String clarify(String text,Search search) {
+        String q=ShopSupport.canonical(text);
+        if(detail(q)) return "Bạn muốn hỏi thông số của mẫu nào? Hãy gửi tên sản phẩm để mình kiểm tra đúng dữ liệu cửa hàng.";
+        if(search.family().isEmpty() && (search.min()!=null || search.max()!=null)) return "Với ngân sách này, bạn muốn tìm loa hay tai nghe?";
+        if(!search.family().isEmpty() && search.purpose().isEmpty() && search.min()==null && search.max()==null)
+            return "Bạn dự định dùng "+(search.family().equals("headphone") ? "tai nghe" : "loa")+" ở nhà, làm việc hay mang đi chơi?";
+        return CLARIFY;
+    }
+    public static boolean unresolved(String body) {
+        return body.equals(CLARIFY) || body.equals(ESCALATE) || body.startsWith("Bạn muốn hỏi thông số của mẫu nào?")
+                || body.startsWith("Với ngân sách này,") || body.startsWith("Bạn dự định dùng ")
+                || body.startsWith("Hiện mình chưa tìm thấy mẫu") || body.startsWith("Trợ lý chưa tìm được câu trả lời phù hợp.") || body.equals(ShopBot.FALLBACK);
+    }
+    public static boolean reset(String text) { return has(ShopSupport.canonical(text),"doi chu de|bat dau lai|tu van lai|khong tim .* nua"); }
     public record Search(String text,String family,String purpose,Integer min,Integer max,
                          List<Integer> focus,List<Integer> exclude,boolean contextual) { }
     private static boolean has(String q,String pattern) {
@@ -26,17 +43,23 @@ public final class BotConversation {
         return has(ShopBot.normalize(text),"pin|sac|bao lau|chong nuoc|chong on|cong suat|trong luong|nang|ket noi|con hang|con bao nhieu|ton kho|gia bao nhieu|usb|aux|jack|bluetooth|wifi|micro|kich thuoc");
     }
     public static Search resolve(String text,Search previous,List<Product> products) {
-        String q=ShopBot.normalize(text), use=purpose(q);
+        String q=ShopSupport.canonical(text), use=purpose(q);
+        if(reset(text)) { previous=null; products=List.of(); }
         boolean headphone=has(q,"tai nghe|headphone|earbuds"), speaker=has(q,"loa|speaker");
         boolean more=has(q,"mau khac|loai khac|con cai khac|san pham khac|goi y them|them mau"), cheaper=has(q,"re hon|gia thap hon|mem hon");
         Integer min=ShopBot.budget(text,false),max=ShopBot.budget(text,true);
         boolean budget=min!=null || max!=null;
+        // A bare amount is a budget only inside an existing shopping conversation.
+        if(previous!=null && !budget && q.matches("(?:tam |khoang )?[0-9]+(?: [0-9]+)? ?(?:tr|trieu|k|nghin|ngan)(?: thoi)?")) {
+            max=ShopBot.budget("tam "+text.replaceFirst("(?i)^(tam|khoang)\\s+", ""),true); budget=max!=null;
+        }
         Set<String> allowed=new HashSet<>(Arrays.asList("pin sac lau gio tieng du dung nghe ket noi chong nuoc on cong suat trong luong nang bao nhieu the vay a nhe nay no cua sao nao tot hon khong biet the nao thoi gian su dung co cai mau nay con hang gia bluetooth wifi".split(" ")));
         for(Product p:products) allowed.addAll(Arrays.asList(ShopBot.normalize(p.getName()+" "+p.getBrand()+" "+p.getSpecifications()).split(" ")));
         boolean reference=has(q,"mau nay|cai nay|con nay|no");
         boolean specific=!products.isEmpty() && !headphone && !speaker && !budget && !more && !cheaper
                 && (reference && (detail(text) || !use.isEmpty()) || detail(text) && use.isEmpty() && ShopBot.terms(text).stream().allMatch(allowed::contains));
-        boolean followup=previous!=null && (specific || budget || more || cheaper || !use.isEmpty());
+        boolean choosingFamily=previous!=null && previous.family().isEmpty() && (headphone != speaker);
+        boolean followup=previous!=null && (choosingFamily || specific || budget || more || cheaper || !use.isEmpty());
         String family=headphone && !speaker ? "headphone" : speaker && !headphone ? "speaker" : followup ? previous.family() : "";
         if(use.isEmpty() && followup) use=previous.purpose();
         if(!use.isEmpty() && family.isEmpty()) family=use.equals("sport") ? "headphone" : "speaker";

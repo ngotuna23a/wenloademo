@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 public final class ShopBot {
     private ShopBot() { }
     public static boolean enabled() { return "true".equalsIgnoreCase(System.getenv("SHOP_BOT_ENABLED")); }
-    public static final String FALLBACK = "Trợ lý chưa tìm được câu trả lời phù hợp. Bạn có thể chọn Gặp nhân viên để cửa hàng hỗ trợ.";
+    public static final String FALLBACK = "Dịch vụ tư vấn AI đang tạm thời không khả dụng. Bạn vẫn có thể hỏi cách đặt hàng, đổi trả hoặc chọn Gặp nhân viên để được hỗ trợ.";
     public static final String HUMAN = "Đã chuyển sang nhân viên. Cửa hàng sẽ phản hồi tại đây. Hotline 1999000.";
     public static String normalize(String text) {
         return Normalizer.normalize(text.toLowerCase(Locale.ROOT).replace('đ','d'), Normalizer.Form.NFD)

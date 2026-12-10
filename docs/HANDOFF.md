@@ -465,3 +465,15 @@ Appdeployment fbef6c81-d894-4030-ac8d-10e880180b74, MySQLdeployment da592506-bef
 Thời gian sleep quan sát khác nhau giữa2vòng (371,9s và683,22s). Khôngcam kết mốc5/10phút cốđịnh; coldstart còn phụthuộcRailway/database/tải. Lognetwork/HTTP gần đây đượcđọcqua control-plane, khôngpháthiện requestmới trongcửa sổ3phút được kiểmtra lúcchờ. Retry tốiđa3lượt chỉmởconnection đãđược6unitchecks vàIndependentReview xácnhận khôngreplaytransaction.
 
 Bằng chứngcuối ignored: build/serverless-final/sleep-wake.json. Kết quả resultPASS, wakeHTTPStatuses[200], guestCartPersisted=true, uploadPersisted=true. Vòngđầu503/200 đượcgiữ riêng ở build/serverless-results/sleep-wake-initial.json đểtruyvết nguyênnhân. CIcommit86c5500 đãPASS 48regression/99bot/6coldconnection/10serverless checks. Script kiểmchứng đọc manifest/actualreplica/cap đãPASS; hai volume vàtrial/no-paymentmethod khôngđổi, hardlimit5USD vẫnunsupportedkhôngnânglên10USD.
+
+## 10/12/2026 — Chatbot refinement, 8 nhóm được duyệt
+
+Đã bổ sung alias tiếng Việt trong ShopSupport, câu hỏi làm rõ theo thông tin thiếu, handoff khi lặp lại cùng phản hồi chưa giải quyết, ngân sách đứng trước family và ngân sách ngắn trong context. FAQ chuyển chủ đề sẽ bỏ product focus cũ; explicit reset cũng có hiệu lực qua lượt tiếp theo. Guard, context ownership/30 phút/20 tin, quota DB, selector Claude và việc bot không thao tác commerce được giữ.
+
+Chat có gợi ý nhanh chỉ điền draft, card ảnh/giá hiện tại/tình trạng từ batch query active catalog; chỉ marker BOT được hydrate, ảnh qua Web.image và DOM textContent. Không thêm API endpoint công khai hoặc polling. Manager có báo cáo on-demand tại /admin/chat?insights=1, mẫu tối đa 1.000 phản hồi/7 ngày, các câu cần xem lại và link mở hội thoại, quota UTC/ngày và tổng. Không coi số giữ quota là token/chi phí thực tế hay tỷ lệ giải quyết thành công.
+
+ChatRateLimit giới hạn 12 send/mode mỗi session/phút và 120 mỗi peer/phút, tối đa 4096 khóa RAM, lazy expiry theo request, không scheduler. Không tin forwarded headers; proxy peer có thể dùng chung. Đây là biện pháp bổ sung cho quota persistent, không thay thế WAF. Error API, busy, quota và HTTP429 có nội dung rõ hơn, draft vẫn giữ.
+
+Không migration/dependency mới, không sửa .env/secret, không đổi kiến trúc hoặc thêm nghiệp vụ bot đọc/sửa đơn. Tài liệu nguồn/chính sách chưa xác nhận: CHATBOT_KNOWLEDGE.md. QA chi tiết và các lỗi test đã xử lý: CHATBOT_QA.md. Java 48 regression +241 bot +6 cold connection +10 Serverless PASS; JDBC mocked và browser7width/keyboard/XSS/mode/report PASS; HTTP và idle/resume PASS. Data mutation chỉ trên webloa_redesign_verify/18081, local runtime không có Claude key.
+
+Trước phát hành đã đọc control-plane: trial=true, chưa có payment method, credit khoảng4,94USD; app/MySQL đều SLEEPING, Serverless/config+manifest true,1replica,500MB/1vCPU. Không tăng quota, không thay gói hoặc volume. Public release smoke được ghi tiếp sau deploy.

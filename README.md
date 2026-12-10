@@ -21,6 +21,8 @@ Bản public dùng database demo riêng, thông tin thanh toán và chính sách
 
 ## Chức năng đã hoàn thiện
 
+Chatbot: [kiến thức và giới hạn](docs/CHATBOT_KNOWLEDGE.md), [kết quả QA refinement](docs/CHATBOT_QA.md). Manager mở **Tin nhắn khách hàng → Xem / cập nhật báo cáo** để xem câu cần làm rõ và quota; báo cáo không tự polling.
+
 | Khu vực | Khả năng |
 | --- | --- |
 | Cửa hàng | Tìm kiếm kết hợp bộ lọc, sắp Nổi bật/giá/mới nhất, phân trang, gallery và thông số |

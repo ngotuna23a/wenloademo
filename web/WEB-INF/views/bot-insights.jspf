@@ -1,0 +1,17 @@
+<%@page pageEncoding="UTF-8" import="model.BotInsights,model.BotDAO"%>
+<section class="bot-insights" aria-label="Theo dõi trợ lý AI">
+<div class="bot-insights-heading"><div><h2>Trợ lý AI</h2><p>Kiểm tra các câu cần hỗ trợ và ngân sách tư vấn.</p></div><a class="button" href="<%=request.getContextPath()%>/admin/chat?insights=1">Xem / cập nhật báo cáo</a></div>
+<% BotInsights.Report insight=(BotInsights.Report)request.getAttribute("botInsights"); if(insight!=null) { %>
+<p class="muted">Mẫu tối đa 1.000 phản hồi bot trong 7 ngày gần nhất · Đang tính <%=insight.sampled()%> phản hồi. Báo cáo chỉ cập nhật khi bạn bấm nút.</p>
+<div class="bot-metrics">
+<div><span>Cần làm rõ / chưa có mẫu</span><strong><%=insight.clarification()%></strong></div>
+<div><span>Tạm lỗi / bận</span><strong><%=insight.unavailable()%></strong></div>
+<div><span>Chạm giới hạn</span><strong><%=insight.limited()%></strong></div>
+<div><span>Chuyển nhân viên</span><strong><%=insight.handoffs()%></strong><small><%=insight.sampled()==0 ? 0 : Math.round(100.0*insight.handoffs()/insight.sampled())%>% trên số phản hồi mẫu</small></div>
+</div>
+<p><strong>Quota API:</strong> hôm nay (UTC) <%=insight.daily()%>/<%=BotDAO.DAILY_LIMIT%> · Tổng lượt đã giữ quota <%=insight.lifetime()%>/<%=BotDAO.LIFETIME_LIMIT%> · Mỗi hội thoại <%=BotDAO.CONVERSATION_LIMIT%>/ngày.</p>
+<p class="muted">Lượt giữ quota có thể bao gồm API lỗi; đây không phải số token hay chi phí hóa đơn. Phân loại dựa trên nội dung phản hồi đã lưu, không phải tỷ lệ giải quyết thành công.</p>
+<% if(!insight.review().isEmpty()) { %><h3>Câu gần đây cần xem lại</h3><ul class="bot-review-list">
+<% for(BotInsights.Review item:insight.review()) { %><li><a href="<%=request.getContextPath()%>/admin/chat?insights=1&amp;conversation=<%=item.conversation()%>"><strong>Mở hội thoại #<%=item.conversation()%></strong></a><p><%=Web.html(item.question())%></p><small><%=Web.html(item.reason())%></small></li><% } %>
+</ul><% } else { %><p>Chưa có câu cần xem lại trong mẫu này.</p><% } %>
+<% } %></section>

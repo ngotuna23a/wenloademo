@@ -17,6 +17,7 @@ import util.Access;
 public final class ChatServlet extends HttpServlet {
     private final ChatDAO chats = new ChatDAO();
     private final BotDAO bot = new BotDAO();
+    private final util.ChatRateLimit rateLimit = new util.ChatRateLimit();
 
     private boolean admin(HttpServletRequest req) { return "/admin/chat".equals(req.getServletPath()); }
     private String guest(HttpSession session) {
@@ -79,6 +80,7 @@ public final class ChatServlet extends HttpServlet {
                 req.setAttribute("chatMore", inbox.size() > 20);
                 req.setAttribute("chatInbox", inbox.subList(0, Math.min(20, inbox.size())));
                 req.setAttribute("chatPage", page);
+                if ("1".equals(req.getParameter("insights"))) req.setAttribute("botInsights", new model.BotInsights().report());
                 req.getRequestDispatcher("/WEB-INF/views/support-inbox.jsp").forward(req, res);
                 return;
             }
@@ -102,11 +104,25 @@ public final class ChatServlet extends HttpServlet {
                 json.append("{\"id\":").append(message.id()).append(",\"role\":").append(quote(message.role()))
                         .append(",\"body\":").append(quote(message.body())).append(",\"time\":").append(quote(message.time())).append('}');
             }
+            json.append("],\"products\":[");
+            boolean productComma=false;
+            for(model.Product product:bot.cards(history.messages())) {
+                if(productComma) json.append(','); productComma=true;
+                json.append("{\"id\":").append(product.getId()).append(",\"name\":").append(quote(product.getName()))
+                    .append(",\"image\":").append(quote(req.getContextPath()+"/"+util.Web.image(product.getImageUrl())))
+                    .append(",\"price\":").append(product.getPrice()).append(",\"stock\":")
+                    .append(quote(product.getStock()==0 ? "Hết hàng" : product.getStock()<10 ? "Sắp hết hàng" : "Còn hàng")).append('}');
+            }
             res.getWriter().write(json.append("]}").toString());
         } catch (SQLException failure) { error(res, 503, "Chưa tải được tin nhắn. Vui lòng thử lại."); }
     }
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException {
         if (!Access.validCsrf(req)) { error(res, 403, "Phiên đã thay đổi. Vui lòng tải lại trang."); return; }
+        if (!admin(req) && ("send".equals(req.getParameter("action")) || "mode".equals(req.getParameter("action")))
+                && !rateLimit.allow(req.getSession().getId(), req.getRemoteAddr())) {
+            res.setHeader("Retry-After", "60");
+            error(res, 429, "Bạn đã gửi nhiều tin trong thời gian ngắn. Vui lòng chờ tối đa một phút rồi thử lại; nội dung vẫn được giữ."); return;
+        }
         try {
             Account user = Access.current(req);
             Long id = conversation(req, user);

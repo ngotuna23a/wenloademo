@@ -1,5 +1,5 @@
 <%@page pageEncoding="UTF-8"%>
-<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css?v=shop-bot-1">
+<link rel="stylesheet" href="<%=util.Web.html(request.getContextPath())%>/styles/support.css?v=bot-refinement-1">
 <% if (util.Access.current(request) == null || !util.Access.current(request).isAdmin()) { %>
 <aside class="support-widget" data-support data-endpoint="<%=util.Web.html(request.getContextPath())%>/support" data-role="CUSTOMER" data-csrf="<%=util.Web.html(util.Access.csrf(session))%>">
     <button class="support-launch" type="button" aria-expanded="false" aria-controls="support-panel">Chat CSKH<span class="support-unread" data-support-unread hidden aria-hidden="true">0</span></button>
@@ -9,6 +9,12 @@
         <% if (model.ShopBot.enabled()) { %>
         <div class="support-bot-controls"><span data-support-mode-label>Trợ lý AI · Sản phẩm &amp; chính sách</span><button type="button" data-support-mode data-mode="human">Gặp nhân viên</button></div>
         <p class="support-session-note">Không gửi thông tin cá nhân. Câu hỏi sản phẩm được xử lý bằng Claude.</p>
+        <nav class="support-suggestions" aria-label="Gợi ý câu hỏi" data-support-suggestions>
+            <button type="button" data-support-suggest="Tư vấn loa đi camping">Tìm loa</button>
+            <button type="button" data-support-suggest="Đặt hàng như thế nào?">Đặt hàng</button>
+            <button type="button" data-support-suggest="Trả hàng như thế nào?">Đổi trả</button>
+            <button type="button" data-support-suggest="Chính sách bảo hành?">Bảo hành</button>
+        </nav>
         <% } %>
         <button type="button" class="support-older" data-support-older hidden>Tải tin nhắn trước</button>
         <div class="support-messages" data-support-messages role="log" aria-label="Tin nhắn" aria-live="polite"><p class="support-empty">Bắt đầu trò chuyện với cửa hàng.</p></div>
@@ -17,5 +23,5 @@
         <% if (util.Access.current(request) == null) { %><p class="support-session-note support-guest-note">Lịch sử khách vãng lai được mở lại trong phiên trình duyệt này.</p><% } %>
     </section>
 </aside>
-<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=serverless-1" defer></script>
+<script src="<%=util.Web.html(request.getContextPath())%>/scripts/support.js?v=bot-refinement-1" defer></script>
 <% } %>

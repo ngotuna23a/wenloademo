@@ -14,6 +14,7 @@
     let conversation = 0;
     const drafts = new Map();
     let messages = [];
+    const products = new Map();
     let open = admin;
     let loading = false;
     let sending = false;
@@ -104,6 +105,21 @@
                     else if (match[2] === 'cart') url.searchParams.set('action', 'cart');
                     link.href = url.href;
                     link.textContent = match[1] ? 'Xem chi tiết sản phẩm' : match[2] === 'orders' ? 'Mở Đơn của tôi' : match[2] === 'cart' ? 'Mở Giỏ hàng' : 'Xem sản phẩm';
+                    const product = match[1] && products.get(Number(match[1]));
+                    if (product) {
+                        link.className = 'support-product';
+                        const image = document.createElement('img');
+                        const imageUrl = new URL(product.image, location.href);
+                        if (imageUrl.origin === location.origin) image.src = imageUrl.href;
+                        image.alt = ''; image.width = 64; image.height = 64; image.loading = 'lazy';
+                        image.addEventListener('error', () => { image.hidden = true; }, {once: true});
+                        const info = document.createElement('span');
+                        const name = document.createElement('strong'); name.textContent = product.name;
+                        const price = document.createElement('b'); price.textContent = new Intl.NumberFormat('vi-VN').format(product.price) + ' đ';
+                        const stock = document.createElement('small'); stock.textContent = product.stock + ' · Giá hiện tại';
+                        const action = document.createElement('span'); action.textContent = 'Xem chi tiết';
+                        info.append(name, price, stock, action); link.replaceChildren(image, info);
+                    }
                     text.append(link); start = match.index + match[0].length;
                 }
                 text.append(document.createTextNode(message.body.slice(start)));
@@ -171,6 +187,8 @@
             if (version !== generation) return;
             if (!admin) showUnread(data.unread);
             if (modeButton && typeof data.botEnabled === 'boolean') {
+                const suggestions = root.querySelector('[data-support-suggestions]');
+                if (suggestions) suggestions.hidden = !data.botEnabled;
                 modeButton.dataset.mode = data.botEnabled ? 'human' : 'auto';
                 modeButton.textContent = data.botEnabled ? 'Gặp nhân viên' : 'Bật trợ lý AI';
                 root.querySelector('[data-support-mode-label]').textContent = data.botEnabled
@@ -184,8 +202,13 @@
                 messages = [];
             }
             const known = new Set(messages.map(message => message.id));
+            const previousProducts = JSON.stringify([...products]);
+            for (const message of data.messages) if (message.role === 'BOT') {
+                for (const match of message.body.matchAll(/\[SP:([1-9][0-9]{0,9})\]/g)) products.delete(Number(match[1]));
+            }
+            for (const product of data.products || []) products.set(product.id, product);
             const additions = data.messages.filter(message => !known.has(message.id));
-            if (additions.length || !messages.length) {
+            if (additions.length || !messages.length || previousProducts !== JSON.stringify([...products])) {
                 messages = [...messages, ...additions].sort((a, b) => a.id - b.id);
                 render(!before && atBottom);
                 if (before) log.scrollTop += log.scrollHeight - previousHeight;
@@ -234,6 +257,7 @@
         conversation = Number(button.dataset.supportContact);
         root.dataset.conversation = String(conversation);
         messages = []; readThrough = 0; requestKey = null;
+        products.clear();
         form.hidden = false;
         form.reset();
         form.elements.body.value = drafts.get(conversation) || '';
@@ -268,6 +292,24 @@
         finally { modeButton.disabled = false; }
     });
     form.elements.body.addEventListener('input', () => { requestKey = null; });
-    if (!admin) checkUnread();
+    root.querySelector('[data-support-suggestions]')?.addEventListener('click', event => {
+        const button = event.target.closest('[data-support-suggest]');
+        if (!button || sending) return;
+        form.elements.body.value = button.dataset.supportSuggest;
+        requestKey = null; form.elements.body.focus();
+    });
+    if (admin) {
+        const requested = Number(new URLSearchParams(location.search).get('conversation'));
+        if (Number.isSafeInteger(requested) && requested > 0) {
+            const contact = document.querySelector(`[data-support-contact="${requested}"]`);
+            if (contact) contact.click();
+            else {
+                conversation = requested; root.dataset.conversation = String(requested);
+                form.hidden = false;
+                root.querySelector('[data-support-title]').textContent = `Hội thoại #${requested}`;
+                render(true); load();
+            }
+        }
+    } else checkUnread();
     schedule();
 })();

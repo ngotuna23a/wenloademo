@@ -3,10 +3,11 @@
 <% List<ChatDAO.Conversation> conversations=(List<ChatDAO.Conversation>)request.getAttribute("chatInbox");
    int chatPage=(Integer)request.getAttribute("chatPage"); %>
 <!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tin nhắn khách hàng · TUNA SHOP</title><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/shop.css"><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/support.css">
-<script src="<%=request.getContextPath()%>/scripts/support.js?v=serverless-1" defer></script></head><body>
+<title>Tin nhắn khách hàng · TUNA SHOP</title><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/shop.css"><link rel="stylesheet" href="<%=request.getContextPath()%>/styles/support.css?v=bot-refinement-1">
+<script src="<%=request.getContextPath()%>/scripts/support.js?v=bot-refinement-1" defer></script></head><body>
 <%@include file="header.jspf"%><main class="page-shell management-page"><%@include file="admin-nav.jspf"%>
 <div class="management-title"><h1>Tin nhắn khách hàng</h1><p class="muted">Chọn hội thoại để đọc và phản hồi khách hàng.</p></div>
+<%@include file="bot-insights.jspf"%>
 <div class="support-workspace">
 <form class="inbox-filters" data-inbox-filters method="get"><label>Tìm khách hàng<input name="q" type="search" maxlength="100" value="<%=Web.html(request.getParameter("q"))%>" placeholder="Tên khách hàng"></label><label class="inbox-unread"><input name="unread" type="checkbox" value="1" <%="1".equals(request.getParameter("unread")) ? "checked" : ""%>> Chưa đọc</label><button class="button" type="submit">Tìm</button><a class="button" data-inbox-reset href="<%=request.getContextPath()%>/admin/chat">Xóa bộ lọc</a></form>
 <section class="support-inbox" aria-label="Danh sách hội thoại" data-support-inbox data-page="<%=chatPage%>"><p class="support-live" data-inbox-status role="status">Tự động cập nhật tin nhắn</p><div data-support-contacts>

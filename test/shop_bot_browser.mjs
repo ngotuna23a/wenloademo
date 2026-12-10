@@ -89,7 +89,13 @@ try {
     sql(`INSERT INTO support_messages(conversation_id,request_key,sender_role,body) VALUES (${conv},UUID(),'BOT','QA product [SP:31] <img src=x onerror=alert(1)>')`);
     await until(s,`!!document.querySelector('.support-message a')`);
     assert.equal(await evaluate(s,`document.querySelector('.support-message a').href`),base+'/products?id=31');
-    assert.equal(await evaluate(s,`document.querySelectorAll('.support-message img').length`),0);
+    assert.equal(await evaluate(s,`document.querySelectorAll('.support-message img[onerror],.support-message script').length`),0);
+    assert.equal(await evaluate(s,`document.querySelectorAll('.support-product img').length`),1);
+    assert.ok(await evaluate(s,`document.querySelector('.support-product').textContent.includes('Giá hiện tại')`));
+    await viewport(s,390);
+    await shot(s,'product-card-390');
+    await evaluate(s,`document.querySelector('[data-support-suggest="Đặt hàng như thế nào?"]').click()`);
+    assert.equal(await evaluate(s,`document.querySelector('.support-compose textarea').value`),'Đặt hàng như thế nào?');
     await evaluate(s,`document.querySelector('.support-compose textarea').value='Đặt hàng kiểu j';document.querySelector('.support-compose').requestSubmit()`);
     await until(s,`[...document.querySelectorAll('.support-message a')].some(a=>a.textContent==='Mở Giỏ hàng')`);
     assert.equal(await evaluate(s,`[...document.querySelectorAll('.support-message a')].find(a=>a.textContent==='Mở Giỏ hàng').href`),base+'/products?action=cart');
@@ -116,9 +122,23 @@ try {
     await viewport(s,390,900);
     await evaluate(s,`document.querySelector('[data-support-mode]').click()`);
     await until(s,`document.querySelector('[data-support-mode]').dataset.mode==='auto'`);
+    assert.equal(await evaluate(s,`document.querySelector('[data-support-suggestions]').hidden`),true);
     await new Promise(r=>setTimeout(r,600));
     await evaluate(s,`document.querySelector('[data-support-mode]').click()`);
     await until(s,`document.querySelector('[data-support-mode]').dataset.mode==='human'`);
+    const manager=await page();
+    await navigate(manager,'/login');
+    await evaluate(manager,`document.querySelector('input[name=username]').value='managerdemo';document.querySelector('input[name=password]').value='manager123';document.querySelector('input[name=username]').form.requestSubmit()`);
+    await until(manager,`location.pathname.includes('/admin')`);
+    await navigate(manager,'/admin/chat?insights=1&conversation='+conv);
+    await until(manager,`!!document.querySelector('.bot-metrics')`);
+    await until(manager,`document.querySelector('[data-support]').dataset.conversation==='${conv}' && !document.querySelector('.support-compose').hidden`);
+    for(const width of [360,390,768,1024,1280,1440,1920]) {
+        await viewport(manager,width);
+        assert.equal(await evaluate(manager,`document.documentElement.scrollWidth>innerWidth`),false,'manager overflow '+width);
+    }
+    await viewport(manager,1280);
+    await shot(manager,'manager-insights-1280');
     await fs.mkdir(output,{recursive:true});await fs.writeFile(path.join(output,'results.json'),JSON.stringify({results,keyboard},null,2));
     console.log('SHOP_BOT_BROWSER_PASS 7 widths, keyboard viewport, internal links, XSS, mode controls');
 } finally {

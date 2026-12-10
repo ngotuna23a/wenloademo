@@ -13,6 +13,20 @@ public final class BotDAO extends ProductDAO {
     private static final Semaphore SLOTS=new Semaphore(2);
     public static final int DAILY_LIMIT=30, CONVERSATION_LIMIT=10, LIFETIME_LIMIT=500;
     public enum Claim { SKIP, LOCAL, API, LIMIT }
+    public List<Product> cards(List<ChatDAO.Message> messages) throws SQLException {
+        Set<Integer> ids=new LinkedHashSet<>();
+        for(ChatDAO.Message message:messages) if(message.role().equals("BOT")) {
+            var matcher=java.util.regex.Pattern.compile("\\[SP:([1-9][0-9]{0,9})\\]").matcher(message.body());
+            while(matcher.find() && ids.size()<100) try { ids.add(Integer.parseInt(matcher.group(1))); } catch(NumberFormatException ignored) { }
+        }
+        if(ids.isEmpty()) return List.of();
+        List<Product> products=new ArrayList<>();
+        try(Connection c=openConnection();PreparedStatement p=c.prepareStatement(CATALOG_SELECT+" WHERE products.active=TRUE AND products.id IN ("+String.join(",",Collections.nCopies(ids.size(),"?"))+")")) {
+            int index=1;for(int id:ids) p.setInt(index++,id);
+            try(ResultSet r=p.executeQuery()) { while(r.next()) products.add(readProduct(r)); }
+        }
+        return products;
+    }
     public boolean automatic(long id) throws SQLException {
         try(Connection c=openConnection(); PreparedStatement p=c.prepareStatement("SELECT bot_disabled FROM support_conversations WHERE id=?")) {
             p.setLong(1,id); try(ResultSet r=p.executeQuery()) { return r.next() && !r.getBoolean(1); }
@@ -128,7 +142,7 @@ public final class BotDAO extends ProductDAO {
             return found;
         }
     }
-    private record Context(BotConversation.Search search,List<Product> products,String supportTopic) { }
+    private record Context(BotConversation.Search search,List<Product> products,String supportTopic,String unresolved) { }
     private Context context(long conversation,long before) throws SQLException {
         List<ChatDAO.Message> messages=new ArrayList<>();
         try(Connection c=openConnection();PreparedStatement p=c.prepareStatement("SELECT id,sender_role,body FROM support_messages WHERE conversation_id=? AND id<? AND created_at>=CURRENT_TIMESTAMP-INTERVAL 30 MINUTE ORDER BY id DESC LIMIT 20")) {
@@ -138,19 +152,22 @@ public final class BotDAO extends ProductDAO {
         Collections.reverse(messages);
         BotConversation.Search state=null,pending=null;
         String topic="";
+        String unresolved="";
         List<Product> selected=List.of();
         for(ChatDAO.Message m:messages) {
             if(m.role().equals("ADMIN") || m.role().equals("BOT") && (m.body().equals(ShopBot.HUMAN) || m.body().startsWith("Đã bật trợ lý AI."))) {
-                state=null;pending=null;selected=List.of();topic="";
+                state=null;pending=null;selected=List.of();topic="";unresolved="";
             } else if(m.role().equals("CUSTOMER") && ShopBot.guard(m.body())==null && !ShopBot.human(m.body())) {
+                if(BotConversation.reset(m.body())) { state=null;pending=null;selected=List.of();topic="";unresolved=""; }
                 ShopSupport.Reply support=ShopSupport.answer(m.body(),topic);
                 if(support!=null) {
-                    if(!support.topic().isEmpty()) topic=support.topic();
+                    if(!support.topic().isEmpty()) { topic=support.topic(); state=null;pending=null;selected=List.of(); }
                 } else if(ShopBot.local(m.body())==null) {
                     pending=BotConversation.resolve(m.body(),state,selected);
-                    if(pending.contextual() || !pending.family().isEmpty()) { state=pending;topic=""; }
+                    if(pending.contextual() || !pending.family().isEmpty() || pending.min()!=null || pending.max()!=null) { state=pending;topic=""; }
                 }
             } else if(m.role().equals("BOT")) {
+                unresolved=BotConversation.unresolved(m.body()) ? m.body() : "";
                 List<Product> products=new ArrayList<>();
                 var matches=java.util.regex.Pattern.compile("\\[SP:([1-9][0-9]{0,9})\\]").matcher(m.body());
                 while(matches.find() && products.size()<2) {
@@ -167,7 +184,7 @@ public final class BotDAO extends ProductDAO {
                 pending=null;
             }
         }
-        return new Context(state,selected,topic);
+        return new Context(state,selected,topic,unresolved);
     }
     public void respond(long id,String key) throws SQLException {
         respond(id,key,(payload,allowed)->new ClaudeClient().choose(payload,allowed));
@@ -187,7 +204,7 @@ public final class BotDAO extends ProductDAO {
             return;
         }
         String local=ShopBot.local(body);
-        Context context=local==null ? context(id,messageId) : new Context(null,List.of(),"");
+        Context context=local==null ? context(id,messageId) : new Context(null,List.of(),"","");
         if(local==null) {
             ShopSupport.Reply support=ShopSupport.answer(body,context.supportTopic());
             if(support!=null) local=support.body();
@@ -195,15 +212,20 @@ public final class BotDAO extends ProductDAO {
         BotConversation.Search search=BotConversation.resolve(body,context.search(),context.products());
         List<Product> candidates=local==null ? search.focus().isEmpty() ? candidates(search) : context.products().stream().filter(p->search.focus().contains(p.getId())).toList() : List.of();
         if(local==null && !search.focus().isEmpty()) local=BotConversation.reply(candidates,search);
-        if(local==null && !(search.contextual() || ShopBot.relevant(search.text(),candidates))) local=BotConversation.CLARIFY;
+        if(local==null && !(search.contextual() || ShopBot.relevant(search.text(),candidates))) local=BotConversation.clarify(body,search);
+        if(local==null && context.search()==null && !search.family().isEmpty() && search.purpose().isEmpty()
+                && search.min()==null && search.max()==null && ShopBot.terms(body).stream().allMatch(t->Set.of("loa","headphone","earbuds").contains(t)))
+            local=BotConversation.clarify(body,search);
         if(local==null && candidates.isEmpty()) local=BotConversation.reply(List.of(),search);
+        if(local!=null && BotConversation.unresolved(local)
+                && (local.equals(context.unresolved()) || context.unresolved().equals(BotConversation.ESCALATE))) local=BotConversation.ESCALATE;
         boolean slot=local==null && SLOTS.tryAcquire();
         try {
             Claim claim=claim(id,key,local==null && slot);
             if(claim==Claim.SKIP) return;
             String reply=local;
-            if(claim==Claim.LIMIT) reply="Trợ lý đã đạt hạn mức hoặc bạn đang gửi quá nhanh. Vui lòng thử lại sau hoặc chọn Gặp nhân viên.";
-            else if(reply==null && !slot) reply=ShopBot.FALLBACK;
+            if(claim==Claim.LIMIT) reply=BotConversation.LIMIT;
+            else if(reply==null && !slot) reply=BotConversation.BUSY;
             else if(claim==Claim.API) {
                 try {
                     String payload=ClaudeClient.payload(BotConversation.query(search,candidates),candidates);
