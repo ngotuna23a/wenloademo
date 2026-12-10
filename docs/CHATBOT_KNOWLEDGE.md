@@ -17,7 +17,7 @@ Ngày cập nhật: 10/12/2026. Nội dung này mô tả chính sách demo đã 
 | Liên hệ | Footer | 1999000 · tunashop688@gmail.com · Quang Trung, Hà Đông, Hà Nội. |
 | Bảo mật | Chính sách hiện có và ranh giới BotDAO/ClaudeClient | Không gửi hồ sơ/đơn cá nhân/nguyên lịch sử chat sang Claude; không gửi mật khẩu, OTP trong chat. |
 
-FAQ được xử lý tại `ShopSupport.java`, không gọi Claude. File này là tài liệu đối chiếu, không được đọc như prompt tại runtime. Khi Owner sửa chính sách cần sửa FAQ, trang chính sách và regression test tương ứng cùng một đợt.
+FAQ nhận diện rõ được xử lý tại `ShopSupport.java`, không gọi Claude. Câu khó hoặc kết hợp tư vấn sản phẩm với chính sách có thể dùng Claude để chọn topic; nội dung chính sách vẫn do backend dựng. File này là tài liệu đối chiếu, không được đọc như prompt tại runtime. Khi Owner sửa chính sách cần sửa FAQ, trang chính sách và regression test tương ứng cùng một đợt.
 
 ## Chưa có dữ liệu để cam kết
 
@@ -46,3 +46,14 @@ FAQ được xử lý tại `ShopSupport.java`, không gọi Claude. File này l
 ## Ngoài phạm vi
 
 Bot không tự hủy đơn, xác nhận thanh toán, duyệt trả hàng, hoàn tiền hoặc truy cập đơn cá nhân. So sánh sản phẩm và đánh giá người mua chưa được bổ sung. Mọi thay đổi về chính sách/giới hạn mới phải dựa trên yêu cầu Owner, không tự suy ra từ shop khác.
+
+## Nâng cấp hiểu câu hỏi — 10/12/2026
+
+- Đây là cải tiến routing, context và prompt, không fine-tune trọng số Claude. Sản phẩm mới tiếp tục lấy từ catalog hiện tại.
+- Bổ sung phủ định/đổi ý, tránh thương hiệu khách không thích, giữ ngân sách và mục đích khi hỏi tiếp. Nhận mẫu thứ nhất/thứ hai; nếu đang có hai mẫu mà khách hỏi “nó” thì làm rõ trước.
+- Hỏi thông số thì ưu tiên phần liên quan; thiếu dữ liệu nói rõ chưa có, không suy ra tính năng từ thương hiệu.
+- Một câu có thể trả lời tối đa hai nhóm chính sách hoặc kết hợp sản phẩm và chính sách. Nếu vượt giới hạn tin nhắn, giữ phần trả lời đầy đủ đầu tiên và mời hỏi tiếp.
+- Claude nhận từ vựng đã lọc của câu hiện tại, context có cấu trúc, tối đa 6 ứng viên và 2 sản phẩm tham chiếu. Không gửi nguyên transcript, hồ sơ hoặc đơn cá nhân. Lọc từ không phải cơ chế ẩn danh tuyệt đối; khách vẫn được nhắc không gửi thông tin cá nhân.
+- Output chỉ gồm `product_ids`, `topics`, `detail`, `ask` theo allowlist. Không chấp nhận văn bản tự do, URL, giá hoặc lệnh thao tác. Backend đọc lại giá/tồn, kiểm tra ngân sách và thương hiệu trước khi dựng câu trả lời.
+- Giữ tối đa 128 output tokens, payload 10 KB, deadline 12 giây và một lần gọi/turn cần AI; không tự retry paid call. Quota, quyền và Serverless không đổi. Chưa đo token/chi phí thực tế của prompt mới.
+- Ngôn ngữ ngoài từ vựng/routing hiện có và hội thoại dài vẫn có thể cần làm rõ hoặc chuyển nhân viên; không cam kết hiểu mọi câu.

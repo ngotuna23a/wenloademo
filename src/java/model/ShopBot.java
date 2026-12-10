@@ -17,7 +17,7 @@ public final class ShopBot {
     private static boolean has(String text, String pattern) {
         return Pattern.compile("(?:^| )(?:" + pattern + ")(?: |$)").matcher(text).find();
     }
-    public static boolean human(String text) { return has(normalize(text), "nhan vien|nguoi that|manager|gap shop"); }
+    public static boolean human(String text) { return !has(normalize(text),"khong (?:can|muon|gap|goi) (?:gap |goi )?(?:nhan vien|nguoi that|manager)") && has(normalize(text), "nhan vien|nguoi that|manager|gap shop"); }
     /** Shared boundary, applied before both contextual FAQs and catalog routing. */
     public static String guard(String text) {
         String q = normalize(text);
@@ -32,7 +32,7 @@ public final class ShopBot {
         String blocked=guard(text);
         if(blocked!=null) return blocked;
         String q=normalize(text);
-        ShopSupport.Reply support=ShopSupport.answer(text,null);
+        ShopSupport.Reply support=ShopSupport.answerMany(text,null);
         if(support!=null) return support.body();
         if (q.matches("(xin chao|chao|hello|hi|alo|shop oi|ban oi|cam on|thanks)( shop| ban)?"))
             return "Chào bạn! Mình là trợ lý AI của TUNA SHOP. Bạn muốn tìm loa, tai nghe hay xem chính sách cửa hàng? Bạn luôn có thể chọn Gặp nhân viên.";
@@ -90,6 +90,36 @@ public final class ShopBot {
     }
     public static String answer(List<Product> products) {
         return answer(products,"");
+    }
+    public static String details(List<Product> products,String question) {
+        String q=normalize(question);
+        if(has(q,"ton kho|con bao nhieu|gia bao nhieu")) {
+            StringJoiner answer=new StringJoiner("\n\n");
+            for(Product p:products) answer.add(clip(p.getName(),120)+"\n"+(has(q,"gia bao nhieu") ? String.format(Locale.forLanguageTag("vi-VN"),"Giá hiện tại: %,d đ",p.getPrice()) : "Tồn kho hiện tại: "+p.getStock()+" sản phẩm")+"\n[SP:"+p.getId()+"]");
+            return answer.toString();
+        }
+        String pattern=has(q,"pin|sac|bao lau") ? "pin|sac|thoi luong|thoi gian su dung"
+                : has(q,"chong nuoc") ? "nuoc|ip67|ip68|ipx"
+                : has(q,"chong on") ? "chong on"
+                : has(q,"cong suat") ? "cong suat"
+                : has(q,"trong luong|nang|nhe") ? "trong luong|khoi luong"
+                : has(q,"ket noi|usb|aux|jack|bluetooth|wifi") ? "ket noi|cong|bluetooth|wi fi|wifi"
+                : "";
+        if(pattern.isEmpty()) return answer(products,question);
+        StringBuilder reply=new StringBuilder();
+        for(Product p:products) {
+            reply.append(clip(p.getName(),120)).append('\n');
+            int count=0;
+            for(var spec:p.getSpecifications().entrySet()) {
+                if(java.util.regex.Pattern.compile(pattern).matcher(normalize(spec.getKey())).find()) {
+                    reply.append(clip(spec.getKey(),50)).append(": ").append(clip(spec.getValue(),180)).append('\n');
+                    if(++count==2) break;
+                }
+            }
+            if(count==0) reply.append("Thông số này chưa được ghi rõ trong danh mục. Bạn chọn Gặp nhân viên để shop xác nhận, mình chưa thể kết luận.\n");
+            reply.append("[SP:").append(p.getId()).append("]\n");
+        }
+        return reply.toString();
     }
     public static String answer(List<Product> products,String question) {
         if (products.isEmpty()) return FALLBACK;

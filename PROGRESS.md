@@ -1,5 +1,11 @@
 # TUNA SHOP — Phiên bản chốt project
 
+## 10/12/2026 — Nâng cấp khả năng hiểu chatbot
+
+Đã bổ sung Claude intent schema đóng cho câu khó; FAQ rõ vẫn trả lời local. Cải thiện phủ định/đổi ý, thương hiệu không thích, tham chiếu mẫu thứ nhất/thứ hai, thông số liên quan và câu hỏi kết hợp sản phẩm/chính sách. Backend giữ quyền quyết định dữ liệu, giá/tồn live, quota và scope.
+
+Corpus local tăng từ 63/90 lên 90/90; 32 intent checks, regression hiện có, JDBC mocked provider, HTTP và browser 7 widths PASS. Không gọi Claude trả phí trong QA; không coi corpus là benchmark model. Chi tiết và giới hạn tại docs/CHATBOT_QA.md, docs/CHATBOT_KNOWLEDGE.md. Trạng thái phát hành được ghi tại HANDOFF sau khi xác minh.
+
 Ngày 2026-12-08. Đã hoàn tất QA và Independent Review, cập nhật demo local theo xác nhận của Owner.
 
 - Customer Portal gồm catalog/search/filter/history, giỏ, COD/chuyển khoản, đơn, trả hàng, notification và chat đã được kiểm thử.

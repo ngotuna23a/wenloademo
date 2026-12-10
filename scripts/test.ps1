@@ -14,6 +14,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
 & java -cp "$output;$servletApi" model.ShopBotTests
 if ($LASTEXITCODE -ne 0) { throw 'Shop bot tests failed.' }
+& java -cp "$output;$servletApi" model.BotQualityTests
+if ($LASTEXITCODE -ne 0) { throw 'Bot quality corpus failed.' }
+& java -cp "$output;$servletApi" model.BotIntentTests
+if ($LASTEXITCODE -ne 0) { throw 'Bot intent tests failed.' }
 & java -cp "$output;$servletApi" model.ColdConnectionTests
 if ($LASTEXITCODE -ne 0) { throw 'Cold connection tests failed.' }
 $previousServerless = $env:SHOP_SERVERLESS

@@ -1,5 +1,17 @@
 # Chatbot refinement QA — 10/12/2026
 
+## Đợt nâng cấp hiểu câu hỏi (bổ sung)
+
+- Baseline corpus `test/BotQualityCases.tsv`: 63/90 trước sửa, 90/90 sau sửa. Đây là 90 câu kiểm tra local intent/family/purpose/budget/scope/multi-topic, không phải đánh giá độ chính xác Claude production. Artifact ignored: `build/bot-quality/before.json`, `after.json`.
+- Java PASS: 48 regression, 241 bot checks, 90 corpus cases, 32 intent checks, 6 cold connection và 10 Serverless checks. Warning SQL trong regression là lỗi giả lập có chủ đích. Lần chạy redirect stderr bằng PowerShell bị NativeCommandError; chạy lại trực tiếp hoàn tất, không sửa code để né test.
+- JDBC disposable PASS: câu khó qua mock Planner, một quota reservation, FAQ followup không gọi provider, mixed product/policy giữ budget, loại thương hiệu đã từ chối, tham chiếu mơ hồ hỏi lại, chọn mẫu thứ hai, guard trước API; giữ concurrency/idempotency/takeover/quota cũ.
+- HTTP PASS: FAQ, scope/privacy, retry/CSRF, cách ly hội thoại, handoff, quyền manager và unread.
+- Serverless browser PASS: catalog/chat, notifications và manager inbox/dashboard dừng polling khi idle, chỉ khôi phục khi có thao tác thật. Build WAR, syntax browser test và diff whitespace PASS.
+- Browser thật PASS: 360/390/768/1024/1280/1440/1920px, 390×450, hai thẻ sản phẩm, hỏi lại mẫu mơ hồ rồi chọn mẫu thứ hai, FAQ đặt + giao hàng, link nội bộ, XSS và mode controls. Ảnh/results tại `build/shop-bot-ui/` (ignored).
+- Closed output chỉ cho ID/topic/detail/ask; backend kiểm tra lại ID/giá/tồn/budget. Không thêm dependency, migration, quyền commerce hoặc tác vụ nền.
+- Không dùng API key thật trong QA. Chưa chạy live-Claude A/B, chưa đo token, latency hoặc chi phí của prompt mới. Provider thực tế vẫn có thể chọn sai intent hoặc trả JSON lỗi; backend từ chối output không hợp lệ và hướng dẫn thử lại/gặp nhân viên.
+- Chưa fine-tune model, chưa bổ sung tự tra cứu/thao tác đơn cá nhân. Filtering từ vựng và alias có giới hạn; không coi là bảo đảm ẩn danh hay hiểu mọi cách diễn đạt.
+
 ## Phạm vi
 
 FAQ tiếng Việt, hỏi lại và handoff, ngữ cảnh mua hàng, thẻ sản phẩm, gợi ý nhanh, báo cáo manager, quota và chống spam. Không thêm quyền thao tác đơn hàng hoặc thay đổi kiến trúc.

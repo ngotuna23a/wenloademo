@@ -1,5 +1,13 @@
 # Handoff — 2026-12-06
 
+## Nâng cấp hiểu chatbot — 10/12/2026
+
+Owner duyệt cải thiện khả năng hiểu câu hỏi. Đã thêm BotIntent với schema ID/topic/detail/ask, prompt nhận câu hiện tại đã lọc từ và context có cấu trúc. FAQ rõ chạy local; câu khó/mixed dùng một API call trong quota hiện có. Backend dựng chính sách/thông số, đọc lại giá/tồn, không cấp quyền thao tác commerce. Ngữ cảnh bổ sung thương hiệu tránh, sở thích, phủ định/đổi ý và tham chiếu mẫu thứ nhất/thứ hai; câu mơ hồ làm rõ trước.
+
+QA Java: 48 regression, 241 bot, 90 corpus, 32 intent, 6 cold connection, 10 Serverless PASS. Corpus local trước/sau 63/90 → 90/90, không phải live-model benchmark. JDBC mocked Planner, HTTP và browser 7 widths/390×450 PASS. Dữ liệu test chỉ trên webloa_redesign_verify/18081; không có Claude key trong runtime QA. Không thay dependency, migration hoặc credential. Chi tiết giới hạn tại CHATBOT_QA.md và CHATBOT_KNOWLEDGE.md.
+
+Đã kiểm tra control-plane trước release: trial=true, không payment method, credit khoảng 4,939 USD; app/MySQL Serverless config+manifest true, một replica, 500 MB/1 vCPU. Không thay billing/volume. Chưa đo live-Claude accuracy/token/latency/cost của prompt mới. Thông tin phát hành ghi bổ sung sau khi deploy được xác minh.
+
 ## Cập nhật manager theo ba đợt — 2026-12-08
 
 Dashboard thêm ba nhóm việc có số lượng và link work=new/returns/refunds. OrderServlet/OrderDAO kiểm tra work whitelist và chỉ cho admin, giữ bộ lọc qua pagination. Chi tiết đơn dùng nút xác nhận/giao/hoàn tất theo trạng thái, khóa giao hàng BANK_TRANSFER chưa PAID. Nút hủy đỏ độc lập dùng details xác nhận, bỏ lựa chọn hủy trùng trong select. API transition và kiểm tra quyền/CSRF giữ hành vi caller cũ.

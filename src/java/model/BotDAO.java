@@ -127,6 +127,7 @@ public final class BotDAO extends ProductDAO {
                 +(portable ? " AND products.category='Loa Bluetooth'" : "")
                 +(!search.purpose().isEmpty() ? " AND products.stock>0" : "")
                 +(search.exclude().isEmpty() ? "" : " AND products.id NOT IN ("+String.join(",",Collections.nCopies(search.exclude().size(),"?"))+")")
+                +String.join("",Collections.nCopies(search.avoid().size()," AND (LOWER(products.brand)<>? AND ? NOT LIKE CONCAT(LOWER(products.brand),' %'))"))
                 +(min==null ? "" : " AND FLOOR(products.price*(100-products.discount_percent)/100)>=?")
                 +(max==null ? "" : " AND FLOOR(products.price*(100-products.discount_percent)/100)<=?")
                 +" HAVING bot_score>0 ORDER BY bot_score DESC,products.sales_count DESC,products.id DESC LIMIT 6";
@@ -135,6 +136,7 @@ public final class BotDAO extends ProductDAO {
             // Excluded IDs occur before price placeholders in the WHERE clause.
             int next=terms.size()+1;
             for(int id:search.exclude()) p.setInt(next++,id);
+            for(String brand:search.avoid()) {p.setString(next++,brand);p.setString(next++,brand);}
             if(min!=null) p.setInt(next++,min);
             if(max!=null) p.setInt(next,max);
             List<Product> found=new ArrayList<>();
@@ -159,10 +161,10 @@ public final class BotDAO extends ProductDAO {
                 state=null;pending=null;selected=List.of();topic="";unresolved="";
             } else if(m.role().equals("CUSTOMER") && ShopBot.guard(m.body())==null && !ShopBot.human(m.body())) {
                 if(BotConversation.reset(m.body())) { state=null;pending=null;selected=List.of();topic="";unresolved=""; }
-                ShopSupport.Reply support=ShopSupport.answer(m.body(),topic);
-                if(support!=null) {
+                ShopSupport.Reply support=ShopSupport.answerMany(m.body(),topic);
+                if(support!=null && !BotIntent.mixed(m.body())) {
                     if(!support.topic().isEmpty()) { topic=support.topic(); state=null;pending=null;selected=List.of(); }
-                } else if(ShopBot.local(m.body())==null) {
+                } else if(ShopBot.local(m.body())==null || BotIntent.mixed(m.body())) {
                     pending=BotConversation.resolve(m.body(),state,selected);
                     if(pending.contextual() || !pending.family().isEmpty() || pending.min()!=null || pending.max()!=null) { state=pending;topic=""; }
                 }
@@ -180,6 +182,9 @@ public final class BotDAO extends ProductDAO {
                     selected=products;
                     topic="";
                     state=BotConversation.confirmed(pending!=null ? pending : state!=null ? state : BotConversation.resolve("",null,List.of()),selected);
+                } else {
+                    String inferred=ShopSupport.topicFromReply(m.body());
+                    if(!inferred.isEmpty()) {topic=inferred;state=null;selected=List.of();}
                 }
                 pending=null;
             }
@@ -187,13 +192,19 @@ public final class BotDAO extends ProductDAO {
         return new Context(state,selected,topic,unresolved);
     }
     public void respond(long id,String key) throws SQLException {
-        respond(id,key,(payload,allowed)->new ClaudeClient().choose(payload,allowed));
+        respondSmart(id,key,(payload,allowed)->new ClaudeClient().understand(payload,allowed));
     }
     @FunctionalInterface interface Selector {
         List<Integer> choose(String payload,Set<Integer> allowed) throws java.io.IOException,InterruptedException;
     }
     // Package-private injection used by disposable tests, never configured through HTTP/env.
     void respond(long id,String key,Selector selector) throws SQLException {
+        respondSmart(id,key,(payload,allowed)->BotIntent.Decision.products(selector.choose(payload,allowed)));
+    }
+    @FunctionalInterface interface Planner {
+        BotIntent.Decision understand(String payload,Set<Integer> allowed) throws java.io.IOException,InterruptedException;
+    }
+    void respondSmart(long id,String key,Planner planner) throws SQLException {
         String body;long messageId;
         try(Connection c=openConnection();PreparedStatement p=c.prepareStatement("SELECT body,id FROM support_messages WHERE conversation_id=? AND request_key=? AND sender_role='CUSTOMER'")) {
             p.setLong(1,id); p.setString(2,key); try(ResultSet r=p.executeQuery()) { if(!r.next()) return; body=r.getString(1);messageId=r.getLong(2); }
@@ -204,19 +215,28 @@ public final class BotDAO extends ProductDAO {
             return;
         }
         String local=ShopBot.local(body);
+        boolean mixed=BotIntent.mixed(body);
+        if(mixed) local=null;
         Context context=local==null ? context(id,messageId) : new Context(null,List.of(),"","");
         if(local==null) {
-            ShopSupport.Reply support=ShopSupport.answer(body,context.supportTopic());
-            if(support!=null) local=support.body();
+            ShopSupport.Reply support=ShopSupport.answerMany(body,context.supportTopic());
+            if(support!=null && !mixed) local=support.body();
         }
         BotConversation.Search search=BotConversation.resolve(body,context.search(),context.products());
         List<Product> candidates=local==null ? search.focus().isEmpty() ? candidates(search) : context.products().stream().filter(p->search.focus().contains(p.getId())).toList() : List.of();
-        if(local==null && !search.focus().isEmpty()) local=BotConversation.reply(candidates,search);
-        if(local==null && !(search.contextual() || ShopBot.relevant(search.text(),candidates))) local=BotConversation.clarify(body,search);
+        boolean semantic=BotIntent.eligible(body,context.search()!=null || !context.supportTopic().isEmpty());
+        if(local==null && context.products().isEmpty() && search.family().isEmpty() && BotConversation.detail(body)
+                && !ShopBot.relevant(body,candidates)) local=BotConversation.clarify(body,search);
+        if(local==null && search.focus().size()>1 && ShopSupport.canonical(body).matches(".*\\b(?:mau nay|cai nay|con nay|no)\\b.*")) local=BotIntent.ask("model");
+        if(local==null && !search.focus().isEmpty() && !mixed) local=BotConversation.reply(candidates,search);
+        if(local==null && !(search.contextual() || ShopBot.relevant(search.text(),candidates)) && !semantic) local=BotConversation.clarify(body,search);
         if(local==null && context.search()==null && !search.family().isEmpty() && search.purpose().isEmpty()
                 && search.min()==null && search.max()==null && ShopBot.terms(body).stream().allMatch(t->Set.of("loa","headphone","earbuds").contains(t)))
             local=BotConversation.clarify(body,search);
-        if(local==null && candidates.isEmpty()) local=BotConversation.reply(List.of(),search);
+        if(local==null && candidates.isEmpty() && (!semantic || !search.family().isEmpty())) {
+            local=BotConversation.reply(List.of(),search);
+            if(mixed) {var policy=ShopSupport.answerMany(body,context.supportTopic());if(policy!=null) local+="\n\n"+policy.body();}
+        }
         if(local!=null && BotConversation.unresolved(local)
                 && (local.equals(context.unresolved()) || context.unresolved().equals(BotConversation.ESCALATE))) local=BotConversation.ESCALATE;
         boolean slot=local==null && SLOTS.tryAcquire();
@@ -228,23 +248,39 @@ public final class BotDAO extends ProductDAO {
             else if(reply==null && !slot) reply=BotConversation.BUSY;
             else if(claim==Claim.API) {
                 try {
-                    String payload=ClaudeClient.payload(BotConversation.query(search,candidates),candidates);
+                    String typed="Family: "+search.family()+". Use case: "+search.purpose()
+                            +(search.min()==null ? "" : ". Minimum VND "+search.min())+(search.max()==null ? "" : ". Maximum VND "+search.max())
+                            +". Support topic: "+context.supportTopic()+". Preferences: "+search.preferences()+". Last suggested IDs: "+context.products().stream().map(Product::getId).toList();
+                    String payload=ClaudeClient.intentPayload(BotIntent.minimize(body,candidates),typed,candidates,context.products());
                     Set<Integer> allowed=new HashSet<>(); candidates.forEach(p->allowed.add(p.getId()));
+                    BotIntent.Decision decision=planner.understand(payload,allowed);
+                    // Validate injected and provider results through the same closed schema.
+                    String encoded="{\"product_ids\":"+decision.products()+",\"topics\":["+String.join(",",decision.topics().stream().map(util.Json::quote).toList())+"],\"detail\":"+util.Json.quote(decision.detail())+",\"ask\":"+util.Json.quote(decision.ask())+"}";
+                    decision=BotIntent.parse(encoded,allowed);
                     List<Product> fresh=new ArrayList<>();
-                    for(int productId : selector.choose(payload,allowed)) {
+                    for(int productId : decision.products()) {
                         if(!allowed.contains(productId) || fresh.size()>=2) throw new IllegalArgumentException("Untrusted product ID");
                         Product p=getProductById(productId); // Active catalog only, live prices and stock.
                         Integer min=search.min(),max=search.max();
-                        if(p!=null && (min==null || p.getPrice()>=min) && (max==null || p.getPrice()<=max)
+                        if(p!=null && BotConversation.accepts(p,search) && (min==null || p.getPrice()>=min) && (max==null || p.getPrice()<=max)
                                 && (search.purpose().isEmpty() || p.getStock()>0)) fresh.add(p);
                     }
-                    reply=BotConversation.reply(fresh,search);
+                    if(!decision.ask().equals("none")) reply=BotIntent.ask(decision.ask());
+                    else {
+                        List<String> answers=new ArrayList<>();
+                        if(!fresh.isEmpty()) answers.add(decision.detail().equals("none") ? BotConversation.reply(fresh,search) : ShopBot.details(fresh,BotIntent.detailQuestion(decision.detail())));
+                        for(String topic:decision.topics()) answers.add(ShopSupport.render(topic,body).body());
+                        reply=answers.isEmpty() ? search.family().isEmpty() && !search.contextual() ? BotConversation.CLARIFY : BotConversation.reply(List.of(),search) : String.join("\n\n",answers);
+                        // Message storage is bounded. Prefer a complete first answer to truncated facts/links.
+                        if(reply.length()>2000) reply=answers.get(0)+"\n\nBạn hỏi tiếp từng phần còn lại để mình hướng dẫn rõ hơn nhé.";
+                    }
                 } catch(InterruptedException e) { Thread.currentThread().interrupt(); reply=ShopBot.FALLBACK; }
                 catch(java.io.IOException | RuntimeException e) {
                     // Never log request, key, response body or customer data.
                     LOG.warning("Shop bot unavailable ("+(e instanceof ClaudeClient.ProviderException provider ? "HTTP "+provider.status : e.getClass().getSimpleName())+")"); reply=ShopBot.FALLBACK;
                 }
             }
+            if(reply!=null && !reply.equals(ShopBot.FALLBACK) && BotConversation.unresolved(reply) && reply.equals(context.unresolved())) reply=BotConversation.ESCALATE;
             finish(id,key,reply==null ? ShopBot.FALLBACK : reply);
         } finally { if(slot) SLOTS.release(); }
     }

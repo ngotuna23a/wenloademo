@@ -1,6 +1,7 @@
 package model;
 
 import java.util.Set;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /** Approved shop workflow instructions. No order lookup, mutations or paid API calls. */
@@ -19,22 +20,39 @@ public final class ShopSupport {
                 .replaceAll("\\b(?:ck|banking)\\b", "chuyen khoan")
                 .replaceAll("\\bshiping\\b", "ship").replaceAll("\\brefunds?\\b", "hoan tien");
     }
+    static String corrected(String text) {
+        return canonical(text).replaceFirst("^(?:(?:toi|minh) )?khong (?:hoi|muon|can|phai|lay).+? (?:ma |chi hoi |chi |toi hoi |toi muon |chon )", "");
+    }
+    public static Reply answerMany(String text,String previous) {
+        String[] parts=corrected(text).split(" (?:va|con|roi|dong thoi|nhung) ");
+        if(parts.length<2) return answer(text,previous);
+        List<String> bodies=new java.util.ArrayList<>();String topic=previous;
+        for(String part:parts) {
+            Reply reply=answer(part,topic);
+            if(reply!=null && !bodies.contains(reply.body())) { bodies.add(reply.body());if(!reply.topic().isEmpty()) topic=reply.topic(); }
+            if(bodies.size()==2) break;
+        }
+        if(bodies.isEmpty()) return answer(text,previous);
+        return new Reply(topic==null ? "" : topic,String.join("\n\n",bodies));
+    }
     public static Reply answer(String text,String previous) {
-        String q=canonical(text), topic=null;
-        if(has(q,"tra hang|doi tra|doi hang|hoan hang|hoan tra|tra lai|gui tra|tra loa|tra tai nghe|hang loi|san pham loi|giao sai hang|nhan sai hang|hang bi hong")) topic="returns";
-        boolean refund=has(q,"hoan tien|tien hoan|lay lai tien|nhan lai tien|tien ve|refund");
-        if(refund && (topic==null || has(q,"bao lau|may ngay|bao gio|khi nao"))) topic="refunds";
+        String q=corrected(text), topic=null;
+        if(has(q,"tra hang|doi tra|doi hang|hoan hang|hoan tra|tra lai|gui tra|tra loa|tra tai nghe|hang loi|san pham loi|giao sai hang|nhan sai hang|hang bi hong|nhan thieu|mua roi thay loi|gui lai mon")) topic="returns";
+        if(has(q,"chua nhan.*da giao|khong thay don|don vua dat")) topic="orders";
+        if(has(q,"gio hang loi|gio bi loi")) topic="cart";
+        boolean refund=has(q,"hoan tien|tien hoan|lay lai tien|nhan lai tien|tien ve|tien chua ve|refund");
+        if(refund && (topic==null || has(q,"bao lau|may ngay|bao gio|khi nao|tien chua ve"))) topic="refunds";
         if(!refund && has(q,"huy don|huy hang|huy mua|bo don|khong mua nua|co huy|huy duoc|muon huy|xin huy|huy giup")) topic="cancel";
         if(topic==null && has(q,"bao hanh|bao han")) topic="warranty";
-        if(topic==null && has(q,"thanh toan|chuyen khoan|cod|ngan hang|tra tien|quet ma qr")) topic="payment";
-        if(topic==null && has(q,"giao hang|van chuyen|phi ship|ship|shiping|khi nao nhan|bao gio nhan|bao lau nhan|may ngay toi|bao lau toi")) topic="shipping";
+        if(topic==null && has(q,"thanh toan|chuyen khoan|chuyen tien|cod|ngan hang|tra tien|quet ma qr")) topic="payment";
+        if(topic==null && has(q,"giao hang|van chuyen|phi ship|ship|shiping|khi nao nhan|bao gio nhan|bao lau nhan|may ngay toi|bao lau toi|bao lau moi toi")) topic="shipping";
         if(topic==null && has(q,"da nhan hang|nhan hang roi|xac nhan nhan hang")) topic="receive";
         if(topic==null && (has(q,"dat hang|dat mua|mua hang|len don|tao don|chot don|order|cach mua|mua nhu the nao|mua kieu|mua sao|mua the nao|mua o dau")
-                || has(q,"dat|mua") && has(q,"kieu|nhu|the nao|sao|dau|cho nao|bang cach|cach"))) topic="purchase";
+                || has(q,"dat|mua") && has(q,"kieu|nhu|the nao|sao|dau|cho nao|bang cach|cach|lam gi"))) topic="purchase";
         if(topic==null && has(q,"don hang|ma don|don cua toi|xem don|kiem tra don|theo doi don|don dang o dau|cho xac nhan|ts [0-9]{1,10}")) topic="orders";
-        if(topic==null && has(q,"gio hang|them gio|xoa san pham khoi gio|gio bi loi|khong them duoc vao gio")) topic="cart";
-        if(topic==null && has(q,"lien he|hotline|dia chi|email|cua hang o dau")) topic="contact";
-        if(topic==null && has(q,"bao mat|du lieu ca nhan")) topic="privacy";
+        if(topic==null && has(q,"gio hang|them gio|xoa san pham khoi gio|gio bi loi|khong them duoc vao gio|vao gio|trong gio")) topic="cart";
+        if(topic==null && has(q,"lien he|hotline|dia chi|email|cua hang o dau|shop o cho nao|so dien thoai")) topic="contact";
+        if(topic==null && has(q,"bao mat|du lieu ca nhan|giu kin")) topic="privacy";
         if(q.matches("(?:ok|oke|okay|oki|vang|da|cam on|thanks|thank you|duoc roi|hieu roi|ro roi)(?: shop| ban| a| nhe)*"))
             return new Reply("","Vâng ạ. Bạn cần mình hướng dẫn thêm bước nào cứ nhắn nhé.");
         boolean followup=q.matches("(?:o dau|o cho nao|bam o dau|bam cho nao|vao dau|vao cho nao|lam o dau|lam sao|lam nhu nao|lam kieu gi|kieu gi|nhu nao|nhu the nao|the nao|roi sao|xong roi sao|tiep theo|lam gi tiep|bao lau|may ngay|can gi|ghi gi|ly do ghi gi|neu khong dong y|bi tu choi thi sao|co mat phi khong|phi ai chiu)(?: vay| a| nhe| nua)*");
@@ -43,6 +61,11 @@ public final class ShopSupport {
                 && has(q,"tu choi|khong dong y|khong chap nhan|phi gui|phi tra|ai chiu phi|het han|qua han")) topic=previous;
         if(topic==null && previous!=null && !previous.isEmpty() && has(q,"khong thay|khong co nut|khong co cho")) topic=previous;
         if(topic==null) return null;
+        return render(topic,q);
+    }
+    public static Reply render(String topic,String question) {
+        if(!BotIntent.TOPICS.contains(topic)) throw new IllegalArgumentException("Unknown support topic");
+        String q=canonical(question);
         if(Set.of("returns","refunds").contains(topic) && has(q,"phi|ai chiu"))
             return new Reply(topic,"Shop chưa có quy định phí gửi trả trong chính sách hiện tại. Bạn chọn Gặp nhân viên để xác nhận phí và cách gửi hàng, tránh tự gửi khi chưa thống nhất.");
         if(topic.equals("cancel") && has(q,"tu choi|khong dong y|khong chap nhan"))
@@ -71,5 +94,14 @@ public final class ShopSupport {
             case "privacy" -> "Bạn xem Chính sách bảo mật cuối trang. Bot không gửi hồ sơ, đơn cá nhân hoặc nguyên lịch sử chat tới Claude. Không gửi thông tin cá nhân, mật khẩu hoặc mã xác thực trong chat; chọn Gặp nhân viên nếu cần hỗ trợ dữ liệu tài khoản.";
             default -> throw new IllegalArgumentException("Unknown shop support topic");
         });
+    }
+    public static String topicFromReply(String body) {
+        String found="";int latest=-1;
+        for(String topic:BotIntent.TOPICS) {
+            String first=render(topic,"").body().split("[.\\n]",2)[0];
+            int position=body.lastIndexOf(first);
+            if(position>latest) {latest=position;found=topic;}
+        }
+        return found;
     }
 }
