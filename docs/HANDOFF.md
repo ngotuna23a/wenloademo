@@ -477,3 +477,9 @@ ChatRateLimit giới hạn 12 send/mode mỗi session/phút và 120 mỗi peer/p
 Không migration/dependency mới, không sửa .env/secret, không đổi kiến trúc hoặc thêm nghiệp vụ bot đọc/sửa đơn. Tài liệu nguồn/chính sách chưa xác nhận: CHATBOT_KNOWLEDGE.md. QA chi tiết và các lỗi test đã xử lý: CHATBOT_QA.md. Java 48 regression +241 bot +6 cold connection +10 Serverless PASS; JDBC mocked và browser7width/keyboard/XSS/mode/report PASS; HTTP và idle/resume PASS. Data mutation chỉ trên webloa_redesign_verify/18081, local runtime không có Claude key.
 
 Trước phát hành đã đọc control-plane: trial=true, chưa có payment method, credit khoảng4,94USD; app/MySQL đều SLEEPING, Serverless/config+manifest true,1replica,500MB/1vCPU. Không tăng quota, không thay gói hoặc volume. Public release smoke được ghi tiếp sau deploy.
+
+### Phát hành đã xác minh
+
+Code commit ee46ff510be90a2ed0b36414175297b3840e99e7 đã push origin/main, CI run48558611194 completed/success. Railway deployment69c6fdc7-a93a-4541-bb44-c31006ccb21e SUCCESS. Public /products trả200, có gợi ý nhanh mới; SHA256 file support.js public khớp source local; guest vào báo cáo được chuyển tới login, không lộ Quota API. Smoke public không gửi chat/đặt đơn hoặc gọi Claude (0 paid calls).
+
+Kiểm tra sau deploy: app/MySQL vẫn Serverless ở config lẫn manifest,1replica,500MB/1vCPU. Không đổi cấu hình volume/billing/env. Vòng này xác minh activity gate bằng browser và cấu hình sau deploy; không tuyên bố chạy lại toàn bộ natural sleep/wake. Bằng chứng public ignored: build/bot-public-smoke.json. Chi tiết bot và các giới hạn còn lại xem CHATBOT_KNOWLEDGE.md/CHATBOT_QA.md.

@@ -45,3 +45,7 @@ Các test thay đổi dữ liệu chỉ chạy tại loopback 18081/database `we
 - Báo cáo là mẫu tối đa 1.000 phản hồi/7 ngày, phân loại từ nội dung đã lưu; không đo token thực tế, hóa đơn hoặc tỷ lệ giải quyết thành công.
 - Chống spam RAM reset khi restart, peer IP có thể dùng chung sau proxy. Quota API trong DB không reset. Chưa có WAF hay chống DDoS phân tán.
 - FAQ dùng alias có giới hạn; không cam kết hiểu mọi kiểu sai chính tả. Chính sách còn thiếu xem `CHATBOT_KNOWLEDGE.md`.
+
+## Smoke public sau phát hành
+
+Commit ee46ff5, GitHub Actions run48558611194 success. Railway69c6fdc7 SUCCESS. /products200, gợi ý nhanh hiện diện, SHA256 support.js bằng source; guest không đọc được báo cáo. Serverless/config+manifest,1replica/service,500MB/1vCPU PASS. Không gửi chat hoặc tạo đơn trong smoke public; không gọi Claude. Bằng chứng ignored tại build/bot-public-smoke.json. Không chạy lại natural sleep/wake trong đợt này.

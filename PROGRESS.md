@@ -39,3 +39,5 @@ PublicFAQ và browser thực desktop/mobile đã PASS cả câu trong screenshot
 Triển khai 8 nhóm cải tiến được Owner đồng ý: tài liệu kiến thức/chính sách chưa rõ; alias tiếng Việt; hỏi lại theo thiếu thông tin và đề nghị handoff khi lặp; regression corpus; ngữ cảnh ngân sách/chuyển chủ đề; gợi ý nhanh và thẻ sản phẩm live; báo cáo manager theo yêu cầu; rate limit theo session/peer và thông báo lỗi/quota riêng.
 
 Không thêm migration/dependency, không thay đổi quyền commerce hoặc `.env`. Giữ quota persistent, Claude chỉ chọn ID, activity gate Serverless và 1 replica. QA: 48 regression, 241 bot, 6 cold-connection, 10 Serverless, JDBC, HTTP, browser 7 widths và idle/resume PASS. Chi tiết tại docs/CHATBOT_QA.md; chính sách và giới hạn tại docs/CHATBOT_KNOWLEDGE.md. Việc phát hành được ghi tiếp ở HANDOFF sau smoke public.
+
+Đã phát hành public: code ee46ff5, CI run48558611194 success, Railway69c6fdc7 SUCCESS; GETcatalog200, hashJS khớp source, báo cáo bảo vệ guest. Serverless/config+manifest,1replica,500MB/1vCPU giữ nguyên. Không gọi Claude trong smoke public.
